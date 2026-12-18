@@ -2086,7 +2086,7 @@ async function vfGetMic(fftSize) {
             // applyConstraints로 하드웨어 입력 레벨을 최솟값으로 낮춤.
             // iOS가 마이크 신호를 목소리로 인식하지 못하면 덕킹을 걸지 않음.
             VF.micStream.getAudioTracks().forEach(t => {
-                t.enabled = false; // 기본 비활성 (vfMicEnable 호출 전까지)
+                t.enabled = true; // 마이크 기능을 켰을 때만 열리므로 바로 활성
                 t.applyConstraints({ volume: 0.0001 }).catch(() => {
                     // volume 제약 미지원 시 무시
                 });
@@ -2148,6 +2148,8 @@ function vfReleaseMic() {
         VF._origDestVol = null;
         console.log('[VF] iOS 덕킹 보상 해제: 볼륨 원복');
     }
+    // iOS 오디오 세션을 기본(재생) 모드로 되돌림
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'auto'; } catch(e) {} }
     console.log('[VF] Mic released');
 }
 
@@ -2192,22 +2194,9 @@ async function vfSoundUnlock(e) {
     if (btn) { btn.textContent = '⏳ 소리 켜는 중...'; btn.classList.add('loading'); btn.disabled = true; }
 
     try {
-        // Chrome on iPhone(CriOS)은 AudioContext 단독 언락 불가 — getUserMedia 필요
-        const isChromeIOS = /CriOS/i.test(navigator.userAgent);
-        const isNativeiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !isChromeIOS;
-
-        if (isNativeiOS) {
-            // ── iOS Safari: AudioContext만으로 언락 ──────────────────
-            // getUserMedia를 쓰지 않으면 PlayAndRecord 전환이 없어 덕킹 없음.
-            console.log('[VF] iOS Safari → AudioContext 단독 언락 (덕킹 방지)');
-            await vfEnsureCtx();
-        } else {
-            // ── Chrome iOS / Chrome Android 등: getUserMedia 방식 ────
-            // Chrome(iOS 포함)은 getUserMedia를 통한 언락이 필요.
-            console.log('[VF] Chrome/비Safari → getUserMedia 언락');
-            const mic = await vfGetMic(2048);
-            if (mic?.analyser) { try { mic.analyser.disconnect(); } catch(_) {} }
-        }
+        // 모든 브라우저: AudioContext만으로 언락 (마이크 권한을 묻지 않음).
+        // 마이크는 음정·스펙트로그램·게임처럼 마이크가 필요한 기능을 직접 켤 때만 연다.
+        await vfEnsureCtx();
         console.log('[VF] 언락 완료 — ctx.state:', VF.ctx?.state);
 
         // ── piano 샘플러 사전 로딩 ─────────────────────────────────
@@ -2223,14 +2212,7 @@ async function vfSoundUnlock(e) {
         console.log('[VF] 소리 활성화 완료 ✅');
     } else {
         if (btn)  { btn.textContent = '🔊 소리 켜기'; btn.classList.remove('loading'); btn.disabled = false; }
-        const _isChromeIOS2 = /CriOS/i.test(navigator.userAgent);
-        const _isNativeiOS2 = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !_isChromeIOS2;
-        if (hint) {
-            hint.innerHTML = _isNativeiOS2
-                ? '❌ 소리를 켜지 못했습니다. 다시 눌러주세요.'
-                : '❌ <strong>마이크 권한을 허용</strong>하고 다시 눌러주세요';
-        }
-        if (!_isNativeiOS2) vfToast('🔇 마이크 권한이 필요합니다. 허용 후 다시 눌러주세요.');
+        if (hint) hint.innerHTML = '❌ 소리를 켜지 못했습니다. 다시 눌러주세요.';
         console.warn('[VF] 소리 활성화 실패 ❌ ctx.state:', VF.ctx?.state);
     }
 }
@@ -2558,6 +2540,7 @@ function switchTab(tab) {
     if (tab !== 'riff' && riffActive) riffStop();
     if (tab === 'riff') setTimeout(riffInit, 50);
     if (tab !== 'spectrogram' && specRunning) stopSpecMic();
+    if (tab !== 'pitch' && isMicOn) stopMic();
 }
 
 // Mobile more menu
@@ -2614,9 +2597,9 @@ function stopMic() {
     clearInterval(pitchTimer);
     if (analyser) { try { analyser.disconnect(); } catch(e){} }
     analyser = null;
-    // ── 마이크 track 비활성화 (하드웨어 비활성 → iOS 덕킹 해제) ────────
-    vfMicEnable(false);
     isMicOn = false;
+    // 마이크를 완전히 닫아 재생 소리가 작아지거나 막히지 않게 함
+    vfReleaseMic();
     document.getElementById('mic-btn').textContent = '🎤 마이크 시작';
     document.getElementById('mic-btn').className   = 'btn btn-purple';
     document.getElementById('mic-dot').classList.remove('on');
@@ -4685,7 +4668,7 @@ async function _pcsStartRecording() {
 function _pcsCleanupMic() {
     clearInterval(pcsSampleTmr);
     if (pcsMicAn) { try { pcsMicAn.disconnect(); } catch(e){} }
-    // Don't close shared ctx or stop shared mic stream
+    if (!isMicOn) vfReleaseMic(); // 음정 탭 마이크가 꺼져 있으면 바로 닫음
     pcsMicStream = null; pcsMicCtx = null; pcsMicAn = null; pcsMicSrc = null;
 }
 
@@ -4877,7 +4860,7 @@ async function gmStartMic() {
 function gmStopMic() {
     if (gmRafId) { cancelAnimationFrame(gmRafId); gmRafId = null; }
     if (gmAnalyser) { try { gmAnalyser.disconnect(); } catch(e){} gmAnalyser = null; }
-    // Don't close shared ctx or stop shared mic
+    if (!isMicOn) vfReleaseMic(); // 게임이 끝나면 마이크를 닫음
 }
 
 function gmInitPitchCanvas() {
@@ -5250,7 +5233,7 @@ async function fbStartMic() {
 function fbStopMic() {
     if (fbRafId) { cancelAnimationFrame(fbRafId); fbRafId = null; }
     if (fbAnalyser) { try { fbAnalyser.disconnect(); } catch(e){} fbAnalyser = null; }
-    // Don't close shared ctx or stop shared mic
+    if (!isMicOn) vfReleaseMic(); // 게임이 끝나면 마이크를 닫음
 }
 
 async function fbStart() {
@@ -5674,8 +5657,7 @@ function stopSpecMic() {
     if (specRafId) { cancelAnimationFrame(specRafId); specRafId = null; }
     if (specAnalyser) { try { specAnalyser.disconnect(); } catch(e){} }
     specAnalyser = null; specSource = null; specStream = null;
-    vfMicEnable(false); // 마이크 track 비활성화 (덕킹 해제)
-    // Don't close shared ctx or stop shared mic
+    if (!isMicOn) vfReleaseMic(); // 마이크를 완전히 닫아 재생 방해를 없앰
 
     document.getElementById('spec-mic-dot').classList.remove('on');
     document.getElementById('spec-mic-label').textContent = '정지됨';
