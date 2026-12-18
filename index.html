@@ -3,27 +3,39 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>보컬핏 스튜디오 | Vocal Training System</title>
+    <title>Vocal Fit Pro | 보컬핏 스튜디오</title>
+    <meta name="theme-color" content="#07162b">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap" rel="stylesheet">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.7.77/Tone.js"></script>
     <style>
         :root {
-            --bg: #111827; --bg2: #1a2234; --card: #1f2937; --card2: #283548;
-            --purple: #8b5cf6; --blue: #06b6d4; --green: #10b981;
+            /* 보컬핏 스튜디오 홈페이지(vocalfitstudio.com)와 같은 색 체계 */
+            --bg: #07162b; --bg2: #0a1b33; --card: #0f2139; --card2: #152a47;
+            --purple: #a9d1f7; /* 포인트 색: 홈페이지의 밝은 하늘색 (변수 이름은 기존 코드 호환용) */
+            --blue: #5fa3e6; --green: #10b981;
             --red: #ef4444; --yellow: #f59e0b;
-            --text: #f1f5f9; --text2: #cbd5e1; --muted: #475569;
-            --border: #334155;
+            --text: #f5f8fc; --text2: #c3cedc; --muted: #7d8da4;
+            --border: #26384f;
+            --on-accent: #07162b; /* 포인트 색 위에 올리는 글자 색 */
+            --light-btn: #eff4fa;
         }
         * { box-sizing: border-box; margin: 0; padding: 0; }
         body {
             background: var(--bg); color: var(--text);
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: 'Noto Sans KR', system-ui, -apple-system, 'Segoe UI', sans-serif;
+            letter-spacing: -.01em;
             min-height: 100vh; max-width: 480px; margin: 0 auto;
         }
 
         /* Header */
-        .header { padding: 22px 20px 14px; text-align: center; background: var(--bg2); border-bottom: 1px solid var(--border); }
-        .header h1 { font-size: 1.45rem; font-weight: 800; background: linear-gradient(135deg, var(--purple), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
-        .header p { color: var(--text2); font-size: 0.8rem; margin-top: 3px; }
+        .header { padding: 22px 20px 16px; text-align: center; background: var(--bg); border-bottom: 1px solid var(--border); }
+        .header h1 { font-size: 1.3rem; font-weight: 800; letter-spacing: .02em; color: var(--text); }
+        .header h1 a { color: inherit; text-decoration: none; }
+        .header .hd-app { display: block; font-size: .72rem; font-weight: 500; color: var(--text2); letter-spacing: .14em; margin-top: 4px; }
+        .header .hd-tag { display: inline-flex; align-items: center; gap: 8px; color: var(--purple); font-size: .66rem; font-weight: 700; letter-spacing: .16em; margin-bottom: 10px; }
+        .header .hd-tag svg { width: 22px; height: 12px; }
 
         /* Tabs */
         /* Desktop top tabs (hidden on mobile) */
@@ -31,6 +43,9 @@
         .desk-tabs::-webkit-scrollbar { display: none; }
         .tab { flex: 1; min-width: 0; padding: 11px 4px; background: none; border: none; border-bottom: 2px solid transparent; color: var(--text2); font-size: .76rem; font-weight: 500; cursor: pointer; transition: all .2s; white-space: nowrap; }
         .tab.active { color: var(--purple); border-bottom-color: var(--purple); }
+        .nav-ic { width: 16px; height: 16px; vertical-align: -3px; margin-right: 6px; flex-shrink: 0; }
+        .nav-ic.mob { width: 21px; height: 21px; margin: 0; vertical-align: 0; }
+        .mob-more-item .nav-ic { margin-right: 10px; }
 
         /* Mobile bottom nav */
         .mob-nav { position: sticky; top: 0; left: 0; right: 0; z-index: 300; display: flex; background: var(--card); border-bottom: 1px solid var(--border); padding: env(safe-area-inset-top, 0) 0 6px; box-shadow: 0 2px 16px rgba(0,0,0,.35); }
@@ -47,7 +62,7 @@
         .mob-more-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px 10px; font-size: .9rem; font-weight: 700; color: var(--text); }
         .mob-more-close { background: none; border: none; color: var(--text2); font-size: 1.1rem; cursor: pointer; padding: 4px 8px; }
         .mob-more-item { display: block; width: 100%; text-align: left; padding: 14px 20px; background: none; border: none; border-top: 1px solid var(--border); color: var(--text); font-size: .9rem; font-weight: 600; cursor: pointer; transition: background .15s; }
-        .mob-more-item:active { background: rgba(139,92,246,.1); }
+        .mob-more-item:active { background: rgba(169,209,247,.1); }
 
         /* Body padding (no longer needed for bottom nav) */
         body { padding-bottom: 0; }
@@ -69,7 +84,7 @@
         .vt-breathy  .vt-tag, .vt-breathy  .vt-en { color: var(--blue); }
         .vt-extrinsic{ background: rgba(245,158,11,.08);  border-color: rgba(245,158,11,.3);  }
         .vt-extrinsic .vt-tag, .vt-extrinsic .vt-en { color: var(--yellow); }
-        .vt-under    { background: rgba(139,92,246,.08);  border-color: rgba(139,92,246,.3);  }
+        .vt-under    { background: rgba(169,209,247,.08);  border-color: rgba(169,209,247,.3);  }
         .vt-under    .vt-tag, .vt-under    .vt-en { color: var(--purple); }
         .vt-register { background: rgba(16,185,129,.08);  border-color: rgba(16,185,129,.3);  }
         .vt-register .vt-tag, .vt-register .vt-en { color: var(--green); }
@@ -85,14 +100,14 @@
         /* ── ROUTINE ── */
         .routine-step { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
         .routine-step:last-child { border-bottom: none; padding-bottom: 0; }
-        .step-num { min-width: 26px; height: 26px; border-radius: 50%; background: var(--purple); color: #fff; font-size: .75rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+        .step-num { min-width: 26px; height: 26px; border-radius: 50%; background: var(--purple); color: var(--on-accent); font-size: .75rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
         .step-body { flex: 1; }
         .step-title { font-size: .88rem; font-weight: 700; color: var(--text); }
         .step-desc  { font-size: .77rem; color: var(--text2); margin-top: 3px; line-height: 1.5; }
         .step-time  { font-size: .7rem; color: var(--purple); font-weight: 700; margin-top: 4px; }
         .routine-badge { display: inline-block; padding: 2px 8px; border-radius: 10px; font-size: .68rem; font-weight: 700; margin-left: 6px; vertical-align: middle; }
         .rb-warm  { background: rgba(245,158,11,.15); color: var(--yellow); border: 1px solid rgba(245,158,11,.3); }
-        .rb-main  { background: rgba(139,92,246,.15); color: var(--purple); border: 1px solid rgba(139,92,246,.3); }
+        .rb-main  { background: rgba(169,209,247,.15); color: var(--purple); border: 1px solid rgba(169,209,247,.3); }
         .rb-cool  { background: rgba(16,185,129,.15); color: var(--green); border: 1px solid rgba(16,185,129,.3); }
 
         /* ── CHANGELOG ── */
@@ -102,20 +117,20 @@
 
         /* ── WARMUP STEPS ── */
         .wu-step { display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 10px; margin-bottom: 6px; background: var(--card2); border: 1.5px solid transparent; transition: all .25s; cursor: pointer; -webkit-tap-highlight-color: transparent; position: relative; overflow: hidden; }
-        .wu-step:hover { background: rgba(139,92,246,.06); border-color: rgba(139,92,246,.25); }
+        .wu-step:hover { background: rgba(169,209,247,.06); border-color: rgba(169,209,247,.25); }
         .wu-step:active { transform: scale(.98); }
-        .wu-step.active { border-color: var(--purple); background: rgba(139,92,246,.12); box-shadow: 0 0 14px rgba(139,92,246,.2); }
+        .wu-step.active { border-color: var(--purple); background: rgba(169,209,247,.12); box-shadow: 0 0 14px rgba(169,209,247,.2); }
         .wu-step.active::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 3.5px; background: var(--purple); border-radius: 3px 0 0 3px; }
         .wu-step.done { opacity: .5; }
         .wu-step.done:hover { opacity: .75; }
         .wu-step-num { min-width: 26px; height: 26px; border-radius: 50%; background: var(--border); color: var(--text2); font-size: .72rem; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; transition: all .25s; }
-        .wu-step.active .wu-step-num { background: var(--purple); color: #fff; }
+        .wu-step.active .wu-step-num { background: var(--purple); color: var(--on-accent); }
         .wu-step.done .wu-step-num { background: var(--green); color: #fff; }
         .wu-step-body { flex: 1; min-width: 0; }
         .wu-step-name { font-size: .84rem; font-weight: 700; color: var(--text); }
         .wu-step-desc { font-size: .72rem; color: var(--text2); margin-top: 2px; }
-        .wu-step-badge { font-size: .68rem; font-weight: 700; color: var(--purple); background: rgba(139,92,246,.12); padding: 3px 8px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; transition: all .25s; }
-        .wu-step.active .wu-step-badge { background: var(--purple); color: #fff; }
+        .wu-step-badge { font-size: .68rem; font-weight: 700; color: var(--purple); background: rgba(169,209,247,.12); padding: 3px 8px; border-radius: 8px; white-space: nowrap; flex-shrink: 0; transition: all .25s; }
+        .wu-step.active .wu-step-badge { background: var(--purple); color: var(--on-accent); }
         /* playing indicator */
         .wu-step-play-icon { flex-shrink: 0; font-size: .9rem; margin-right: -2px; display: none; }
         .wu-step.active .wu-step-play-icon { display: block; }
@@ -130,9 +145,9 @@
 
         /* warmup note range picker */
         .btn-sm { font-size: .76rem; padding: 8px 12px; min-height: 38px; }
-        .btn-outline { background: transparent; color: var(--purple); border: 1.5px solid var(--purple); border-radius: 10px; cursor: pointer; font-weight: 700; transition: all .2s; }
-        .btn-outline:hover { background: rgba(139,92,246,.12); }
-        .btn-outline.toggled { background: var(--purple); color: #fff; }
+        .btn-outline { background: transparent; color: var(--text); border: 1px solid rgba(169,209,247,.55); border-radius: 6px; cursor: pointer; font-weight: 700; transition: all .2s; }
+        .btn-outline:hover { background: rgba(169,209,247,.12); }
+        .btn-outline.toggled { background: var(--purple); color: var(--on-accent); }
         .btn-outline:disabled { opacity: .4; cursor: default; }
         .wu-note-grid { display: flex; flex-wrap: wrap; gap: 5px; justify-content: center; }
         .wu-note-btn { min-width: 46px; padding: 7px 4px; border-radius: 8px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text2); font-size: .72rem; font-weight: 700; text-align: center; cursor: pointer; transition: all .2s; line-height: 1.3; }
@@ -154,13 +169,13 @@
 
         /* ── STUDIO (소개) ── */
         .studio-hero { text-align: center; padding: 10px 0 18px; }
-        .studio-hero .sh-logo { font-size: 2.8rem; margin-bottom: 10px; }
-        .studio-hero h2 { font-size: 1.2rem; font-weight: 800; background: linear-gradient(135deg, var(--purple), var(--blue)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        .studio-hero .sh-logo { font-size: .68rem; font-weight: 700; letter-spacing: .16em; color: var(--purple); margin-bottom: 12px; }
+        .studio-hero h2 { font-size: 1.25rem; font-weight: 800; color: var(--text); letter-spacing: -.02em; }
         .studio-hero p  { font-size: .8rem; color: var(--text2); margin-top: 6px; line-height: 1.6; }
-        .vip-tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: .72rem; font-weight: 700; background: rgba(139,92,246,.15); color: var(--purple); border: 1px solid rgba(139,92,246,.3); margin-bottom: 10px; }
+        .vip-tag { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: .72rem; font-weight: 700; background: rgba(169,209,247,.15); color: var(--purple); border: 1px solid rgba(169,209,247,.3); margin-bottom: 10px; }
         .coach-item { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 1px solid var(--border); }
         .coach-item:last-child { border-bottom: none; padding-bottom: 0; }
-        .coach-avatar { width: 36px; height: 36px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--blue)); display: flex; align-items: center; justify-content: center; font-size: .85rem; font-weight: 800; color: #fff; flex-shrink: 0; }
+        .coach-avatar { width: 36px; height: 36px; border-radius: 50%; background: var(--card2); border: 1px solid var(--purple); display: flex; align-items: center; justify-content: center; font-size: .78rem; font-weight: 700; color: var(--purple); flex-shrink: 0; }
         .coach-name  { font-size: .88rem; font-weight: 700; color: var(--text); }
         .coach-desc  { font-size: .76rem; color: var(--text2); margin-top: 3px; line-height: 1.5; }
         .coach-kr    { background: linear-gradient(135deg, #d97706, #b45309); }
@@ -180,13 +195,13 @@
         .section.active { display: block; }
 
         /* Card */
-        .card { background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 18px; margin-bottom: 14px; }
-        .card-label { font-size: .72rem; font-weight: 700; color: var(--text2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 12px; }
+        .card { background: var(--card); border: 1px solid var(--border); border-radius: 10px; padding: 18px; margin-bottom: 14px; }
+        .card-label { font-size: .7rem; font-weight: 700; color: var(--purple); text-transform: uppercase; letter-spacing: .14em; margin-bottom: 12px; }
 
         /* Buttons */
-        .btn { width: 100%; padding: 13px; border: none; border-radius: 12px; font-size: .95rem; font-weight: 600; cursor: pointer; transition: all .15s; }
-        .btn-purple { background: linear-gradient(135deg, var(--purple), #7c3aed); color: #fff; }
-        .btn-purple:hover { transform: translateY(-1px); box-shadow: 0 4px 18px rgba(139,92,246,.4); }
+        .btn { width: 100%; padding: 13px; border: none; border-radius: 6px; font-size: .95rem; font-weight: 600; cursor: pointer; transition: all .15s; }
+        .btn-purple { background: var(--light-btn); color: var(--on-accent); font-weight: 700; }
+        .btn-purple:hover { transform: translateY(-1px); background: #ffffff; box-shadow: 0 4px 18px rgba(169,209,247,.25); }
         .btn-red    { background: linear-gradient(135deg, var(--red), #dc2626); color: #fff; }
         .btn-green  { background: linear-gradient(135deg, var(--green), #059669); color: #fff; }
         .btn-ghost  { background: var(--bg2); color: var(--text); border: 1px solid var(--border); }
@@ -215,7 +230,7 @@
 
         .history-chips { display: flex; gap: 7px; flex-wrap: wrap; min-height: 34px; align-items: center; }
         .chip { padding: 4px 11px; border-radius: 20px; font-size: .82rem; font-weight: 600; border: 1px solid var(--border); background: var(--bg2); color: var(--text2); }
-        .chip.fresh { background: var(--purple); color: #fff; border-color: var(--purple); }
+        .chip.fresh { background: var(--purple); color: var(--on-accent); border-color: var(--purple); }
 
         /* ── PITCH CHECK NOTE GRID ── */
         .pc-note-grid {
@@ -312,7 +327,7 @@
 
         .voice-toggle { display: flex; background: var(--bg2); border-radius: 10px; padding: 4px; gap: 4px; }
         .vtoggle { flex: 1; padding: 9px 6px; background: none; border: none; border-radius: 7px; color: var(--text2); font-size: .88rem; font-weight: 500; cursor: pointer; transition: background .15s, color .15s; -webkit-tap-highlight-color: transparent; outline: none; }
-        .vtoggle.active { background: var(--purple); color: #fff; }
+        .vtoggle.active { background: var(--purple); color: var(--on-accent); }
         .range-hint { font-size: .75rem; color: var(--muted); margin-top: 7px; }
 
         /* Scale selector */
@@ -320,7 +335,7 @@
         .scale-box { padding: 14px 8px; text-align: center; background: var(--bg2); border: 2px solid var(--border); border-radius: 12px; cursor: pointer; transition: all .2s ease; position: relative; }
         .scale-box .sb-name { font-size: .82rem; font-weight: 800; color: var(--text2); line-height: 1.2; }
         .scale-box .sb-summary { font-size: .7rem; color: var(--muted); margin-top: 5px; font-weight: 600; letter-spacing: .02em; }
-        .scale-box.active { background: rgba(139,92,246,.13); border-color: var(--purple); box-shadow: 0 0 0 1px rgba(139,92,246,.2); }
+        .scale-box.active { background: rgba(169,209,247,.13); border-color: var(--purple); box-shadow: 0 0 0 1px rgba(169,209,247,.2); }
         .scale-box.active .sb-name { color: var(--purple); }
         .scale-box.active .sb-summary { color: var(--purple); opacity: .8; }
         .scale-box:hover:not(.active) { border-color: var(--purple); opacity: .85; }
@@ -333,7 +348,7 @@
         .scale-sheet.open { transform: translateY(0); }
         .scale-sheet-handle { width: 36px; height: 4px; background: var(--border); border-radius: 2px; margin: 12px auto 16px; }
         .scale-sheet-title { font-size: 1.05rem; font-weight: 800; color: var(--text); margin-bottom: 4px; display: flex; align-items: center; gap: 8px; }
-        .scale-sheet-title .sheet-badge { font-size: .68rem; font-weight: 700; color: var(--purple); background: rgba(139,92,246,.12); padding: 2px 8px; border-radius: 6px; }
+        .scale-sheet-title .sheet-badge { font-size: .68rem; font-weight: 700; color: var(--purple); background: rgba(169,209,247,.12); padding: 2px 8px; border-radius: 6px; }
         .scale-sheet-pattern { font-size: .75rem; color: var(--muted); margin-bottom: 14px; font-family: 'SF Mono', 'Fira Code', monospace; letter-spacing: .02em; }
         .scale-sheet-desc { font-size: .88rem; color: var(--text2); line-height: 1.65; }
 
@@ -389,10 +404,10 @@
         @keyframes gmComboPop { 0%{transform:scale(1)} 50%{transform:scale(1.3)} 100%{transform:scale(1)} }
         .gm-counter { text-align: center; font-size: .78rem; color: var(--muted); margin-bottom: 8px; font-weight: 600; }
         .gm-brick-wrap { position: relative; width: 200px; height: 110px; margin: 16px auto 12px; perspective: 600px; }
-        .gm-brick-main { width: 100%; height: 100%; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #7c3aed, #8b5cf6); box-shadow: 0 6px 24px rgba(139,92,246,.4), inset 0 2px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.2); transition: box-shadow .2s, border .2s; border: 2px solid transparent; }
+        .gm-brick-main { width: 100%; height: 100%; border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: center; background: linear-gradient(135deg, #24548a, #3d7bc0); box-shadow: 0 6px 24px rgba(169,209,247,.4), inset 0 2px 0 rgba(255,255,255,.12), inset 0 -2px 0 rgba(0,0,0,.2); transition: box-shadow .2s, border .2s; border: 2px solid transparent; }
         .gm-brick-main.glow { border-color: var(--green); box-shadow: 0 0 35px rgba(16,185,129,.5), inset 0 2px 0 rgba(255,255,255,.12); }
         .gm-brick-main.breaking { animation: gmBreak .55s ease-out forwards; }
-        @keyframes gmBreak { 0%{transform:scale(1);opacity:1} 20%{transform:scale(1.12);box-shadow:0 0 50px rgba(139,92,246,.9)} 50%{transform:scale(1.05);opacity:.6} 100%{transform:scale(0);opacity:0} }
+        @keyframes gmBreak { 0%{transform:scale(1);opacity:1} 20%{transform:scale(1.12);box-shadow:0 0 50px rgba(169,209,247,.9)} 50%{transform:scale(1.05);opacity:.6} 100%{transform:scale(0);opacity:0} }
         .gm-brick-note { font-size: 2.2rem; font-weight: 900; color: #fff; text-shadow: 0 2px 10px rgba(0,0,0,.3); }
         .gm-brick-sub { font-size: .68rem; color: rgba(255,255,255,.65); margin-top: 2px; font-weight: 600; }
         .gm-particle { position: absolute; border-radius: 3px; background: var(--purple); animation: gmPart .5s ease-out forwards; pointer-events: none; }
@@ -416,7 +431,7 @@
         .fb-mode-card { padding: 18px 12px; background: var(--card2); border: 2px solid var(--border); border-radius: 12px; cursor: pointer; text-align: center; transition: all .2s; }
         .fb-mode-card:hover { border-color: var(--purple); }
         .fb-mode-card:active { transform: scale(.97); }
-        .fb-mode-card.selected { border-color: var(--purple); background: rgba(139,92,246,.12); }
+        .fb-mode-card.selected { border-color: var(--purple); background: rgba(169,209,247,.12); }
         .fb-mode-title { font-size: .92rem; font-weight: 800; color: var(--text); margin-bottom: 4px; }
         .fb-mode-desc { font-size: .72rem; color: var(--text2); line-height: 1.5; }
         .fb-canvas { width: 100%; aspect-ratio: 16/10; border-radius: 14px; display: block; background: var(--bg2); border: 1px solid var(--border); }
@@ -426,7 +441,7 @@
         .fb-status-badge.stable { background: rgba(16,185,129,.2); color: var(--green); }
         .fb-status-badge.high { background: rgba(239,68,68,.15); color: var(--red); }
         .fb-status-badge.low { background: rgba(245,158,11,.15); color: var(--yellow); }
-        .fb-status-badge.silent { background: rgba(139,92,246,.1); color: var(--muted); }
+        .fb-status-badge.silent { background: rgba(169,209,247,.1); color: var(--muted); }
         .fb-combo { font-size: .82rem; font-weight: 700; color: var(--yellow); min-width: 50px; text-align: right; }
         .fb-result { text-align: center; padding: 20px 16px; }
         .fb-result-title { font-size: 1.3rem; font-weight: 900; color: var(--text); margin-bottom: 6px; }
@@ -440,7 +455,7 @@
         /* Starting key grid */
         .key-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; margin-top: 10px; }
         .key-cell { padding: 8px 4px; text-align: center; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; color: var(--text); font-size: .82rem; font-weight: 600; cursor: pointer; transition: all .15s; line-height: 1.2; }
-        .key-cell.active { background: var(--purple); border-color: var(--purple); color: #fff; }
+        .key-cell.active { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
         .key-cell:hover:not(.active) { border-color: var(--purple); color: var(--purple); }
 
         /* Auto-progress toggle */
@@ -466,14 +481,14 @@
         /* ── Accordion ── */
         .accordion-item { padding: 0 !important; overflow: hidden; }
         .accordion-header { display: flex; align-items: center; justify-content: space-between; cursor: pointer; padding: 14px 16px; user-select: none; -webkit-tap-highlight-color: transparent; gap: 8px; min-height: 52px; }
-        .accordion-header:active { background: rgba(139,92,246,.05); }
+        .accordion-header:active { background: rgba(169,209,247,.05); }
         .accordion-title { flex: 1; font-size: .88rem; font-weight: 700; color: var(--text); line-height: 1.4; }
         .accordion-arrow { font-size: .8rem; color: var(--text2); transition: transform .22s; flex-shrink: 0; }
         .accordion-arrow.open { transform: rotate(90deg); color: var(--purple); }
         .accordion-body { display: none; padding: 0 16px 16px; border-top: 1px solid var(--border); }
         .accordion-body.open { display: block; }
         .accordion-desc { font-size: .82rem; color: var(--text2); line-height: 1.75; margin: 12px 0 14px; }
-        .accordion-point { margin-top: 14px; padding: 12px; background: rgba(139,92,246,.06); border-radius: 10px; font-size: .78rem; color: var(--text2); line-height: 1.7; }
+        .accordion-point { margin-top: 14px; padding: 12px; background: rgba(169,209,247,.06); border-radius: 10px; font-size: .78rem; color: var(--text2); line-height: 1.7; }
 
         /* Key progression bar */
         .key-prog-row { display: flex; gap: 5px; flex-wrap: wrap; justify-content: center; margin-top: 6px; }
@@ -524,7 +539,11 @@
         .status-hint { text-align: center; color: var(--muted); font-size: .78rem; margin-top: 10px; }
 
         /* Footer */
-        .app-footer { padding: 20px 16px 28px; border-top: 1px solid var(--border); background: var(--bg2); text-align: center; }
+        .app-footer { padding: 24px 16px 30px; border-top: 1px solid var(--border); background: var(--bg); text-align: center; }
+        .app-footer a { color: var(--text2); text-decoration: none; }
+        .app-footer .ft-logo { display: inline-block; font-size: .9rem; font-weight: 800; letter-spacing: .04em; color: var(--text); margin-bottom: 12px; }
+        .app-footer .ft-links { display: flex; justify-content: center; gap: 18px; font-size: .74rem; font-weight: 600; margin-bottom: 14px; }
+        .app-footer .ft-links a:hover { color: var(--purple); }
         .app-footer .ft-biz  { font-size: .72rem; color: var(--muted); line-height: 1.9; }
         .app-footer .ft-name { font-size: .7rem; color: var(--muted); margin-top: 6px; }
 
@@ -614,19 +633,18 @@
         @media (min-width: 768px) {
             body { max-width: 960px; padding-bottom: 0; }
             .header { padding: 28px 32px 18px; }
-            .header h1 { font-size: 1.8rem; }
-            .header p  { font-size: .9rem; }
+            .header h1 { font-size: 1.6rem; }
 
             /* Desktop: show top tabs, hide mobile nav */
             .desk-tabs { display: flex; justify-content: center; gap: 4px; padding: 6px 12px; }
             .mob-nav, .mob-more-overlay, .mob-more-sheet { display: none !important; }
             .tab  { flex: none; padding: 10px 18px; font-size: .85rem; border-radius: 8px; border-bottom: none; }
-            .tab.active { background: rgba(139,92,246,.15); color: var(--purple); }
+            .tab.active { background: rgba(169,209,247,.15); color: var(--purple); }
             .wu-ctrl-bar { bottom: 0; }
 
             /* Section padding & cards */
             .section { padding: 24px 28px; }
-            .card { padding: 22px 24px; margin-bottom: 18px; border-radius: 18px; }
+            .card { padding: 22px 24px; margin-bottom: 18px; border-radius: 10px; }
             .card-label { font-size: .78rem; margin-bottom: 14px; }
 
             /* Two-column layout for sections with sidebar-like content */
@@ -634,7 +652,7 @@
             .desk-full { grid-column: 1 / -1; }
 
             /* Bigger buttons */
-            .btn { padding: 14px; font-size: 1rem; border-radius: 14px; }
+            .btn { padding: 14px; font-size: 1rem; border-radius: 6px; }
             .btn:hover { transform: translateY(-2px); }
 
             /* Pitch section */
@@ -716,41 +734,41 @@
 <div id="app">
 
     <header class="header">
-        <h1>보컬핏 스튜디오</h1>
-        <p>Vocal Training System</p>
-        <p style="font-size:.7rem;color:var(--muted);margin-top:4px;">v0.7-20260604-1019</p>
+        <div class="hd-tag"><svg viewBox="0 0 22 12" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" aria-hidden="true"><path d="M1 6v0M4 4v4M7 2v8M10 5v2M13 1v10M16 3v6M19 5v2M21 6v0"/></svg>SUSTAINABLE VOICE</div>
+        <h1><a href="https://www.vocalfitstudio.com/" target="_blank" rel="noopener">VOCAL FIT STUDIO</a></h1>
+        <span class="hd-app">VOCAL FIT PRO · 보컬 트레이닝 앱</span>
     </header>
 
     <!-- Desktop top nav -->
     <nav class="tabs desk-tabs" id="desk-tabs">
-        <button class="tab active" onclick="switchTab('routine')">🎯 보컬 루틴</button>
-        <button class="tab"        onclick="switchTab('exercise')">🎹 발성 연습</button>
-        <button class="tab"        onclick="switchTab('riff')">🎤 리프</button>
-        <button class="tab"        onclick="switchTab('pitch')">🎤 음정 체크</button>
-        <button class="tab"        onclick="switchTab('game')">🧱 미니게임</button>
-        <button class="tab"        onclick="switchTab('selfcheck')">🔍 셀프 평가</button>
-        <button class="tab"        onclick="switchTab('notes')">📋 참고사항</button>
-        <button class="tab"        onclick="switchTab('spectrogram')">📊 스펙트로그램</button>
-        <button class="tab"        onclick="switchTab('studio')">🏠 스튜디오</button>
-        <button class="tab"        onclick="switchTab('changelog')">📢 업데이트</button>
+        <button class="tab active" onclick="switchTab('routine')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>보컬 루틴</button>
+        <button class="tab"        onclick="switchTab('exercise')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성 연습</button>
+        <button class="tab"        onclick="switchTab('riff')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
+        <button class="tab"        onclick="switchTab('pitch')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정 체크</button>
+        <button class="tab"        onclick="switchTab('game')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>미니게임</button>
+        <button class="tab"        onclick="switchTab('selfcheck')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
+        <button class="tab"        onclick="switchTab('notes')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
+        <button class="tab"        onclick="switchTab('spectrogram')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>스펙트로그램</button>
+        <button class="tab"        onclick="switchTab('studio')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
+        <button class="tab"        onclick="switchTab('changelog')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트</button>
     </nav>
 
     <!-- Mobile top nav -->
     <nav class="mob-nav" id="mob-nav">
         <button class="mob-tab active" data-tab="routine" onclick="switchTab('routine')">
-            <span class="mob-icon">🎯</span><span class="mob-label">루틴</span>
+            <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg></span><span class="mob-label">루틴</span>
         </button>
         <button class="mob-tab" data-tab="exercise" onclick="switchTab('exercise')">
-            <span class="mob-icon">🎹</span><span class="mob-label">발성</span>
+            <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg></span><span class="mob-label">발성</span>
         </button>
         <button class="mob-tab" data-tab="riff" onclick="switchTab('riff')">
-            <span class="mob-icon">🎤</span><span class="mob-label">리프</span>
+            <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg></span><span class="mob-label">리프</span>
         </button>
         <button class="mob-tab" data-tab="pitch" onclick="switchTab('pitch')">
-            <span class="mob-icon">🎤</span><span class="mob-label">음정</span>
+            <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></span><span class="mob-label">음정</span>
         </button>
         <button class="mob-tab" data-tab="more" onclick="toggleMobMore()">
-            <span class="mob-icon">☰</span><span class="mob-label">더보기</span>
+            <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="mob-label">더보기</span>
         </button>
     </nav>
 
@@ -768,12 +786,12 @@
     <div class="mob-more-overlay" id="mob-more-overlay" onclick="closeMobMore()"></div>
     <div class="mob-more-sheet" id="mob-more-sheet">
         <div class="mob-more-header">메뉴<button class="mob-more-close" onclick="closeMobMore()">✕</button></div>
-        <button class="mob-more-item" onclick="switchTab('spectrogram');closeMobMore()">📊 분석</button>
-        <button class="mob-more-item" onclick="switchTab('game');closeMobMore()">🧱 미니게임</button>
-        <button class="mob-more-item" onclick="switchTab('selfcheck');closeMobMore()">🔍 셀프 평가</button>
-        <button class="mob-more-item" onclick="switchTab('notes');closeMobMore()">📋 참고사항</button>
-        <button class="mob-more-item" onclick="switchTab('studio');closeMobMore()">🏠 스튜디오</button>
-        <button class="mob-more-item" onclick="switchTab('changelog');closeMobMore()">📢 업데이트 공지</button>
+        <button class="mob-more-item" onclick="switchTab('spectrogram');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>분석</button>
+        <button class="mob-more-item" onclick="switchTab('game');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/></svg>미니게임</button>
+        <button class="mob-more-item" onclick="switchTab('selfcheck');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
+        <button class="mob-more-item" onclick="switchTab('notes');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
+        <button class="mob-more-item" onclick="switchTab('studio');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
+        <button class="mob-more-item" onclick="switchTab('changelog');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트 공지</button>
     </div>
 
     <!-- ══════════════ CHANGELOG TAB ══════════════ -->
@@ -786,7 +804,7 @@
         <!-- v0.7 -->
         <div class="card" style="padding:14px 16px;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-                <span style="background:var(--purple);color:#fff;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.7</span>
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.7</span>
                 <span style="font-size:.78rem;font-weight:700;color:var(--text);">피아노 음질 개선 & 브라우저 안내</span>
                 <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.06.04</span>
             </div>
@@ -799,7 +817,7 @@
         <!-- v0.6 -->
         <div class="card" style="padding:14px 16px;">
             <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
-                <span style="background:rgba(139,92,246,.4);color:#fff;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.6</span>
+                <span style="background:rgba(169,209,247,.4);color:#fff;font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.6</span>
                 <span style="font-size:.78rem;font-weight:700;color:var(--text);">iOS 오디오 덕킹 방지</span>
                 <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.04.22</span>
             </div>
@@ -855,8 +873,8 @@
         <!-- 1. 소개 문단 -->
         <div class="card">
             <div class="studio-hero">
-                <div class="sh-logo">🎙️</div>
-                <h2>보컬핏 스튜디오</h2>
+                <div class="sh-logo">SUSTAINABLE VOICE</div>
+                <h2>소리를 바꾸기 전에,<br>그 소리가 나는 이유부터 봅니다.</h2>
             </div>
             <div style="font-size:.85rem;color:var(--text2);line-height:1.85;text-align:center;padding-top:4px;">
                 <strong style="color:var(--purple);">ViP(Vocology in Practice)</strong> 인증 인스트럭터로<br>
@@ -991,7 +1009,7 @@
         </div>
 
         <!-- 저작권 -->
-        <div style="padding:10px 12px;background:rgba(139,92,246,.08);border-left:3px solid var(--purple);border-radius:0 8px 8px 0;font-size:.74rem;color:var(--text2);line-height:1.6;margin-top:4px;">
+        <div style="padding:10px 12px;background:rgba(169,209,247,.06);border-left:2px solid var(--purple);border-radius:0 4px 4px 0;font-size:.74rem;color:var(--text2);line-height:1.6;margin-top:4px;">
             © 본 앱의 모든 콘텐츠는 보컬핏 스튜디오의 고유 자산이며,<br>무단 사용·복제·배포를 금지합니다.
         </div>
 
@@ -1874,12 +1892,19 @@
     </section>
 
     <footer class="app-footer">
-        <div class="ft-biz">
-            대표자 : 강현호<br>
-            김해 스튜디오 : 김해대로 2387-1, 6층 보컬핏 스튜디오<br>
-            부산 스튜디오 : 부산 수영동 502-11, 247스튜디오, 1R<br>
-            앱문의 : vocalfit@naver.com
+        <a class="ft-logo" href="https://www.vocalfitstudio.com/" target="_blank" rel="noopener">VOCAL FIT STUDIO</a>
+        <div class="ft-links">
+            <a href="https://www.vocalfitstudio.com/" target="_blank" rel="noopener">스튜디오 홈페이지</a>
+            <a href="https://www.youtube.com/@vocalfit_studio" target="_blank" rel="noopener">YouTube</a>
+            <a href="https://www.instagram.com/vocalcoach_kei" target="_blank" rel="noopener">Instagram</a>
         </div>
+        <div class="ft-biz">
+            김해 · 경남 김해시 김해대로 2387-1 신성빌딩 6층<br>
+            부산 · 부산 수영구 수영동 502-11 247스튜디오 1R<br>
+            보컬핏 스튜디오 · 대표 강현호 · 102-22-62997<br>
+            <a href="mailto:vocalfit@naver.com">vocalfit@naver.com</a>
+        </div>
+        <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.7-20260604-1019</div>
     </footer>
 
 </div>
@@ -2061,7 +2086,7 @@ async function vfGetMic(fftSize) {
             // applyConstraints로 하드웨어 입력 레벨을 최솟값으로 낮춤.
             // iOS가 마이크 신호를 목소리로 인식하지 못하면 덕킹을 걸지 않음.
             VF.micStream.getAudioTracks().forEach(t => {
-                t.enabled = false; // 기본 비활성 (vfMicEnable 호출 전까지)
+                t.enabled = true; // 마이크 기능을 켰을 때만 열리므로 바로 활성
                 t.applyConstraints({ volume: 0.0001 }).catch(() => {
                     // volume 제약 미지원 시 무시
                 });
@@ -2123,6 +2148,8 @@ function vfReleaseMic() {
         VF._origDestVol = null;
         console.log('[VF] iOS 덕킹 보상 해제: 볼륨 원복');
     }
+    // iOS 오디오 세션을 기본(재생) 모드로 되돌림
+    if (navigator.audioSession) { try { navigator.audioSession.type = 'auto'; } catch(e) {} }
     console.log('[VF] Mic released');
 }
 
@@ -2167,22 +2194,9 @@ async function vfSoundUnlock(e) {
     if (btn) { btn.textContent = '⏳ 소리 켜는 중...'; btn.classList.add('loading'); btn.disabled = true; }
 
     try {
-        // Chrome on iPhone(CriOS)은 AudioContext 단독 언락 불가 — getUserMedia 필요
-        const isChromeIOS = /CriOS/i.test(navigator.userAgent);
-        const isNativeiOS = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !isChromeIOS;
-
-        if (isNativeiOS) {
-            // ── iOS Safari: AudioContext만으로 언락 ──────────────────
-            // getUserMedia를 쓰지 않으면 PlayAndRecord 전환이 없어 덕킹 없음.
-            console.log('[VF] iOS Safari → AudioContext 단독 언락 (덕킹 방지)');
-            await vfEnsureCtx();
-        } else {
-            // ── Chrome iOS / Chrome Android 등: getUserMedia 방식 ────
-            // Chrome(iOS 포함)은 getUserMedia를 통한 언락이 필요.
-            console.log('[VF] Chrome/비Safari → getUserMedia 언락');
-            const mic = await vfGetMic(2048);
-            if (mic?.analyser) { try { mic.analyser.disconnect(); } catch(_) {} }
-        }
+        // 모든 브라우저: AudioContext만으로 언락 (마이크 권한을 묻지 않음).
+        // 마이크는 음정·스펙트로그램·게임처럼 마이크가 필요한 기능을 직접 켤 때만 연다.
+        await vfEnsureCtx();
         console.log('[VF] 언락 완료 — ctx.state:', VF.ctx?.state);
 
         // ── piano 샘플러 사전 로딩 ─────────────────────────────────
@@ -2198,14 +2212,7 @@ async function vfSoundUnlock(e) {
         console.log('[VF] 소리 활성화 완료 ✅');
     } else {
         if (btn)  { btn.textContent = '🔊 소리 켜기'; btn.classList.remove('loading'); btn.disabled = false; }
-        const _isChromeIOS2 = /CriOS/i.test(navigator.userAgent);
-        const _isNativeiOS2 = /iPhone|iPad|iPod/i.test(navigator.userAgent) && !_isChromeIOS2;
-        if (hint) {
-            hint.innerHTML = _isNativeiOS2
-                ? '❌ 소리를 켜지 못했습니다. 다시 눌러주세요.'
-                : '❌ <strong>마이크 권한을 허용</strong>하고 다시 눌러주세요';
-        }
-        if (!_isNativeiOS2) vfToast('🔇 마이크 권한이 필요합니다. 허용 후 다시 눌러주세요.');
+        if (hint) hint.innerHTML = '❌ 소리를 켜지 못했습니다. 다시 눌러주세요.';
         console.warn('[VF] 소리 활성화 실패 ❌ ctx.state:', VF.ctx?.state);
     }
 }
@@ -2533,6 +2540,7 @@ function switchTab(tab) {
     if (tab !== 'riff' && riffActive) riffStop();
     if (tab === 'riff') setTimeout(riffInit, 50);
     if (tab !== 'spectrogram' && specRunning) stopSpecMic();
+    if (tab !== 'pitch' && isMicOn) stopMic();
 }
 
 // Mobile more menu
@@ -2589,9 +2597,9 @@ function stopMic() {
     clearInterval(pitchTimer);
     if (analyser) { try { analyser.disconnect(); } catch(e){} }
     analyser = null;
-    // ── 마이크 track 비활성화 (하드웨어 비활성 → iOS 덕킹 해제) ────────
-    vfMicEnable(false);
     isMicOn = false;
+    // 마이크를 완전히 닫아 재생 소리가 작아지거나 막히지 않게 함
+    vfReleaseMic();
     document.getElementById('mic-btn').textContent = '🎤 마이크 시작';
     document.getElementById('mic-btn').className   = 'btn btn-purple';
     document.getElementById('mic-dot').classList.remove('on');
@@ -4660,7 +4668,7 @@ async function _pcsStartRecording() {
 function _pcsCleanupMic() {
     clearInterval(pcsSampleTmr);
     if (pcsMicAn) { try { pcsMicAn.disconnect(); } catch(e){} }
-    // Don't close shared ctx or stop shared mic stream
+    if (!isMicOn) vfReleaseMic(); // 음정 탭 마이크가 꺼져 있으면 바로 닫음
     pcsMicStream = null; pcsMicCtx = null; pcsMicAn = null; pcsMicSrc = null;
 }
 
@@ -4852,7 +4860,7 @@ async function gmStartMic() {
 function gmStopMic() {
     if (gmRafId) { cancelAnimationFrame(gmRafId); gmRafId = null; }
     if (gmAnalyser) { try { gmAnalyser.disconnect(); } catch(e){} gmAnalyser = null; }
-    // Don't close shared ctx or stop shared mic
+    if (!isMicOn) vfReleaseMic(); // 게임이 끝나면 마이크를 닫음
 }
 
 function gmInitPitchCanvas() {
@@ -4933,7 +4941,7 @@ function gmSpawnParticles() {
         const dist = 45 + Math.random() * 35;
         const size = 6 + Math.random() * 8;
         p.style.cssText = `width:${size}px;height:${size}px;top:50%;left:50%;--dx:${Math.cos(angle)*dist}px;--dy:${Math.sin(angle)*dist}px;`;
-        const colors = ['#8b5cf6','#06b6d4','#a78bfa','#22d3ee','#7c3aed'];
+        const colors = ['#a9d1f7','#06b6d4','#c9e2fa','#22d3ee','#7fb6ec'];
         p.style.background = colors[Math.floor(Math.random() * colors.length)];
         wrap.appendChild(p);
         setTimeout(() => p.remove(), 550);
@@ -5165,7 +5173,7 @@ function fbRenderIdle() {
     ctx.fillRect(0, fbH - 3, fbW, 3);
     // Bird at center
     fbBirdY = fbH / 2;
-    fbDrawBird(ctx, fbW * 0.18, fbBirdY, '#8b5cf6', 0);
+    fbDrawBird(ctx, fbW * 0.18, fbBirdY, '#a9d1f7', 0);
     // Hint text
     ctx.fillStyle = '#cbd5e1';
     ctx.font = 'bold 13px system-ui';
@@ -5225,7 +5233,7 @@ async function fbStartMic() {
 function fbStopMic() {
     if (fbRafId) { cancelAnimationFrame(fbRafId); fbRafId = null; }
     if (fbAnalyser) { try { fbAnalyser.disconnect(); } catch(e){} fbAnalyser = null; }
-    // Don't close shared ctx or stop shared mic
+    if (!isMicOn) vfReleaseMic(); // 게임이 끝나면 마이크를 닫음
 }
 
 async function fbStart() {
@@ -5378,12 +5386,12 @@ function fbRender() {
         // Obstacles
         for (const o of fbObs) {
             const g1 = ctx.createLinearGradient(o.x, 0, o.x + o.w, 0);
-            g1.addColorStop(0, '#4c1d95'); g1.addColorStop(1, '#6d28d9');
+            g1.addColorStop(0, '#143563'); g1.addColorStop(1, '#2c5d93');
             ctx.fillStyle = g1;
             ctx.fillRect(o.x, 0, o.w, o.gapY);
             ctx.fillRect(o.x, o.gapY + o.gapH, o.w, fbH - o.gapY - o.gapH);
             // Gap edge glow
-            ctx.strokeStyle = '#8b5cf640';
+            ctx.strokeStyle = '#a9d1f740';
             ctx.lineWidth = 1;
             ctx.beginPath(); ctx.moveTo(o.x, o.gapY); ctx.lineTo(o.x + o.w, o.gapY); ctx.stroke();
             ctx.beginPath(); ctx.moveTo(o.x, o.gapY + o.gapH); ctx.lineTo(o.x + o.w, o.gapY + o.gapH); ctx.stroke();
@@ -5392,7 +5400,7 @@ function fbRender() {
         // Follow path
         const ps = Math.floor(fbPathOff);
         // Safe zone band
-        ctx.fillStyle = 'rgba(139,92,246,0.06)';
+        ctx.fillStyle = 'rgba(169,209,247,0.06)';
         ctx.beginPath();
         for (let px = 0; px <= fbW; px += 3) {
             const pi = Math.min(ps + px, fbPath.length - 1);
@@ -5407,7 +5415,7 @@ function fbRender() {
         ctx.closePath();
         ctx.fill();
         // Path line
-        ctx.strokeStyle = '#8b5cf6';
+        ctx.strokeStyle = '#a9d1f7';
         ctx.lineWidth = 2;
         ctx.setLineDash([6, 4]);
         ctx.beginPath();
@@ -5421,7 +5429,7 @@ function fbRender() {
     }
 
     // Bird
-    const bc = fbStatus === 'stable' ? '#10b981' : fbStatus === 'high' ? '#ef4444' : fbStatus === 'low' ? '#f59e0b' : '#8b5cf6';
+    const bc = fbStatus === 'stable' ? '#10b981' : fbStatus === 'high' ? '#ef4444' : fbStatus === 'low' ? '#f59e0b' : '#a9d1f7';
     fbDrawBird(ctx, bx, fbBirdY, bc, fbFrames);
 }
 
@@ -5649,8 +5657,7 @@ function stopSpecMic() {
     if (specRafId) { cancelAnimationFrame(specRafId); specRafId = null; }
     if (specAnalyser) { try { specAnalyser.disconnect(); } catch(e){} }
     specAnalyser = null; specSource = null; specStream = null;
-    vfMicEnable(false); // 마이크 track 비활성화 (덕킹 해제)
-    // Don't close shared ctx or stop shared mic
+    if (!isMicOn) vfReleaseMic(); // 마이크를 완전히 닫아 재생 방해를 없앰
 
     document.getElementById('spec-mic-dot').classList.remove('on');
     document.getElementById('spec-mic-label').textContent = '정지됨';
