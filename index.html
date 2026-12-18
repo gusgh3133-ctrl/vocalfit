@@ -138,10 +138,50 @@
         .wu-step.active .wu-step-play-icon { animation: wu-pulse 1.2s ease-in-out infinite; }
 
         /* sticky bottom control bar */
-        .wu-ctrl-bar { position: fixed; bottom: 0; left: 0; right: 0; z-index: 200; background: var(--card); border-top: 1px solid var(--border); padding: 10px 14px; display: none; gap: 8px; align-items: center; justify-content: center; box-shadow: 0 -4px 20px rgba(0,0,0,.4); }
-        .wu-ctrl-bar.visible { display: flex; }
-        .wu-ctrl-bar .btn { min-height: 42px; font-size: .82rem; }
-        .wu-ctrl-bar .wu-ctrl-info { flex: 1; text-align: center; font-size: .76rem; color: var(--text2); font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+        :root {
+            --ru-keys-h: clamp(44px, 8vh, 68px);
+            --ru-bottom: env(safe-area-inset-bottom, 0px);
+            --ru-space: calc(var(--ru-keys-h) + 84px + var(--ru-bottom));
+        }
+        /* 앱의 하단 탭은 이미 안전 영역을 포함한다. */
+        html.vf-app { --ru-bottom: 0px; }
+        .wu-step {
+            scroll-margin-top: calc(58px + var(--safe-top, 0px));
+            scroll-margin-bottom: calc(var(--ru-space) + var(--tabbar-h, 0px) + var(--safe-bottom, 0px));
+        }
+        .wu-ctrl-bar {
+            position: fixed; bottom: 0; left: 0; right: 0; z-index: 200;
+            display: none; grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 8px; align-items: center;
+            background: var(--card); border-top: 1px solid var(--border); box-shadow: 0 -4px 20px rgba(0,0,0,.4);
+            padding: 10px max(14px, (100% - 640px) / 2, env(safe-area-inset-right, 0px)) calc(10px + var(--ru-bottom))
+                     max(14px, (100% - 640px) / 2, env(safe-area-inset-left, 0px));
+        }
+        .wu-ctrl-bar.visible { display: grid; }
+        .wu-ctrl-bar .btn { width: auto; min-height: 44px; font-size: .82rem; white-space: nowrap; }
+        .wu-ctrl-info { text-align: center; font-size: .76rem; color: var(--text2); font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; text-wrap: balance; }
+
+        .ru-guide {
+            --guide-color: #58e4d3;
+            grid-column: 1 / -1; display: flex; align-items: center; gap: 8px; pointer-events: none;
+        }
+        .ru-guide-label { flex: 0 0 74px; font-size: .7rem; font-weight: 600; color: var(--text2); }
+        .ru-guide-label strong { display: block; margin-top: 2px; font-size: 1rem; color: var(--guide-color); white-space: nowrap; }
+        .ru-keys { position: relative; flex: 1; height: var(--ru-keys-h); border-radius: 5px; overflow: hidden; }
+        .ru-key {
+            position: absolute; top: 0; height: 100%; display: grid; align-items: end; justify-items: center;
+            background: linear-gradient(#fbfcfe, #e4eaf3); border-radius: 0 0 3px 3px; box-shadow: inset -1px -1px #a7b5c7;
+            color: #485a71; font-size: .55rem; font-weight: 700; padding-bottom: 3px;
+        }
+        .ru-key.sharp { height: 60%; z-index: 1; background: linear-gradient(#223650, #081221); box-shadow: 0 2px 3px #07162b80; }
+        .ru-key.is-guide { background: var(--guide-color); box-shadow: inset 0 0 0 1px #087b79; color: var(--bg); }
+        .ru-key.is-guide:empty::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--bg); }
+
+        /* 낮은 가로 화면에서는 건반과 재생 조작부를 한 줄에 배치한다. */
+        @media (min-width: 700px) and (max-height: 500px) {
+            :root { --ru-space: calc(80px + var(--ru-bottom)); }
+            .wu-ctrl-bar { grid-template-columns: minmax(0, 1fr) auto 132px auto auto; }
+            .ru-guide { grid-column: 1; }
+        }
 
         /* warmup note range picker */
         .btn-sm { font-size: .76rem; padding: 8px 12px; min-height: 38px; }
@@ -3046,6 +3086,58 @@ function setRoutineBpm(val) {
 // ════════════════════════════════════════════════
 // ROUTINE VISUAL DISPLAY HELPER
 // ════════════════════════════════════════════════
+// 재생 중인 음형 전체를 고정된 건반에 담는다. 마이크나 음정 탭의 목표 음과는 독립적이다.
+function routineGuide(prefix, midi, rootMidi, offsets) {
+    const bar = document.getElementById(prefix + '-ctrl-bar');
+    if (!bar) return;
+    let guide = bar.querySelector('.ru-guide');
+    if (!guide) {
+        if (midi == null) return;
+        guide = document.createElement('div');
+        guide.className = 'ru-guide';
+        guide.innerHTML = '<div class="ru-guide-label">가이드 음<strong></strong></div><div class="ru-keys" aria-hidden="true"></div>';
+        bar.prepend(guide);
+    }
+
+    const label = guide.querySelector('strong');
+    const keys = guide.querySelector('.ru-keys');
+    keys.querySelector('.is-guide')?.classList.remove('is-guide');
+    if (midi == null) {
+        label.textContent = '—';
+        bar.querySelector('.wu-ctrl-info').textContent = '전환 중';
+        return;
+    }
+
+    const low = rootMidi + Math.min(...offsets);
+    const high = rootMidi + Math.max(...offsets);
+    const sharp = m => NOTE_EN[m % 12].includes('#');
+    // 흰 건반에서 시작해 두 옥타브를 표시하고, 더 넓은 음형만 범위를 확장한다.
+    const span = Math.max(24, high - low + 2);
+    let first = Math.floor((low + high - span) / 2);
+    if (sharp(first)) first--;
+    let last = first + span;
+    if (sharp(last)) last++;
+    if (keys.dataset.range !== first + '-' + last) {
+        keys.dataset.range = first + '-' + last;
+        keys.replaceChildren();
+        let whites = 0;
+        for (let m = first; m <= last; m++) {
+            const black = sharp(m);
+            const key = document.createElement('span');
+            key.className = black ? 'ru-key sharp' : 'ru-key';
+            key.dataset.midi = m;
+            key.style.left = `calc(${whites - (black ? 0.31 : 0)} * var(--kw))`;
+            key.style.width = black ? 'calc(0.62 * var(--kw))' : 'var(--kw)';
+            if (m % 12 === 0) key.textContent = 'C' + (Math.floor(m / 12) - 1);
+            keys.appendChild(key);
+            if (!black) whites++;
+        }
+        keys.style.setProperty('--kw', (100 / whites) + '%');
+    }
+    keys.querySelector('[data-midi="' + midi + '"]')?.classList.add('is-guide');
+    label.textContent = NOTE_EN[midi % 12] + (Math.floor(midi / 12) - 1) + ' ' + NOTE_KO[midi % 12];
+}
+
 function routineVisUpdate(prefix, sc, keys, keySeq, keyIdx, noteIdx) {
     const vis = document.getElementById(prefix + '-vis');
     if (!vis || vis.style.display === 'none') return;
@@ -3053,6 +3145,7 @@ function routineVisUpdate(prefix, sc, keys, keySeq, keyIdx, noteIdx) {
     const midi = rootMidi + sc.notes[noteIdx];
     const ni = ((midi%12)+12)%12, no = Math.floor(midi/12)-1;
 
+    routineGuide(prefix, midi, rootMidi, sc.notes);
     document.getElementById(prefix + '-vis-key').textContent  = keys[keySeq[keyIdx]].label;
     document.getElementById(prefix + '-vis-note').textContent = NOTE_EN[ni] + no;
     document.getElementById(prefix + '-vis-kor').textContent  = NOTE_KO[ni];
@@ -3341,9 +3434,10 @@ function wuUpdateNavButtons() {
 
 function wuShowCtrlBar() {
     document.getElementById('wu-ctrl-bar').classList.add('visible');
-    document.getElementById('routine-section').style.paddingBottom = '80px';
+    document.getElementById('routine-section').style.paddingBottom = 'var(--ru-space)';
 }
 function wuHideCtrlBar() {
+    routineGuide('wu');
     document.getElementById('wu-ctrl-bar').classList.remove('visible');
     document.getElementById('routine-section').style.paddingBottom = '';
 }
@@ -3451,6 +3545,7 @@ function wuPlayNote() {
     const bpm  = ROUTINE_BPM;
 
     if (wuNoteIdx >= sc.notes.length) {
+        routineGuide('wu');
         wuNoteIdx = 0;
         const prev = wuKeyIdx++;
         if (wuKeyIdx >= wuKeySeq.length) { wuStepIdx++; wuTimer = setTimeout(wuRunStep, 800); return; }
@@ -3680,9 +3775,10 @@ function wu2UpdateNavButtons() {
 
 function wu2ShowCtrlBar() {
     document.getElementById('wu2-ctrl-bar').classList.add('visible');
-    document.getElementById('routine-section').style.paddingBottom = '80px';
+    document.getElementById('routine-section').style.paddingBottom = 'var(--ru-space)';
 }
 function wu2HideCtrlBar() {
+    routineGuide('wu2');
     document.getElementById('wu2-ctrl-bar').classList.remove('visible');
     if (!wuActive && !hvActive && !lvActive) document.getElementById('routine-section').style.paddingBottom = '';
 }
@@ -3781,6 +3877,7 @@ function wu2PlayNote() {
     const bpm  = ROUTINE_BPM;
 
     if (wu2NoteIdx >= sc.notes.length) {
+        routineGuide('wu2');
         wu2NoteIdx = 0;
         const prev = wu2KeyIdx++;
         if (wu2KeyIdx >= wu2KeySeq.length) { wu2StepIdx++; wu2Timer = setTimeout(wu2RunStep, 800); return; }
@@ -3957,9 +4054,10 @@ async function hvJumpToStep(idx) {
 function hvShowCtrlBar() {
     const bar = document.getElementById('hv-ctrl-bar');
     if (bar) bar.classList.add('visible');
-    document.getElementById('routine-section').style.paddingBottom = '80px';
+    document.getElementById('routine-section').style.paddingBottom = 'var(--ru-space)';
 }
 function hvHideCtrlBar() {
+    routineGuide('hv');
     const bar = document.getElementById('hv-ctrl-bar');
     if (bar) bar.classList.remove('visible');
     if (!wuActive) document.getElementById('routine-section').style.paddingBottom = '';
@@ -4047,6 +4145,7 @@ function hvPlayNote() {
     const bpm  = ROUTINE_BPM;
 
     if (hvNoteIdx >= sc.notes.length) {
+        routineGuide('hv');
         hvNoteIdx = 0;
         const prev = hvKeyIdx++;
         if (hvKeyIdx >= hvKeySeq.length) { hvStepIdx++; hvTimer = setTimeout(hvRunStep, 800); return; }
@@ -4214,9 +4313,10 @@ async function lvJumpToStep(idx) {
 function lvShowCtrlBar() {
     const bar = document.getElementById('lv-ctrl-bar');
     if (bar) bar.classList.add('visible');
-    document.getElementById('routine-section').style.paddingBottom = '80px';
+    document.getElementById('routine-section').style.paddingBottom = 'var(--ru-space)';
 }
 function lvHideCtrlBar() {
+    routineGuide('lv');
     const bar = document.getElementById('lv-ctrl-bar');
     if (bar) bar.classList.remove('visible');
     if (!wuActive && !hvActive) document.getElementById('routine-section').style.paddingBottom = '';
@@ -4304,6 +4404,7 @@ function lvPlayNote() {
     const bpm  = ROUTINE_BPM;
 
     if (lvNoteIdx >= sc.notes.length) {
+        routineGuide('lv');
         lvNoteIdx = 0;
         const prev = lvKeyIdx++;
         if (lvKeyIdx >= lvKeySeq.length) { lvStepIdx++; lvTimer = setTimeout(lvRunStep, 800); return; }
