@@ -1,0 +1,34 @@
+{
+  "name": "vocalfit-app",
+  "version": "1.0.0",
+  "description": "보컬핏 스토어 앱 (Capacitor). 웹앱 ../index.html을 앱으로 감쌈",
+  "scripts": {
+    "build": "node scripts/build-www.mjs",
+    "check": "node scripts/check.mjs",
+    "sync": "npm run build && npx cap sync",
+    "open:ios": "npx cap open ios",
+    "open:android": "npx cap open android",
+    "icons": "python3 scripts/make-icons.py",
+    "live": "node scripts/mode.mjs live && npm run sync",
+    "bundled": "node scripts/mode.mjs bundled && npm run sync"
+  },
+  "author": "Vocal Fit Studio",
+  "license": "UNLICENSED",
+  "dependencies": {
+    "@audio-samples/piano-mp3-velocity8": "^1.0.5",
+    "@capacitor/android": "^8.7.1",
+    "@capacitor/app": "^8.1.2",
+    "@capacitor/browser": "^8.0.5",
+    "@capacitor/core": "^8.7.1",
+    "@capacitor/haptics": "^8.0.2",
+    "@capacitor/ios": "^8.7.1",
+    "@capacitor/preferences": "^8.0.1",
+    "@capacitor/splash-screen": "^8.0.2",
+    "tone": "14.7.77"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^8.7.1",
+    "jsdom": "^26.1.0"
+  },
+  "private": true
+}
