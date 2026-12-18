@@ -406,23 +406,24 @@
 
         // 안드로이드 뒤로 가기: 더보기 하위 화면 → 더보기, 다른 탭 → 루틴
         document.addEventListener('backbutton', () => {});
+        // iOS 기본 브리지는 리스너 핸들을 바로 반환하고, registerPlugin은 Promise를 반환한다.
         const App = plugin('App');
         if (App && platform === 'android') {
-            App.addListener('backButton', () => {
+            Promise.resolve(App.addListener('backButton', () => {
                 const info = SCREENS[current] || {};
                 if (document.querySelector('.vf-intro')) return;
                 if (info.back) switchTab('more');
                 else if (current !== 'routine') switchTab('routine');
                 else App.exitApp();
-            }).catch(() => {});
+            })).catch(() => {});
         }
         // 미리보기 모드: 30초 넘게 나가 있다 돌아오면 최신 내용을 다시 불러옴 (마이크를 쓰는 중이면 그대로)
         if (App && LIVE) {
             let leftAt = 0;
-            App.addListener('appStateChange', st => {
+            Promise.resolve(App.addListener('appStateChange', st => {
                 if (!st.isActive) { leftAt = Date.now(); return; }
                 if (leftAt && Date.now() - leftAt > 30000 && !anyLiveMic()) location.reload();
-            }).catch(() => {});
+            })).catch(() => {});
         }
         if (Splash) setTimeout(() => Splash.hide().catch(() => {}), 150);
     }
