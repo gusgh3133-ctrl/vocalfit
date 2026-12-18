@@ -2595,6 +2595,7 @@ async function startMic() {
 
 function stopMic() {
     clearInterval(pitchTimer);
+    vfEmitPitch(null);
     if (analyser) { try { analyser.disconnect(); } catch(e){} }
     analyser = null;
     isMicOn = false;
@@ -2621,9 +2622,10 @@ function detectPitch() {
     const buf = new Float32Array(analyser.fftSize);
     analyser.getFloatTimeDomainData(buf);
     const freq = autoCorrelate(buf, audioCtx.sampleRate);
-    if (!freq || freq < 60 || freq > 1400) { resetPitchUI(); return; }
+    if (!freq || freq < 60 || freq > 1400) { resetPitchUI(); vfEmitPitch(null); return; }
     const info = freqToNote(freq);
     if (!info) return;
+    vfEmitPitch({ midi: info.midi, cents: info.cents, freq });
 
     const el = document.getElementById('note-big');
     el.textContent = info.en + info.oct;
@@ -2638,6 +2640,11 @@ function detectPitch() {
     needle.style.background = abs<=10 ? 'var(--green)' : abs<=25 ? 'var(--yellow)' : 'var(--red)';
     document.getElementById('cents-val').textContent = (info.cents>=0?'+':'') + info.cents + ' cents';
     pushHistory(info.en + info.oct);
+}
+
+// 음정 화면의 다른 표시(예: 앱의 88건반)가 같은 음을 따라가도록 알림
+function vfEmitPitch(detail) {
+    try { window.dispatchEvent(new CustomEvent('vf:pitch', { detail })); } catch(e) {}
 }
 
 function autoCorrelate(buf, sr) {

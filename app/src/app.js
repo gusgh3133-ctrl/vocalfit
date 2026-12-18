@@ -1,0 +1,418 @@
+/*
+ * 보컬핏 앱 전용 화면 구성 (Capacitor)
+ *
+ * 웹앱(index.html)은 그대로 두고, 앱으로 빌드할 때만 이 파일이 붙는다.
+ *  - 하단 탭 5개: 루틴 · 연습(발성/리프) · 음정(음정/분석) · 게임 · 더보기
+ *  - 위쪽 앱 바: 화면 이름, 전환 버튼, 더보기 하위 화면의 뒤로 가기
+ *  - 더보기, 설정, 앱 정보 화면과 첫 실행 안내 3장
+ *  - 아이폰 오디오: 평소에는 재생 전용(무음 모드에서도 소리 남), 마이크를 쓸 때만 녹음 겸용
+ *  - 외부 링크는 앱 밖 브라우저로 열기
+ */
+(function () {
+    'use strict';
+
+    const APP_VERSION = '__APP_VERSION__';
+    const C = window.Capacitor;
+    const isNative = !!(C && C.isNativePlatform && C.isNativePlatform());
+    const platform = C && C.getPlatform ? C.getPlatform() : 'web';
+    const plugin = name => {
+        if (!isNative) return null;
+        try { return C.registerPlugin ? C.registerPlugin(name) : (C.Plugins && C.Plugins[name]); } catch (e) { return null; }
+    };
+    const Haptics = plugin('Haptics');
+    const Browser = plugin('Browser');
+    const Prefs = plugin('Preferences');
+    const Splash = plugin('SplashScreen');
+
+    document.documentElement.classList.add('vf-app', 'vf-' + platform);
+
+    // ───────────────────────── 기기 저장 ─────────────────────────
+    const store = {
+        async get(key) {
+            try {
+                if (Prefs) { const r = await Prefs.get({ key }); return r ? r.value : null; }
+            } catch (e) {}
+            try { return localStorage.getItem('vf.' + key); } catch (e) { return null; }
+        },
+        async set(key, value) {
+            try { if (Prefs) { await Prefs.set({ key, value: String(value) }); return; } } catch (e) {}
+            try { localStorage.setItem('vf.' + key, String(value)); } catch (e) {}
+        },
+    };
+
+    const tap = () => { if (Haptics) Haptics.impact({ style: 'LIGHT' }).catch(() => {}); };
+
+    // ───────────────────────── 아이콘 ─────────────────────────
+    const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+    const ICON = {
+        routine: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
+        practice: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/>'),
+        pitch: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
+        game: svg('<rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>'),
+        more: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
+        selfcheck: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+        notes: svg('<rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/>'),
+        studio: svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
+        changelog: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
+        settings: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
+        about: svg('<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>'),
+        back: svg('<path d="M15 18l-6-6 6-6"/>'),
+        chevron: svg('<path d="M9 18l6-6-6-6"/>'),
+    };
+
+    // ───────────────────────── 화면 지도 ─────────────────────────
+    // section: 기존 index.html의 화면 id 앞부분 / tab: 하단 탭 / seg: 위쪽 전환 버튼 묶음
+    const SCREENS = {
+        routine:     { tab: 'routine',  title: '보컬 루틴' },
+        exercise:    { tab: 'practice', title: '연습', seg: 'practice' },
+        riff:        { tab: 'practice', title: '연습', seg: 'practice' },
+        pitch:       { tab: 'pitch',    title: '음정', seg: 'pitch' },
+        spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch' },
+        game:        { tab: 'game',     title: '미니게임' },
+        more:        { tab: 'more',     title: '더보기' },
+        selfcheck:   { tab: 'more',     title: '셀프 평가', back: true },
+        notes:       { tab: 'more',     title: '참고사항', back: true },
+        studio:      { tab: 'more',     title: '스튜디오', back: true },
+        changelog:   { tab: 'more',     title: '업데이트 공지', back: true },
+        settings:    { tab: 'more',     title: '설정', back: true },
+        about:       { tab: 'more',     title: '앱 정보', back: true },
+    };
+    const SEGS = {
+        practice: [['exercise', '발성 연습'], ['riff', '리프']],
+        pitch: [['pitch', '음정 체크'], ['spectrogram', '분석']],
+    };
+    const TABS = [
+        ['routine', '루틴', 'routine'],
+        ['practice', '연습', 'exercise'],
+        ['pitch', '음정', 'pitch'],
+        ['game', '게임', 'game'],
+        ['more', '더보기', 'more'],
+    ];
+    const lastInTab = { practice: 'exercise', pitch: 'pitch', more: 'more' };
+
+    let appbar, tabbar, current = 'routine';
+
+    function el(html) {
+        const t = document.createElement('template');
+        t.innerHTML = html.trim();
+        return t.content.firstElementChild;
+    }
+
+    function buildChrome() {
+        const firstSection = document.getElementById('routine-section');
+        const host = firstSection.parentNode;
+
+        appbar = el(`
+            <header class="vf-appbar">
+                <div class="vf-appbar-row">
+                    <button type="button" class="vf-back" aria-label="뒤로">${ICON.back}</button>
+                    <h1 class="vf-title">보컬 루틴</h1>
+                    <span class="vf-brand">VOCAL FIT</span>
+                </div>
+                <div class="vf-seg" role="tablist"></div>
+            </header>`);
+        host.insertBefore(appbar, host.firstChild);
+        appbar.querySelector('.vf-back').addEventListener('click', () => { tap(); switchTab('more'); });
+
+        tabbar = el(`<nav class="vf-tabbar" role="tablist"></nav>`);
+        TABS.forEach(([id, label, screen]) => {
+            const b = el(`<button type="button" class="vf-tab" role="tab" data-tab="${id}">${ICON[id]}<span>${label}</span></button>`);
+            b.addEventListener('click', () => {
+                tap();
+                const target = lastInTab[id] || screen;
+                // 더보기 하위 화면에서 더보기 탭을 다시 누르면 목록으로
+                if (id === 'more' && SCREENS[current] && SCREENS[current].tab === 'more') { switchTab('more'); return; }
+                switchTab(target);
+            });
+            tabbar.appendChild(b);
+        });
+        document.body.appendChild(tabbar);
+
+        host.insertBefore(buildMore(), firstSection);
+        host.insertBefore(buildSettings(), firstSection);
+        host.insertBefore(buildAbout(), firstSection);
+
+        // 88건반은 음이름·센트 카드 바로 아래
+        const pitchCards = document.querySelectorAll('#pitch-section > .card');
+        if (window.VFPiano88 && pitchCards.length >= 2) {
+            const holder = document.createElement('div');
+            pitchCards[1].after(holder);
+            window.VFPiano88.mount(holder);
+        }
+    }
+
+    function renderSeg(screen) {
+        const segEl = appbar.querySelector('.vf-seg');
+        const info = SCREENS[screen] || {};
+        if (!info.seg) { segEl.hidden = true; segEl.innerHTML = ''; return; }
+        segEl.hidden = false;
+        segEl.innerHTML = '';
+        SEGS[info.seg].forEach(([id, label]) => {
+            const b = el(`<button type="button" role="tab" class="vf-seg-btn${id === screen ? ' active' : ''}">${label}</button>`);
+            b.setAttribute('aria-selected', id === screen);
+            b.addEventListener('click', () => { if (id !== current) { tap(); switchTab(id); } });
+            segEl.appendChild(b);
+        });
+    }
+
+    function updateChrome(screen) {
+        const info = SCREENS[screen] || { tab: 'more', title: '' };
+        current = screen;
+        lastInTab[info.tab] = info.tab === 'more' ? 'more' : screen;
+        if (info.seg) lastInTab[info.tab] = screen;
+        appbar.querySelector('.vf-title').textContent = info.title;
+        appbar.classList.toggle('has-back', !!info.back);
+        renderSeg(screen);
+        tabbar.querySelectorAll('.vf-tab').forEach(b => {
+            const on = b.dataset.tab === info.tab;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', on);
+        });
+        window.scrollTo(0, 0);
+        if (screen === 'pitch' && window.VFPiano88) requestAnimationFrame(() => window.VFPiano88.refresh());
+    }
+
+    // 기존 switchTab을 감싸서 앱 화면 구성을 함께 갱신
+    function wrapSwitchTab() {
+        const orig = window.switchTab;
+        window.switchTab = function (tab) {
+            if (!document.getElementById(tab + '-section')) tab = 'routine';
+            orig(tab);
+            updateChrome(tab);
+        };
+    }
+
+    // ───────────────────────── 더보기 / 설정 / 앱 정보 ─────────────────────────
+    function listItem(screen, label, sub) {
+        return `<button type="button" class="vf-li" data-go="${screen}">
+            <span class="vf-li-ic">${ICON[screen]}</span>
+            <span class="vf-li-txt"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>
+            <span class="vf-li-chev">${ICON.chevron}</span></button>`;
+    }
+
+    function bindGo(root) {
+        root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { tap(); switchTab(b.dataset.go); }));
+    }
+
+    function buildMore() {
+        const s = el(`<section id="more-section" class="section">
+            <div class="vf-list">
+                ${listItem('selfcheck', '셀프 평가', '내 목소리 타입 알아보기')}
+                ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
+                ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
+                ${listItem('changelog', '업데이트 공지', '')}
+            </div>
+            <div class="vf-list">
+                ${listItem('settings', '설정', '기본 목소리, 첫 실행 안내')}
+                ${listItem('about', '앱 정보', '개인정보 안내, 라이선스, 버전')}
+            </div>
+        </section>`);
+        bindGo(s);
+        return s;
+    }
+
+    function buildSettings() {
+        const s = el(`<section id="settings-section" class="section">
+            <div class="card">
+                <div class="card-label">기본 목소리</div>
+                <p class="vf-p">루틴, 발성 연습, 게임의 남성·여성 음역 기본값이에요. 각 화면에서 바꿀 수도 있어요.</p>
+                <div class="vf-choice" id="vf-set-voice">
+                    <button type="button" class="vtoggle" data-voice="male">남성</button>
+                    <button type="button" class="vtoggle" data-voice="female">여성</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-label">마이크</div>
+                <p class="vf-p">마이크는 음정 체크, 분석, 미니게임에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
+            </div>
+            <div class="card">
+                <button type="button" class="btn btn-ghost" id="vf-replay-intro">첫 실행 안내 다시 보기</button>
+            </div>
+        </section>`);
+        s.querySelectorAll('[data-voice]').forEach(b => b.addEventListener('click', () => {
+            tap();
+            applyVoice(b.dataset.voice, true);
+        }));
+        s.querySelector('#vf-replay-intro').addEventListener('click', () => { tap(); showIntro(); });
+        return s;
+    }
+
+    function buildAbout() {
+        const footer = document.querySelector('.app-footer');
+        const s = el(`<section id="about-section" class="section">
+            <div class="card">
+                <div class="card-label">개인정보 안내</div>
+                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 쓰고, 녹음하거나 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정뿐이에요.</p>
+            </div>
+            <div class="card">
+                <div class="card-label">오픈소스와 소리 출처</div>
+                <ul class="vf-credits">
+                    <li><b>피아노 소리:</b> Salamander Grand Piano V3, Alexander Holm, CC BY 3.0 (creativecommons.org/licenses/by/3.0)</li>
+                    <li><b>Tone.js:</b> MIT 라이선스</li>
+                    <li><b>Capacitor:</b> MIT 라이선스</li>
+                </ul>
+            </div>
+            <div class="card vf-about-foot"></div>
+            <p class="vf-version">Vocal Fit Pro 앱 ${APP_VERSION}</p>
+        </section>`);
+        if (footer) {
+            const clone = footer.cloneNode(true);
+            clone.classList.add('vf-footer-clone');
+            s.querySelector('.vf-about-foot').appendChild(clone);
+        }
+        return s;
+    }
+
+    // ───────────────────────── 기본 목소리 ─────────────────────────
+    const VOICE_SETTERS = ['setVoice', 'wuSetVoice', 'wu2SetVoice', 'hvSetVoice', 'lvSetVoice', 'gmSetVoice', 'riffSetVoice'];
+    function applyVoice(v, save) {
+        if (v !== 'male' && v !== 'female') return;
+        VOICE_SETTERS.forEach(fn => { try { if (typeof window[fn] === 'function') window[fn](v); } catch (e) { console.warn('[app] voice', fn, e); } });
+        document.querySelectorAll('#vf-set-voice [data-voice], .vf-intro [data-voice]').forEach(b =>
+            b.classList.toggle('active', b.dataset.voice === v));
+        if (save) store.set('voice', v);
+    }
+
+    // ───────────────────────── 첫 실행 안내 ─────────────────────────
+    function showIntro() {
+        const old = document.querySelector('.vf-intro');
+        if (old) old.remove();
+        const ov = el(`<div class="vf-intro" role="dialog" aria-modal="true" aria-label="보컬핏 시작 안내">
+            <div class="vf-intro-card">
+                <div class="vf-intro-step" data-step="0">
+                    <div class="vf-intro-kicker">1 / 3 · 목소리 설정</div>
+                    <h2>어떤 음역으로 연습할까요?</h2>
+                    <p>모든 화면의 기본값으로 저장돼요. 나중에 더보기 › 설정에서 바꿀 수 있어요.</p>
+                    <div class="vf-choice">
+                        <button type="button" class="vtoggle" data-voice="male">남성</button>
+                        <button type="button" class="vtoggle" data-voice="female">여성</button>
+                    </div>
+                </div>
+                <div class="vf-intro-step" data-step="1" hidden>
+                    <div class="vf-intro-kicker">2 / 3 · 연습 전에</div>
+                    <h2>편안하게 시작해 보세요</h2>
+                    <ul class="vf-intro-list">
+                        <li>지금 연습의 목적은 '잘 부르는 것'이 아니라 '안정적인 소리'를 만드는 것입니다.</li>
+                        <li>좋은 소리는 힘으로 만드는 게 아닙니다. 소리가 흔들리면 더 세게가 아니라 더 가볍게 접근하세요.</li>
+                        <li>안 되는 걸 억지로 하기보다 되는 방식으로 우회하는 것이 더 빠른 길입니다.</li>
+                    </ul>
+                </div>
+                <div class="vf-intro-step" data-step="2" hidden>
+                    <div class="vf-intro-kicker">3 / 3 · 마이크</div>
+                    <h2>소리만 들을 때는 마이크가 필요 없어요</h2>
+                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크, 분석, 미니게임에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서 음정을 재는 데만 쓰고 저장하지 않아요.</p>
+                </div>
+                <div class="vf-intro-dots"><i class="on"></i><i></i><i></i></div>
+                <button type="button" class="btn btn-purple vf-intro-next">다음</button>
+            </div>
+        </div>`);
+        document.body.appendChild(ov);
+        let step = 0;
+        const steps = ov.querySelectorAll('.vf-intro-step');
+        const dots = ov.querySelectorAll('.vf-intro-dots i');
+        const next = ov.querySelector('.vf-intro-next');
+        ov.querySelectorAll('[data-voice]').forEach(b => b.addEventListener('click', () => { tap(); applyVoice(b.dataset.voice, true); }));
+        store.get('voice').then(v => { if (v) ov.querySelectorAll('[data-voice]').forEach(b => b.classList.toggle('active', b.dataset.voice === v)); });
+        next.addEventListener('click', () => {
+            tap();
+            if (step === 0 && !ov.querySelector('[data-voice].active')) applyVoice('male', true);
+            step++;
+            if (step >= steps.length) { ov.remove(); store.set('introDone', '1'); return; }
+            steps.forEach((s, i) => { s.hidden = i !== step; });
+            dots.forEach((d, i) => d.classList.toggle('on', i === step));
+            if (step === steps.length - 1) next.textContent = '시작하기';
+        });
+    }
+
+    // ───────────────────────── 외부 링크 ─────────────────────────
+    function bindExternalLinks() {
+        document.addEventListener('click', e => {
+            const a = e.target.closest && e.target.closest('a[href]');
+            if (!a) return;
+            const href = a.getAttribute('href');
+            if (!/^https?:\/\//i.test(href)) return;
+            if (!isNative || !Browser) return; // 웹 미리보기에서는 브라우저 기본 동작
+            e.preventDefault();
+            Browser.open({ url: href }).catch(() => { window.open(href, '_blank'); });
+        }, true);
+    }
+
+    // ───────────────────────── 아이폰 오디오 세션 ─────────────────────────
+    // 평소: playback (무음 스위치가 켜져 있어도 연습 소리가 남)
+    // 마이크 사용 중: play-and-record (기존 vfGetMic가 설정)
+    function setupAudioSession() {
+        const as = navigator.audioSession;
+        if (!as) return;
+        const playback = () => { try { if (!(window.VF && VF.micStream && VF.micStream.active)) as.type = 'playback'; } catch (e) {} };
+        playback();
+        if (typeof window.vfReleaseMic === 'function') {
+            const origRelease = window.vfReleaseMic;
+            window.vfReleaseMic = function () { const r = origRelease.apply(this, arguments); playback(); return r; };
+        }
+        // 기존 코드 중 getUserMedia를 직접 부르는 곳(게임 등)도 녹음 겸용 모드로 바꾼 뒤 요청
+        const md = navigator.mediaDevices;
+        if (md && md.getUserMedia) {
+            const origGUM = md.getUserMedia.bind(md);
+            md.getUserMedia = function (constraints) {
+                if (constraints && constraints.audio) { try { as.type = 'play-and-record'; } catch (e) {} }
+                return origGUM(constraints).catch(err => { playback(); throw err; });
+            };
+        }
+        // 마이크 트랙이 모두 끝나면 재생 전용으로 돌려놓기 (직접 stop()하는 기능 대비)
+        setInterval(() => {
+            try {
+                if (as.type === 'play-and-record' && !(window.VF && VF.micStream && VF.micStream.active)
+                    && !anyLiveMic()) playback();
+            } catch (e) {}
+        }, 2000);
+    }
+    const liveStreams = new Set();
+    function trackStreams() {
+        const md = navigator.mediaDevices;
+        if (!md || !md.getUserMedia) return;
+        const g = md.getUserMedia.bind(md);
+        md.getUserMedia = c => g(c).then(s => { liveStreams.add(s); return s; });
+    }
+    function anyLiveMic() {
+        for (const s of liveStreams) {
+            if (s.getAudioTracks().some(t => t.readyState === 'live')) return true;
+            liveStreams.delete(s);
+        }
+        return false;
+    }
+
+    // ───────────────────────── 시작 ─────────────────────────
+    let started = false;
+    async function start() {
+        if (started) return;
+        started = true;
+        trackStreams();
+        buildChrome();
+        wrapSwitchTab();
+        bindExternalLinks();
+        setupAudioSession();
+        window.switchTab('routine');
+
+        const v = await store.get('voice');
+        if (v) applyVoice(v, false);
+        const done = await store.get('introDone');
+        if (!done) showIntro();
+
+        // 안드로이드 뒤로 가기: 더보기 하위 화면 → 더보기, 다른 탭 → 루틴
+        document.addEventListener('backbutton', () => {});
+        const App = plugin('App');
+        if (App && platform === 'android') {
+            App.addListener('backButton', () => {
+                const info = SCREENS[current] || {};
+                if (document.querySelector('.vf-intro')) return;
+                if (info.back) switchTab('more');
+                else if (current !== 'routine') switchTab('routine');
+                else App.exitApp();
+            }).catch(() => {});
+        }
+        if (Splash) setTimeout(() => Splash.hide().catch(() => {}), 150);
+    }
+
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
+    else start();
+})();
