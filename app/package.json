@@ -8,7 +8,9 @@
     "sync": "npm run build && npx cap sync",
     "open:ios": "npx cap open ios",
     "open:android": "npx cap open android",
-    "icons": "python3 scripts/make-icons.py"
+    "icons": "python3 scripts/make-icons.py",
+    "live": "node scripts/mode.mjs live && npm run sync",
+    "bundled": "node scripts/mode.mjs bundled && npm run sync"
   },
   "author": "Vocal Fit Studio",
   "license": "UNLICENSED",

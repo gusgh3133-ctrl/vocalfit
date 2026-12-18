@@ -11,7 +11,9 @@
 (function () {
     'use strict';
 
-    const APP_VERSION = '__APP_VERSION__';
+    const APP_VERSION = '__APP_VERSION__'.indexOf('__') === 0 ? '(미리보기 모드)' : '__APP_VERSION__';
+    // 미리보기 모드: 앱이 앱 안의 파일 대신 온라인 주소를 불러오는 경우 (scripts/mode.mjs live)
+    const LIVE = location.hostname !== 'localhost';
     const C = window.Capacitor;
     const isNative = !!(C && C.isNativePlatform && C.isNativePlatform());
     const platform = C && C.getPlatform ? C.getPlatform() : 'web';
@@ -225,6 +227,11 @@
                 <div class="card-label">마이크</div>
                 <p class="vf-p">마이크는 음정 체크, 분석, 미니게임에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
             </div>
+            ${LIVE ? `<div class="card">
+                <div class="card-label">미리보기 모드</div>
+                <p class="vf-p">온라인에 올라간 최신 버전을 불러오고 있어요. 앱을 잠시 닫았다가 다시 열면 새 내용이 보여요.</p>
+                <button type="button" class="btn btn-ghost" id="vf-reload">지금 다시 불러오기</button>
+            </div>` : ''}
             <div class="card">
                 <button type="button" class="btn btn-ghost" id="vf-replay-intro">첫 실행 안내 다시 보기</button>
             </div>
@@ -234,6 +241,8 @@
             applyVoice(b.dataset.voice, true);
         }));
         s.querySelector('#vf-replay-intro').addEventListener('click', () => { tap(); showIntro(); });
+        const reload = s.querySelector('#vf-reload');
+        if (reload) reload.addEventListener('click', () => location.reload());
         return s;
     }
 
@@ -408,6 +417,14 @@
                 if (info.back) switchTab('more');
                 else if (current !== 'routine') switchTab('routine');
                 else App.exitApp();
+            }).catch(() => {});
+        }
+        // 미리보기 모드: 30초 넘게 나가 있다 돌아오면 최신 내용을 다시 불러옴 (마이크를 쓰는 중이면 그대로)
+        if (App && LIVE) {
+            let leftAt = 0;
+            App.addListener('appStateChange', st => {
+                if (!st.isActive) { leftAt = Date.now(); return; }
+                if (leftAt && Date.now() - leftAt > 30000 && !anyLiveMic()) location.reload();
             }).catch(() => {});
         }
         if (Splash) setTimeout(() => Splash.hide().catch(() => {}), 150);

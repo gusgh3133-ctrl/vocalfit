@@ -127,5 +127,30 @@ ok(w.localStorage.getItem('vf.voice') === 'female' && w.localStorage.getItem('vf
 ok(d.querySelector('#gm-voice-toggle .vtoggle.active') && d.querySelectorAll('#gm-voice-toggle .vtoggle')[1].classList.contains('active'), '저장한 목소리가 게임 화면에도 적용');
 
 ok(gumCalls === 0, '마이크는 시작 버튼 없이는 요청하지 않음 (요청 ' + gumCalls + '번)');
+
+// 4) 미리보기 모드 로더 (홈페이지 index.html 안): 홈페이지에서는 아무 일도 안 하고, 앱에서만 앱 화면 파일을 불러옴
+ok(!html.includes('vf-app-loader'), '앱 안의 버전에는 미리보기 로더 없음');
+const rawHtml = fs.readFileSync(path.join(appDir, '..', 'index.html'), 'utf8');
+const loader = (rawHtml.match(/<!-- vf-app-loader:[\s\S]*?<script>([\s\S]*?)<\/script>/) || [])[1];
+ok(!!loader, '홈페이지 index.html에 미리보기 로더 있음');
+const runLoader = native => {
+    const dm = new JSDOM(rawHtml.replace(/<script[\s\S]*?<\/script>/g, ''), { url: 'https://deploy-preview-2--spectacular-boba-97863e.netlify.app/', runScripts: 'outside-only' });
+    if (native !== undefined) dm.window.Capacitor = { isNativePlatform: () => native };
+    dm.window.eval(loader);
+    const dd = dm.window.document;
+    return {
+        cls: dd.documentElement.className,
+        css: [...dd.querySelectorAll('link[href^="app/"]')].map(l => l.getAttribute('href')),
+        js: [...dd.querySelectorAll('script[src^="app/"]')].map(x => x.getAttribute('src')),
+        vp: dd.querySelector('meta[name="viewport"]').content,
+    };
+};
+const web = runLoader(undefined), webCap = runLoader(false), live = runLoader(true);
+ok(!web.cls.includes('vf-app') && !web.js.length && !web.css.length, '홈페이지(일반 브라우저)에서는 아무것도 안 바뀜');
+ok(!webCap.js.length, '앱이 아닌 환경에서는 불러오지 않음');
+ok(live.cls.includes('vf-app') && live.css.join() === 'app/src/app.css' && live.js.join() === 'app/src/piano88.js,app/src/app.js', '앱 미리보기 모드에서는 앱 화면 파일을 순서대로 불러옴');
+ok(live.vp.includes('viewport-fit=cover'), '미리보기 모드에서도 화면 끝까지 사용');
+for (const f of ['app/src/app.css', 'app/src/piano88.js', 'app/src/app.js'])
+    ok(fs.existsSync(path.join(appDir, '..', f)), '미리보기가 불러올 파일 있음: ' + f);
 console.log(failed ? `\n✗ ${failed}개 실패` : '\n모두 통과');
 process.exit(failed ? 1 : 0);

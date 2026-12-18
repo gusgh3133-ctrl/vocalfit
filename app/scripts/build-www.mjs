@@ -45,6 +45,7 @@ html = replaceOnce(html, /\s*<link [^>]*href="https:\/\/fonts\.googleapis\.com\/
 html = replaceOnce(html, '</head>',
     '    <meta name="theme-color" content="#07162b">\n    <meta name="format-detection" content="telephone=no">\n    <link rel="stylesheet" href="app/app.css">\n</head>',
     'head 끝');
+html = replaceOnce(html, /<!-- vf-app-loader:[\s\S]*?<!-- \/vf-app-loader -->\n?/, '', '미리보기 모드 로더');
 html = replaceOnce(html, '</body>',
     '<script src="app/piano88.js"></script>\n<script src="app/app.js"></script>\n</body>',
     'body 끝');

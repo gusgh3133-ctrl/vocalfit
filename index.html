@@ -6901,5 +6901,28 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="scale-sheet-pattern" id="scale-sheet-pattern"></div>
     <div class="scale-sheet-desc" id="scale-sheet-desc"></div>
 </div>
+<!-- vf-app-loader: 보컬핏 앱의 미리보기 모드에서만 앱 화면 파일을 불러옵니다. 홈페이지에서는 아무 일도 하지 않습니다. -->
+<script>
+(function () {
+    var C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+    var root = document.documentElement;
+    if (root.classList.contains('vf-app')) return;
+    root.classList.add('vf-app', 'vf-live');
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp) vp.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no';
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'app/src/app.css';
+    document.head.appendChild(css);
+    ['app/src/piano88.js', 'app/src/app.js'].forEach(function (src) {
+        var sc = document.createElement('script');
+        sc.src = src;
+        sc.async = false;
+        document.body.appendChild(sc);
+    });
+})();
+</script>
+<!-- /vf-app-loader -->
 </body>
 </html>
