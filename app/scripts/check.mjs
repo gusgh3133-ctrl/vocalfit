@@ -68,7 +68,10 @@ await new Promise(r => setTimeout(r, 300));
 const d = w.document;
 ok(errors.length === 0, '실행 오류 없음' + (errors.length ? ' → ' + errors.slice(0, 3).join(' | ') : ''));
 const tabs = [...d.querySelectorAll('.vf-tabbar .vf-tab')].map(b => b.textContent.trim());
-ok(tabs.join(',') === '루틴,연습,음정,게임,더보기', '하단 탭 5개: ' + tabs.join(' · '));
+ok(tabs.join(',') === '루틴,연습,음정,더보기', '하단 탭 4개: ' + tabs.join(' · '));
+w.switchTab('game');
+ok(d.getElementById('routine-section').classList.contains('active') && !d.querySelector('#game-section.active'), '미니게임으로 가는 길은 루틴으로 돌림');
+ok(/#game-section\s*\{\s*display:\s*none/.test(fs.readFileSync(path.join(www, 'app/app.css'), 'utf8')), '미니게임 화면 숨김');
 ok(d.getElementById('routine-section').classList.contains('active'), '첫 화면은 루틴');
 
 const clickTab = id => d.querySelector(`.vf-tab[data-tab="${id}"]`).click();
@@ -124,7 +127,7 @@ d.querySelector('.vf-intro [data-voice="female"]').click();
 next.click(); next.click(); next.click();
 ok(!d.querySelector('.vf-intro'), '안내 3장 넘기면 닫힘');
 ok(w.localStorage.getItem('vf.voice') === 'female' && w.localStorage.getItem('vf.introDone') === '1', '목소리 선택과 안내 완료를 기기에 저장');
-ok(d.querySelector('#gm-voice-toggle .vtoggle.active') && d.querySelectorAll('#gm-voice-toggle .vtoggle')[1].classList.contains('active'), '저장한 목소리가 게임 화면에도 적용');
+ok(!d.querySelector('.vf-tab[data-tab="game"]'), '게임 탭 없음');
 
 ok(gumCalls === 0, '마이크는 시작 버튼 없이는 요청하지 않음 (요청 ' + gumCalls + '번)');
 

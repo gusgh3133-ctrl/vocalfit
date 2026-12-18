@@ -2,7 +2,7 @@
  * 보컬핏 앱 전용 화면 구성 (Capacitor)
  *
  * 웹앱(index.html)은 그대로 두고, 앱으로 빌드할 때만 이 파일이 붙는다.
- *  - 하단 탭 5개: 루틴 · 연습(발성/리프) · 음정(음정/분석) · 게임 · 더보기
+ *  - 하단 탭 4개: 루틴 · 연습(발성/리프) · 음정(음정/분석) · 더보기 (미니게임은 뺌)
  *  - 위쪽 앱 바: 화면 이름, 전환 버튼, 더보기 하위 화면의 뒤로 가기
  *  - 더보기, 설정, 앱 정보 화면과 첫 실행 안내 3장
  *  - 아이폰 오디오: 평소에는 재생 전용(무음 모드에서도 소리 남), 마이크를 쓸 때만 녹음 겸용
@@ -50,7 +50,6 @@
         routine: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
         practice: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/>'),
         pitch: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
-        game: svg('<rect x="2" y="6" width="20" height="12" rx="3"/><path d="M6 12h4M8 10v4M15 11h.01M18 13h.01"/>'),
         more: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
         selfcheck: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
         notes: svg('<rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/>'),
@@ -70,7 +69,6 @@
         riff:        { tab: 'practice', title: '연습', seg: 'practice' },
         pitch:       { tab: 'pitch',    title: '음정', seg: 'pitch' },
         spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch' },
-        game:        { tab: 'game',     title: '미니게임' },
         more:        { tab: 'more',     title: '더보기' },
         selfcheck:   { tab: 'more',     title: '셀프 평가', back: true },
         notes:       { tab: 'more',     title: '참고사항', back: true },
@@ -87,7 +85,6 @@
         ['routine', '루틴', 'routine'],
         ['practice', '연습', 'exercise'],
         ['pitch', '음정', 'pitch'],
-        ['game', '게임', 'game'],
         ['more', '더보기', 'more'],
     ];
     const lastInTab = { practice: 'exercise', pitch: 'pitch', more: 'more' };
@@ -178,7 +175,7 @@
     function wrapSwitchTab() {
         const orig = window.switchTab;
         window.switchTab = function (tab) {
-            if (!document.getElementById(tab + '-section')) tab = 'routine';
+            if (!document.getElementById(tab + '-section') || !SCREENS[tab]) tab = 'routine';
             orig(tab);
             updateChrome(tab);
         };
@@ -217,7 +214,7 @@
         const s = el(`<section id="settings-section" class="section">
             <div class="card">
                 <div class="card-label">기본 목소리</div>
-                <p class="vf-p">루틴, 발성 연습, 게임의 남성·여성 음역 기본값이에요. 각 화면에서 바꿀 수도 있어요.</p>
+                <p class="vf-p">루틴과 발성 연습의 남성·여성 음역 기본값이에요. 각 화면에서 바꿀 수도 있어요.</p>
                 <div class="vf-choice" id="vf-set-voice">
                     <button type="button" class="vtoggle" data-voice="male">남성</button>
                     <button type="button" class="vtoggle" data-voice="female">여성</button>
@@ -225,7 +222,7 @@
             </div>
             <div class="card">
                 <div class="card-label">마이크</div>
-                <p class="vf-p">마이크는 음정 체크, 분석, 미니게임에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
+                <p class="vf-p">마이크는 음정 체크와 분석에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
             </div>
             ${LIVE ? `<div class="card">
                 <div class="card-label">미리보기 모드</div>
@@ -309,7 +306,7 @@
                 <div class="vf-intro-step" data-step="2" hidden>
                     <div class="vf-intro-kicker">3 / 3 · 마이크</div>
                     <h2>소리만 들을 때는 마이크가 필요 없어요</h2>
-                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크, 분석, 미니게임에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서 음정을 재는 데만 쓰고 저장하지 않아요.</p>
+                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크와 분석에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서 음정을 재는 데만 쓰고 저장하지 않아요.</p>
                 </div>
                 <div class="vf-intro-dots"><i class="on"></i><i></i><i></i></div>
                 <button type="button" class="btn btn-purple vf-intro-next">다음</button>
@@ -358,7 +355,7 @@
             const origRelease = window.vfReleaseMic;
             window.vfReleaseMic = function () { const r = origRelease.apply(this, arguments); playback(); return r; };
         }
-        // 기존 코드 중 getUserMedia를 직접 부르는 곳(게임 등)도 녹음 겸용 모드로 바꾼 뒤 요청
+        // 기존 코드 중 getUserMedia를 직접 부르는 곳(분석 등)도 녹음 겸용 모드로 바꾼 뒤 요청
         const md = navigator.mediaDevices;
         if (md && md.getUserMedia) {
             const origGUM = md.getUserMedia.bind(md);
