@@ -588,7 +588,7 @@
     // 앱 바의 ? 버튼. 홈페이지의 01·02·03 단계 목록 형식으로 짧게.
     const HELP = {
         routine: { title: '보컬 루틴 쓰는 법', steps: [
-            ['빠르기와 볼륨 맞추기', '위쪽에서 전체 빠르기(BPM)와 피아노 볼륨을 편한 정도로 맞춰요. 모든 루틴에 같이 적용돼요.'],
+            ['빠르기와 소리 고르기', '빠르기는 느리게·보통·빠르게, 피아노 소리는 작게·보통·크게 중에서 골라요. 모든 루틴에 같이 적용돼요.'],
             ['루틴 펼치기', '번호 줄을 누르면 펼쳐져요. 남성·여성을 고르고, 필요하면 최저음·최고음을 정해요.'],
             ['재생하고 따라 부르기', '재생을 누르면 피아노가 음을 들려주고, 지금 불러야 할 음이 아래 건반에 표시돼요.'],
         ], tip: '처음이면 워밍업 1부터 시작하세요. 목이 피곤한 날은 웜다운만 해도 좋아요.' },
@@ -842,6 +842,52 @@
         renderCondition();
     }
 
+    // ───────────────────────── 빠르기·볼륨 간단 설정 ─────────────────────────
+    // 슬라이더 두 개 대신 '느리게·보통·빠르게', '작게·보통·크게'를 한 번에 고르게 한다.
+    // 고르면 웹앱의 setRoutineBpm / setPianoVolume을 그대로 부르고, 세밀한 조절은 '직접 조절'에 그대로 둔다.
+    const SPEEDS = [['느리게', 70], ['보통', 90], ['빠르게', 110]];
+    const VOLUMES = [['작게', 14], ['보통', 20], ['크게', 26]];
+    function simplifyPlayback() {
+        const cards = [...document.querySelectorAll('#routine-section > .routine-bpm-card')];
+        if (cards.length < 2 || typeof window.setRoutineBpm !== 'function' || typeof window.setPianoVolume !== 'function') return;
+        const row = (key, label, opts) => `<div class="vf-ps-row" data-ps="${key}">
+                <span class="vf-ps-label">${label}</span>
+                <div class="vf-ps-chips" role="radiogroup" aria-label="${label}">${opts.map(([t, v]) => `<button type="button" class="vf-chip" role="radio" data-v="${v}">${t}</button>`).join('')}</div>
+            </div>`;
+        const box = el(`<div class="card vf-ps">
+            ${row('bpm', '빠르기', SPEEDS)}
+            ${row('vol', '피아노 소리', VOLUMES)}
+            <button type="button" class="vf-text-btn vf-ps-more" aria-expanded="false">직접 조절</button>
+        </div>`);
+        cards[0].before(box);
+        cards.forEach(c => c.classList.add('vf-ps-fine'));
+        const read = {
+            bpm: () => parseInt(document.getElementById('routine-bpm-slider')?.value || '90', 10),
+            vol: () => parseInt(document.getElementById('piano-vol-slider')?.value || '20', 10),
+        };
+        const sync = () => box.querySelectorAll('.vf-ps-row').forEach(r => {
+            const cur = read[r.dataset.ps]();
+            r.querySelectorAll('.vf-chip').forEach(b => { const on = +b.dataset.v === cur; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
+        });
+        box.querySelectorAll('.vf-ps-row').forEach(r => r.querySelectorAll('.vf-chip').forEach(b => b.addEventListener('click', () => {
+            tap();
+            if (r.dataset.ps === 'bpm') window.setRoutineBpm(+b.dataset.v); else window.setPianoVolume(+b.dataset.v);
+            sync();
+        })));
+        const more = box.querySelector('.vf-ps-more');
+        more.addEventListener('click', () => {
+            const open = more.getAttribute('aria-expanded') !== 'true';
+            more.setAttribute('aria-expanded', open);
+            more.textContent = open ? '직접 조절 닫기' : '직접 조절';
+            cards.forEach(c => c.classList.toggle('open', open));
+        });
+        ['routine-bpm-display', 'piano-vol-display'].forEach(id => {
+            const d = document.getElementById(id);
+            if (d) new MutationObserver(sync).observe(d, { childList: true, characterData: true, subtree: true });
+        });
+        sync();
+    }
+
     // 루틴 소개 카드를 홈페이지 첫 화면 문구처럼 (카드 대신 큰 글씨)
     function routineHero() {
         const card = document.querySelector('#routine-section > .card:not(.routine-bpm-card):not(.accordion-item)');
@@ -872,6 +918,7 @@
         routineRows();
         watchButtons();
         routineHero();
+        simplifyPlayback();
         studioHero();
         await loadLog();
         trackPractice();

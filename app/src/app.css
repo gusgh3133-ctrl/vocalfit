@@ -8,6 +8,23 @@
     --tabbar-h: 58px;
 }
 
+/* ── 13차: 밝은 테마 (흰 바탕 + 네이비 포인트, 홈페이지의 밝은 구획처럼) ──
+   위쪽 앱 바는 홈페이지 머리글처럼 네이비로 두어 아이폰 상태 표시줄 글자(흰색)가 잘 보이게 한다. */
+html.vf-app {
+    --bg: #f4f6f9; --bg2: #eaeff5; --card: #ffffff; --card2: #f3f6fa;
+    --purple: #0f2f57;  /* 포인트: 네이비 */
+    --blue: #2563a8; --green: #0e8a5f; --red: #d23c3c; --yellow: #b86e00;
+    --text: #0b1b33; --text2: #34465e; --muted: #66768b;
+    --border: #dbe2eb;
+    --on-accent: #ffffff;
+    --light-btn: #0f2f57;
+    --navy: #07162b; --sky: #a9d1f7;
+    --card3: #eef2f7;
+    color-scheme: light;
+}
+html.vf-app body { background: var(--bg); color: var(--text); }
+html.vf-app .card { background: var(--card); border-color: #e2e8f0; box-shadow: 0 1px 2px rgba(11, 27, 51, .05); }
+
 html.vf-app, html.vf-app body {
     font-family: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Noto Sans CJK KR', system-ui, -apple-system, sans-serif;
     -webkit-tap-highlight-color: transparent;
@@ -314,6 +331,17 @@ html.vf-app .vf-about-foot .app-footer * { text-align: left !important; justify-
 }
 .vf-cal { max-width: 460px; }
 
+/* ── 빠르기·볼륨 간단 설정 ── */
+.vf-ps { padding-bottom: 10px !important; }
+.vf-ps-row { display: flex; align-items: center; gap: 12px; }
+.vf-ps-row + .vf-ps-row { margin-top: 10px; }
+.vf-ps-label { width: 72px; flex-shrink: 0; font-size: .84rem; font-weight: 700; color: var(--text); }
+.vf-ps-chips { flex: 1; display: flex; gap: 6px; }
+.vf-ps-chips .vf-chip { min-height: 38px; padding: 6px 4px; font-size: .84rem; }
+.vf-ps-more { display: block; margin: 8px 0 0 auto; color: var(--text2); font-weight: 600; }
+.vf-ps-fine { display: none; }
+.vf-ps-fine.open { display: block; }
+
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }
 .vf-credits { list-style: none; font-size: .8rem; color: var(--text2); line-height: 1.6; }
@@ -384,3 +412,32 @@ html.vf-app .vf-web-only { display: none !important; }
 
 /* 미니게임은 앱에서 뺌 (웹앱에서 지워지기 전에도 보이지 않게) */
 .vf-app #game-section { display: none !important; }
+
+/* ── 13차: 위쪽 앱 바는 네이비, 아래 탭은 흰색 ── */
+.vf-appbar { background: rgba(7, 22, 43, .97); border-bottom-color: rgba(255, 255, 255, .08); }
+.vf-appbar .vf-title { color: #ffffff; }
+.vf-appbar .vf-kicker { color: var(--sky); }
+.vf-appbar .vf-brand { color: #ffffff; }
+.vf-appbar .vf-back, .vf-appbar .vf-help-btn { color: rgba(255, 255, 255, .85); }
+.vf-appbar .vf-seg-btn { color: rgba(255, 255, 255, .55); }
+.vf-appbar .vf-seg-btn.active { color: #ffffff; }
+.vf-appbar .vf-seg-btn::after { background: var(--sky); }
+.vf-tabbar { background: rgba(255, 255, 255, .97); border-top-color: var(--border); }
+.vf-tab { color: #7d8a9c; }
+.vf-tab.active { color: var(--purple); }
+/* 흰 바탕에서 버튼 테두리와 비활성 표시를 또렷하게 */
+html.vf-app .btn.btn-outline, html.vf-app .btn-ghost, .vf-chip { border-color: #c3cfdd; }
+html.vf-app .btn-red { background: #fff5f5; color: #c22f2f; border-color: #e88b8b; }
+html.vf-app .btn-green:active, html.vf-app .btn-purple:active { background: #0a2442; }
+.vf-done.on { color: #ffffff; }
+.vf-rec-on .vf-row-name::after { color: #ffffff; }
+.vf-sheet-card, .vf-intro-card { box-shadow: 0 -8px 40px rgba(7, 22, 43, .25); }
+/* 음정 기준 체크의 반음 칸, 남녀 기준 표시: 흰 바탕에서 읽히게 */
+html.vf-app .pc-note-cell.sharp { background: #e8edf4; border-color: #d3dce7; }
+html.vf-app .pc-note-cell.sharp .pnc-en { color: var(--text2); }
+html.vf-app .pc-note-cell.guide-male { background: #e7f0fb; border-color: #3b7bd0; box-shadow: none; }
+html.vf-app .pc-note-cell.guide-male .pnc-en { color: #1d4f8f; }
+html.vf-app .pc-note-cell.guide-male .pnc-ko, html.vf-app .pc-note-cell.guide-male .pnc-guide { color: #2f6fbf; }
+html.vf-app .pc-note-cell.guide-female { background: #fcebf3; border-color: #d6458a; box-shadow: none; }
+html.vf-app .pc-note-cell.guide-female .pnc-en { color: #9d1e5a; }
+html.vf-app .pc-note-cell.guide-female .pnc-ko, html.vf-app .pc-note-cell.guide-female .pnc-guide { color: #c2337a; }
