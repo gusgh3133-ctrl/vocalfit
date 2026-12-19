@@ -1124,6 +1124,24 @@
         });
     }
 
+    // ───────────────────────── 참고사항 정리 ─────────────────────────
+    // 카드마다 번호를 달고, 카드의 핵심 문장(강조색 문장)을 눈에 띄는 한 줄로 따로 보여 준다.
+    function notesPolish() {
+        const sec = document.getElementById('notes-section');
+        if (!sec || sec.classList.contains('vf-notes')) return;
+        sec.classList.add('vf-notes');
+        sec.querySelectorAll(':scope > .card').forEach((card, i) => {
+            const label = card.querySelector('.card-label');
+            if (label && !label.querySelector('.vf-note-n')) label.insertAdjacentHTML('afterbegin', `<span class="vf-note-n">${String(i + 1).padStart(2, '0')}</span>`);
+            card.querySelectorAll('strong[style*="purple"]').forEach(st => {
+                // 문장 끝에 홀로 있는 강조 문장만 한 줄 상자로, 문장 중간이면 밑줄 강조만 한다.
+                let n = st.nextSibling;
+                while (n && n.nodeType === 3 && !n.textContent.trim()) n = n.nextSibling;
+                st.classList.add(n && !(n.nodeType === 1 && n.tagName === 'BR') ? 'vf-key-inline' : 'vf-key-line');
+            });
+        });
+    }
+
     function studioHero() {
         const logo = document.querySelector('#studio-section .studio-hero .sh-logo');
         if (!logo) return;
@@ -1147,6 +1165,7 @@
         simplifyPlayback();
         studioHero();
         selfcheckPolish();
+        notesPolish();
         await setupRiffFilter();
         await loadLog();
         await setupPracticeTime();
