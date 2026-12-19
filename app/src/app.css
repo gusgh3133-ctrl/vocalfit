@@ -509,3 +509,7 @@ html.vf-app .vf-cal-day[data-n="4"], html.vf-app .vf-cal-day[data-n="5"] { backg
 html.vf-app .vf-cal-day[data-n="1"] small, html.vf-app .vf-cal-day[data-n="2"] small { color: var(--text2); }
 html.vf-app .vf-cal-day[data-n="3"] small, html.vf-app .vf-cal-day[data-n="4"] small, html.vf-app .vf-cal-day[data-n="5"] small { color: rgba(255, 255, 255, .8); }
 html.vf-app .vf-cal-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var(--purple); }
+/* 큰 글자에서도 번호·이름표가 줄바꿈되지 않게 (글자 크기에 맞춰 폭을 em으로) */
+.vf-num, .vf-steps-n { width: auto; min-width: 1.5em; white-space: nowrap; }
+.vf-ps-label { width: auto; min-width: 5.4em; white-space: nowrap; }
+.vf-take-hint, .vf-take-btns { margin-left: calc(1.5em + 14px); }

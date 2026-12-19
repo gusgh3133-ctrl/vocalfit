@@ -220,7 +220,7 @@
                 ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
             </div>
             <div class="vf-list">
-                ${listItem('settings', '설정', '기본 목소리, 첫 실행 안내')}
+                ${listItem('settings', '설정', '기본 목소리, 글자 크기, 첫 실행 안내')}
                 ${listItem('about', '앱 정보', '개인정보 안내, 라이선스, 버전')}
             </div>
         </section>`);
@@ -236,6 +236,15 @@
                 <div class="vf-choice" id="vf-set-voice">
                     <button type="button" class="vtoggle" data-voice="male">남성</button>
                     <button type="button" class="vtoggle" data-voice="female">여성</button>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-label">글자 크기</div>
+                <p class="vf-p">앱 전체 글자 크기예요. 바로 바뀌어요.</p>
+                <div class="vf-choice" id="vf-set-font">
+                    <button type="button" class="vtoggle" data-font="normal">보통</button>
+                    <button type="button" class="vtoggle" data-font="large">크게</button>
+                    <button type="button" class="vtoggle" data-font="xlarge">아주 크게</button>
                 </div>
             </div>
             <div class="card">
@@ -256,6 +265,7 @@
             applyVoice(b.dataset.voice, true);
         }));
         s.querySelector('#vf-replay-intro').addEventListener('click', () => { tap(); showIntro(); });
+        s.querySelectorAll('[data-font]').forEach(b => b.addEventListener('click', () => { tap(); applyFont(b.dataset.font, true); }));
         const reload = s.querySelector('#vf-reload');
         if (reload) reload.addEventListener('click', () => location.reload());
         return s;
@@ -390,6 +400,16 @@
             player.play().catch(() => { player = null; });
         };
         next();
+    }
+
+    // ───────────────────────── 글자 크기 ─────────────────────────
+    const FONT_PX = { normal: 17, large: 19, xlarge: 21 };
+    function applyFont(v, save) {
+        if (!FONT_PX[v]) v = 'normal';
+        document.documentElement.style.fontSize = FONT_PX[v] + 'px';
+        document.querySelectorAll('#vf-set-font [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === v));
+        if (save) store.set('fontSize', v);
+        if (window.VFPiano88 && window.VFPiano88.refresh) requestAnimationFrame(() => window.VFPiano88.refresh());
     }
 
     // ───────────────────────── 기본 목소리 ─────────────────────────
@@ -983,6 +1003,7 @@
         setupAudioSession();
         window.switchTab('routine');
 
+        applyFont(await store.get('fontSize'), false);
         const v = await store.get('voice');
         if (v) applyVoice(v, false);
         const done = await store.get('introDone');
