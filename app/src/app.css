@@ -103,6 +103,31 @@ html.vf-app .vf-audio-toast { bottom: calc(var(--tabbar-h) + var(--safe-bottom) 
 .vf-choice { display: flex; gap: 4px; margin-top: 12px; padding: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; }
 .vf-choice .vtoggle { flex: 1; min-height: 42px; font-weight: 600; }
 
+/* ── 홈페이지식 구획 제목과 번호 목록 ── */
+.vf-sec-head { margin: 26px 2px 12px; display: flex; flex-direction: column; gap: 8px; }
+.vf-sec-title { font-size: 1.35rem; font-weight: 800; letter-spacing: -.03em; color: var(--text); line-height: 1.25; margin: 0; }
+.vf-rows { border-top: 1px solid rgba(169, 209, 247, .35); margin-bottom: 18px; }
+html.vf-app .vf-rows > .accordion-item { background: none; border: none; border-bottom: 1px solid var(--border); border-radius: 0; margin: 0; }
+html.vf-app .vf-rows .accordion-header { padding: 16px 2px; gap: 14px; min-height: 64px; }
+html.vf-app .vf-rows .accordion-header:active { background: rgba(169, 209, 247, .05); }
+.vf-num { font-size: .8rem; font-weight: 700; color: var(--purple); letter-spacing: .04em; font-variant-numeric: tabular-nums; flex-shrink: 0; width: 20px; }
+html.vf-app .vf-rows .accordion-title { display: flex; flex-direction: column; gap: 6px; font-size: 1.02rem; font-weight: 700; letter-spacing: -.02em; }
+.vf-row-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+html.vf-app .vf-row-meta .routine-badge { margin: 0; }
+.vf-row-hint { font-size: .72rem; font-weight: 700; color: var(--blue); letter-spacing: 0; }
+/* 펼침 표시: 홈페이지처럼 + / − */
+html.vf-app .vf-rows .accordion-arrow { position: relative; width: 18px; height: 18px; font-size: 0; color: var(--text2); transform: none !important; }
+html.vf-app .vf-rows .accordion-arrow::before,
+html.vf-app .vf-rows .accordion-arrow::after { content: ''; position: absolute; left: 1px; right: 1px; top: 50%; height: 1.6px; margin-top: -.8px; background: currentColor; border-radius: 1px; transition: transform .2s; }
+html.vf-app .vf-rows .accordion-arrow::after { transform: rotate(90deg); }
+html.vf-app .vf-rows .accordion-arrow.open { color: var(--purple); }
+html.vf-app .vf-rows .accordion-arrow.open::after { transform: rotate(0deg); }
+html.vf-app .vf-rows .accordion-body { padding: 0 2px 18px 36px; border-top: none; }
+html.vf-app .vf-rows .accordion-desc { margin-top: 0; }
+
+/* 배지: 주황·초록 대신 차분한 테두리 */
+html.vf-app .routine-badge { background: none; border: 1px solid var(--border); color: var(--text2); border-radius: 4px; font-weight: 600; padding: 2px 7px; }
+
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }
 .vf-credits { list-style: none; font-size: .8rem; color: var(--text2); line-height: 1.6; }

@@ -399,6 +399,51 @@
         if (first && /Safari/.test(first.textContent)) first.classList.add('vf-web-only');
     }
 
+    // ───────────────────────── 홈페이지식 목록 ─────────────────────────
+    // 앞머리 이모지를 걷어내고 (글자만 바꾸며 버튼·동작은 그대로), 루틴 목록을 홈페이지의
+    // "01  평소처럼 불러봅니다  +" 같은 번호 목록으로 묶는다.
+    const LEAD_EMOJI = /^[\s\u200d\ufe0f\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]+/u;
+    function stripLead(node) {
+        const t = node && [...node.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+        if (t) t.textContent = t.textContent.replace(LEAD_EMOJI, '');
+    }
+    function cleanLabels() {
+        document.querySelectorAll('.card-label, .routine-badge, .routine-bpm-card > div:first-child').forEach(stripLead);
+    }
+    function routineRows() {
+        const sec = document.getElementById('routine-section');
+        const items = sec ? [...sec.querySelectorAll(':scope > .accordion-item')] : [];
+        if (!items.length) return;
+        const head = el(`<div class="vf-sec-head">
+            <span class="vf-kicker">${ICON.wave}<span>STEP BY STEP</span></span>
+            <h2 class="vf-sec-title">오늘의 루틴</h2>
+        </div>`);
+        const list = el('<div class="vf-rows"></div>');
+        items[0].before(head);
+        head.after(list);
+        items.forEach((item, i) => {
+            list.appendChild(item);
+            const header = item.querySelector('.accordion-header');
+            const title = item.querySelector('.accordion-title');
+            if (!header || !title) return;
+            const t = [...title.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+            let name = t ? t.textContent.replace(LEAD_EMOJI, '').trim() : '';
+            name = name.replace(/^\d+\.\s*/, '');
+            const meta = document.createElement('span');
+            meta.className = 'vf-row-meta';
+            [...title.children].forEach(c => {
+                if (!c.classList.contains('routine-badge')) { c.removeAttribute('style'); c.classList.add('vf-row-hint'); }
+                stripLead(c);
+                meta.appendChild(c);
+            });
+            if (t) t.remove();
+            title.innerHTML = '';
+            title.appendChild(el(`<span class="vf-row-name"></span>`)).textContent = name;
+            if (meta.childNodes.length) title.appendChild(meta);
+            header.insertBefore(el(`<span class="vf-num">${String(i + 1).padStart(2, '0')}</span>`), header.firstChild);
+        });
+    }
+
     // ───────────────────────── 시작 ─────────────────────────
     let started = false;
     async function start() {
@@ -407,6 +452,8 @@
         trackStreams();
         buildChrome();
         tidyWebNotes();
+        cleanLabels();
+        routineRows();
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
