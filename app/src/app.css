@@ -57,6 +57,11 @@ html.vf-app .section { max-width: 720px; margin: 0 auto; }
 .vf-back svg { width: 24px; height: 24px; }
 .vf-appbar.has-back .vf-back { display: inline-flex; }
 .vf-appbar.has-back .vf-brand { display: none; }
+.vf-help-btn { display: none; width: 36px; height: 36px; margin-right: -4px; border: none; background: none; color: var(--text2); align-items: center; justify-content: center; border-radius: 10px; }
+.vf-help-btn svg { width: 22px; height: 22px; }
+.vf-help-btn:active { color: var(--purple); }
+.vf-appbar.has-help .vf-help-btn { display: inline-flex; }
+.vf-appbar.has-help .vf-brand { display: none; }
 
 /* 화면 전환: 홈페이지의 주제 선택처럼 글자 탭 + 밑줄 */
 .vf-seg { display: flex; gap: 22px; margin: 0 auto; padding: 0 20px; max-width: 720px; box-sizing: border-box; }
@@ -78,7 +83,10 @@ html.vf-app .section { max-width: 720px; margin: 0 auto; }
 }
 .vf-tab { flex: 1; max-width: 140px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; border: none; background: none; color: var(--muted); font: inherit; font-size: .66rem; font-weight: 600; cursor: pointer; transition: color .15s; }
 .vf-tab svg { width: 24px; height: 24px; }
+.vf-tab { position: relative; }
 .vf-tab.active { color: var(--purple); }
+/* 선택된 탭 위쪽에 짧은 선 (홈페이지 밑줄 강조와 같은 표현) */
+.vf-tab.active::before { content: ''; position: absolute; top: 0; left: 50%; width: 22px; height: 2px; margin-left: -11px; border-radius: 0 0 2px 2px; background: var(--purple); }
 .vf-tab:active svg { transform: scale(.92); }
 
 /* 하단에 고정되던 웹 요소를 탭 위로 올림 */
@@ -184,6 +192,21 @@ html.vf-app .vf-hero strong { color: var(--text) !important; font-weight: 800; }
 .vf-done { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); color: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .2s, color .2s, border-color .2s; }
 .vf-done svg { width: 13px; height: 13px; stroke-width: 2.4; }
 .vf-done.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+
+/* ── 사용법 시트: 첫 실행 안내와 같은 밝은 구획 ── */
+.vf-sheet { position: fixed; inset: 0; z-index: 1000; background: rgba(4, 12, 25, .72); display: flex; align-items: flex-end; justify-content: center; padding: 16px 12px calc(12px + var(--safe-bottom)); animation: vfFade .2s ease; }
+.vf-sheet-card { width: 100%; max-width: 460px; max-height: 82vh; overflow-y: auto; background: #f7f9fc; color: #07162b; border-radius: 14px; padding: 20px 20px 18px; animation: vfUp .28s cubic-bezier(.2, .8, .2, 1); }
+.vf-sheet-top { display: flex; align-items: center; justify-content: space-between; }
+.vf-sheet .vf-kicker { color: #3f6f9f; }
+.vf-sheet-x { width: 34px; height: 34px; margin-right: -8px; border: none; background: none; color: #4a5b70; display: inline-flex; align-items: center; justify-content: center; }
+.vf-sheet-x svg { width: 20px; height: 20px; }
+.vf-sheet h2 { font-size: 1.32rem; font-weight: 800; letter-spacing: -.03em; margin: 8px 0 12px; }
+.vf-steps { list-style: none; margin: 0; padding: 0; border-top: 1px solid #c9d4e1; }
+.vf-steps li { display: flex; gap: 14px; padding: 14px 0; border-bottom: 1px solid #dde5ee; }
+.vf-steps-n { font-size: .8rem; font-weight: 700; color: #3f6f9f; width: 20px; flex-shrink: 0; margin-top: 2px; }
+.vf-steps b { font-size: .98rem; font-weight: 700; letter-spacing: -.02em; }
+.vf-steps p { margin: 4px 0 0; font-size: .84rem; line-height: 1.6; color: #4a5b70; }
+.vf-sheet-tip { margin: 14px 0 0; padding: 12px 14px; background: #e6edf5; border-radius: 8px; font-size: .82rem; line-height: 1.6; color: #2b3f57; }
 
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }

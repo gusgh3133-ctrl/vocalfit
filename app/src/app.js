@@ -61,6 +61,8 @@
         wave: svg('<path d="M3 10v4M6.5 7v10M10 4v16M13.5 8v8M17 6v12M20.5 10v4"/>'),
         chevron: svg('<path d="M9 18l6-6-6-6"/>'),
         check: svg('<path d="M5 12.5l4.2 4.2L19 7"/>'),
+        help: svg('<circle cx="12" cy="12" r="9"/><path d="M9.6 9.3a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.2-2.4 3.6M12 17h.01"/>'),
+        close: svg('<path d="M6 6l12 12M18 6L6 18"/>'),
     };
 
     // ───────────────────────── 화면 지도 ─────────────────────────
@@ -111,12 +113,14 @@
                         <span class="vf-kicker">${ICON.wave}<span class="vf-kicker-txt">DAILY ROUTINE</span></span>
                         <h1 class="vf-title">보컬 루틴</h1>
                     </div>
+                    <button type="button" class="vf-help-btn" aria-label="이 화면 사용법">${ICON.help}</button>
                     <span class="vf-brand" aria-hidden="true">VOCAL FIT</span>
                 </div>
                 <div class="vf-seg" role="tablist"></div>
             </header>`);
         host.insertBefore(appbar, host.firstChild);
         appbar.querySelector('.vf-back').addEventListener('click', () => { tap(); switchTab('more'); });
+        appbar.querySelector('.vf-help-btn').addEventListener('click', () => { tap(); showHelp(current); });
 
         tabbar = el(`<nav class="vf-tabbar" role="tablist"></nav>`);
         TABS.forEach(([id, label, screen]) => {
@@ -167,6 +171,7 @@
         appbar.querySelector('.vf-title').textContent = info.title;
         appbar.querySelector('.vf-kicker-txt').textContent = info.kicker || 'VOCAL FIT';
         appbar.classList.toggle('has-back', !!info.back);
+        appbar.classList.toggle('has-help', !!HELP[screen]);
         renderSeg(screen);
         tabbar.querySelectorAll('.vf-tab').forEach(b => {
             const on = b.dataset.tab === info.tab;
@@ -465,6 +470,57 @@
             if (meta.childNodes.length) title.appendChild(meta);
             header.insertBefore(el(`<span class="vf-num">${String(i + 1).padStart(2, '0')}</span>`), header.firstChild);
         });
+    }
+
+    // ───────────────────────── 화면별 사용법 ─────────────────────────
+    // 앱 바의 ? 버튼. 홈페이지의 01·02·03 단계 목록 형식으로 짧게.
+    const HELP = {
+        routine: { title: '보컬 루틴 쓰는 법', steps: [
+            ['빠르기와 볼륨 맞추기', '위쪽에서 전체 빠르기(BPM)와 피아노 볼륨을 편한 정도로 맞춰요. 모든 루틴에 같이 적용돼요.'],
+            ['루틴 펼치기', '번호 줄을 누르면 펼쳐져요. 남성·여성을 고르고, 필요하면 최저음·최고음을 정해요.'],
+            ['재생하고 따라 부르기', '재생을 누르면 피아노가 음을 들려주고, 지금 불러야 할 음이 아래 건반에 표시돼요.'],
+        ], tip: '처음이면 워밍업 1부터 시작하세요. 목이 피곤한 날은 웜다운만 해도 좋아요.' },
+        exercise: { title: '발성 연습 쓰는 법', steps: [
+            ['음역대 고르기', '남성·여성 중 내 음역에 가까운 쪽을 골라요.'],
+            ['스케일 고르기', '연습할 스케일을 누르고, 시작 음을 정해요.'],
+            ['시작하기', '시작을 누르면 키가 자동으로 바뀌며 이어져요. 한 키만 반복하고 싶으면 키 자동 진행에서 바꿔요.'],
+        ], tip: '소리가 흔들리면 더 세게가 아니라 더 가볍게 불러 보세요.' },
+        riff: { title: '리프 연습 쓰는 법', steps: [
+            ['음역 고르기', '남성·여성을 골라요.'],
+            ['패턴 듣기', '패턴 옆 재생 버튼을 누르면 드럼 루프 위에서 패턴이 반복돼요.'],
+            ['속도 올리기', '느린 속도로 정확한 음을 먼저 잡고, 익숙해지면 빠르게 올려요.'],
+        ], tip: '입문 배지가 붙은 패턴부터 시작하세요.' },
+        pitch: { title: '음정 체크 쓰는 법', steps: [
+            ['마이크 시작', '마이크 시작을 누르고 한 음을 길게 내 보세요. 음 이름과 차이(센트)가 나와요.'],
+            ['기준 음과 비교', '음 이름 칸을 누르면 피아노가 3초 들려주고, 이어서 내 소리를 재요.'],
+            ['건반으로 확인', '88건반을 누르면 그 음이 나요. 옆으로 밀어서 음역을 옮겨요.'],
+        ], tip: '비브라토가 있으면 표시가 조금씩 흔들리는 게 자연스러워요. 흔들림의 가운데가 맞는지 보세요.' },
+        spectrogram: { title: '분석 화면 보는 법', steps: [
+            ['마이크 시작', '마이크 시작을 누르면 목소리를 실시간으로 그려요.'],
+            ['밝기와 높이 읽기', '오른쪽으로 시간이 흐르고, 밝을수록 강한 소리, 위쪽일수록 높은 소리예요.'],
+            ['기준선과 비교', '가로 점선은 C 음(C3·C4·C5·C6)이에요. 내 소리가 어느 음역에 있는지 비교해 보세요.'],
+        ] },
+    };
+    function showHelp(screen) {
+        const h = HELP[screen];
+        if (!h) return;
+        const old = document.querySelector('.vf-sheet');
+        if (old) old.remove();
+        const ov = el(`<div class="vf-sheet" role="dialog" aria-modal="true" aria-label="${h.title}">
+            <div class="vf-sheet-card">
+                <div class="vf-sheet-top">
+                    <span class="vf-kicker">${ICON.wave}<span>HOW TO</span></span>
+                    <button type="button" class="vf-sheet-x" aria-label="닫기">${ICON.close}</button>
+                </div>
+                <h2>${h.title}</h2>
+                <ol class="vf-steps">${h.steps.map(([t, d], i) => `<li><span class="vf-steps-n">${String(i + 1).padStart(2, '0')}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ol>
+                ${h.tip ? `<p class="vf-sheet-tip">${h.tip}</p>` : ''}
+            </div>
+        </div>`);
+        const close = () => ov.remove();
+        ov.addEventListener('click', e => { if (e.target === ov) close(); });
+        ov.querySelector('.vf-sheet-x').addEventListener('click', () => { tap(); close(); });
+        document.body.appendChild(ov);
     }
 
     // ───────────────────────── 오늘의 연습 기록 ─────────────────────────
