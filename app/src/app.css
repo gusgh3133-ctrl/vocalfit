@@ -564,3 +564,16 @@ html.vf-app .vf-intro-flow b { display: block; color: #07162b; font-size: .95rem
 html.vf-app .vf-intro-flow span { display: block; color: #4a5b70; font-size: .88rem; line-height: 1.5; }
 html.vf-app .vf-intro-skip { display: block; width: 100%; min-height: 44px; margin-top: 4px; color: #526276; }
 html.vf-app .vf-intro-skip[hidden] { display: none; }
+
+/* 24차: 누르는 곳 넓히기 (최소 44px) */
+html.vf-app .vf-back, html.vf-app .vf-help-btn { width: 44px; height: 44px; }
+html.vf-app .vf-back { margin-left: -12px; }
+html.vf-app .vf-help-btn { margin-right: -8px; }
+html.vf-app .vf-seg-btn { padding-left: 8px; padding-right: 8px; margin: 0 -8px; min-height: 44px; }
+html.vf-app .vf-seg-btn::after { left: 8px; right: 8px; }
+html.vf-app .vf-chip, html.vf-app .vf-ps-chips .vf-chip { min-height: 44px; }
+html.vf-app .vf-text-btn { min-height: 44px; padding: 0 6px; }
+html.vf-app .spec-expand-btn { min-height: 44px; }
+html.vf-app #about-section a { display: inline-block; padding: 12px 0; }
+html.vf-app :focus-visible { outline: 3px solid #4a90d9; outline-offset: 2px; }
+html.vf-app .vf-cal { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } html.vf-app .vf-cal-day { min-width: 0; }
