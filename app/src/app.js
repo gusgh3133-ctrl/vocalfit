@@ -312,6 +312,8 @@
             <div class="vf-take" data-slot="${id}">
                 <div class="vf-take-head"><span class="vf-num">${n}</span><b>${label}</b><span class="vf-take-time">녹음 없음</span></div>
                 <p class="vf-take-hint">${hint}</p>
+                <div class="vf-meter" aria-hidden="true"><i></i></div>
+                <p class="vf-meter-msg" aria-live="polite"></p>
                 <div class="vf-take-btns">
                     <button type="button" class="btn btn-outline vf-rec-btn">녹음</button>
                     <button type="button" class="btn btn-outline vf-play-btn" disabled>듣기</button>
@@ -365,6 +367,7 @@
         const started = Date.now();
         rec = { slot, recorder, stream, chunks, started };
         recorder.onstop = () => {
+            stopMeter();
             stream.getTracks().forEach(t => t.stop());
             if (chunks.length) {
                 if (takes[slot]) URL.revokeObjectURL(takes[slot].url);
@@ -375,13 +378,63 @@
             renderTakes();
         };
         recorder.start();
+        startMeter(stream, slot);
         rec.timer = setInterval(() => {
             if (!rec) return;
             if ((Date.now() - rec.started) / 1000 >= REC_MAX) stopRecording(); else renderTakes();
         }, 250);
         renderTakes();
     }
+    // 녹음 중 소리 크기 막대: 너무 크면(찢어짐) 조금 떨어지라고, 계속 작으면 가까이 오라고 알려 준다.
+    let meter = null;
+    function startMeter(stream, slot) {
+        stopMeter();
+        const card = document.querySelector(`#record-section .vf-take[data-slot="${slot}"]`);
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!card || !AC) return;
+        try {
+            const ctx = new AC();
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const an = ctx.createAnalyser();
+            an.fftSize = 1024;
+            ctx.createMediaStreamSource(stream).connect(an);
+            const buf = new Float32Array(an.fftSize);
+            const bar = card.querySelector('.vf-meter i'), msg = card.querySelector('.vf-meter-msg');
+            let loud = 0, quiet = 0, last = performance.now();
+            card.classList.add('metering');
+            const loop = now => {
+                if (!meter) return;
+                const dt = Math.min(0.2, (now - last) / 1000); last = now;
+                an.getFloatTimeDomainData(buf);
+                let peak = 0, sum = 0;
+                for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > peak) peak = v; sum += v * v; }
+                const rms = Math.sqrt(sum / buf.length);
+                const db = 20 * Math.log10(Math.max(rms, 1e-5));
+                bar.style.width = `${Math.max(2, Math.min(100, (db + 60) / 60 * 100))}%`;
+                loud = peak > 0.97 ? 1.2 : Math.max(0, loud - dt);
+                quiet = db < -48 ? quiet + dt : 0;
+                const state = loud > 0 ? 'loud' : quiet > 2.5 ? 'quiet' : '';
+                card.dataset.level = state;
+                msg.textContent = state === 'loud' ? '소리가 너무 커서 찢어질 수 있어요. 휴대폰을 조금 멀리 두세요.'
+                    : state === 'quiet' ? '소리가 잘 안 들려요. 휴대폰을 입 가까이 두세요.' : '';
+                meter.raf = requestAnimationFrame(loop);
+            };
+            meter = { ctx, card, raf: requestAnimationFrame(loop) };
+        } catch (e) { stopMeter(); }
+    }
+    function stopMeter() {
+        if (!meter) return;
+        cancelAnimationFrame(meter.raf);
+        const { ctx, card } = meter;
+        meter = null;
+        card.classList.remove('metering');
+        card.dataset.level = '';
+        card.querySelector('.vf-meter i').style.width = '0';
+        card.querySelector('.vf-meter-msg').textContent = '';
+        try { ctx.close(); } catch (e) {}
+    }
     function stopRecording() {
+        stopMeter();
         if (!rec || rec.stopping) return;
         rec.stopping = true;
         clearInterval(rec.timer);

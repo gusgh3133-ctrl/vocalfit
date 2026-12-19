@@ -542,3 +542,15 @@ html.vf-app .vf-cond-good { background: #e3f4ec; color: #0b6b48; }
 html.vf-app .vf-cond-okay { background: #e6eef8; color: #1f4f8a; }
 html.vf-app .vf-cond-tired { background: #fbeedd; color: #8a4f00; }
 html.vf-app .vf-hist-warn { background: #fff7ea; border: 1px solid #f0d7ab; color: #6b4300; border-radius: 12px; padding: 10px 12px; font-size: .88rem; line-height: 1.55; margin: 8px 0 10px; }
+
+/* 22차: 녹음 중 소리 크기 막대 */
+html.vf-app .vf-meter { display: none; height: 8px; border-radius: 999px; background: #e6ecf3; overflow: hidden; margin: 8px 0 2px calc(1.5em + 14px); }
+html.vf-app .vf-take.metering .vf-meter { display: block; }
+html.vf-app .vf-meter i { display: block; height: 100%; width: 0; border-radius: inherit; background: #1f8a5c; transition: width .08s linear; }
+html.vf-app .vf-take[data-level="loud"] .vf-meter i { background: #c22f2f; }
+html.vf-app .vf-take[data-level="quiet"] .vf-meter i { background: #9a5b00; }
+html.vf-app .vf-meter-msg { margin: 4px 0 0 calc(1.5em + 14px); font-size: .86rem; line-height: 1.5; color: var(--text2); }
+html.vf-app .vf-meter-msg:empty { display: none; }
+html.vf-app .vf-take[data-level="loud"] .vf-meter-msg { color: #a12626; }
+html.vf-app .vf-take[data-level="quiet"] .vf-meter-msg { color: #7a4800; }
+html.vf-app .vf-take.is-rec .vf-take-time { color: #b42323; font-weight: 700; }
