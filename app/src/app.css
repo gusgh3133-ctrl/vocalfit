@@ -21,6 +21,7 @@ html.vf-app body {
     padding-right: var(--safe-right);
     -webkit-user-select: none; user-select: none;
     -webkit-touch-callout: none;
+    word-break: keep-all; overflow-wrap: anywhere; /* 한글을 어절 단위로 줄바꿈 (홈페이지와 같게) */
 }
 html.vf-app input, html.vf-app textarea { -webkit-user-select: text; user-select: text; }
 
@@ -168,6 +169,21 @@ html.vf-app .vf-intro .vf-intro-dots i { background: #c9d4e1; }
 html.vf-app .vf-intro .vf-intro-dots i.on { background: #07162b; }
 html.vf-app .vf-intro .btn-purple { background: #07162b; color: #ffffff; }
 html.vf-app .vf-intro .btn-purple::before { display: none; }
+
+/* ── 루틴 첫머리: 홈페이지 첫 화면처럼 큰 문구 ── */
+html.vf-app .card.vf-hero { background: none; border: none; padding: 10px 2px 6px; margin-bottom: 18px; }
+html.vf-app .vf-hero .card-label { margin-bottom: 12px; }
+html.vf-app .vf-hero > div:not(.card-label) { font-size: 1.12rem !important; line-height: 1.6 !important; color: var(--text2) !important; letter-spacing: -.02em; }
+html.vf-app .vf-hero strong { color: var(--text) !important; font-weight: 800; }
+
+/* ── 오늘의 연습 기록 ── */
+.vf-sec-head { position: relative; }
+.vf-today { position: absolute; right: 2px; bottom: 2px; display: flex; align-items: baseline; gap: 8px; font-size: .78rem; color: var(--text2); }
+.vf-today b { color: var(--text); font-weight: 700; }
+.vf-today span { color: var(--purple); font-weight: 600; }
+.vf-done { width: 22px; height: 22px; border-radius: 50%; border: 1px solid var(--border); color: transparent; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; transition: background .2s, color .2s, border-color .2s; }
+.vf-done svg { width: 13px; height: 13px; stroke-width: 2.4; }
+.vf-done.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
 
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }

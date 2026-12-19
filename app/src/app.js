@@ -60,6 +60,7 @@
         back: svg('<path d="M15 18l-6-6 6-6"/>'),
         wave: svg('<path d="M3 10v4M6.5 7v10M10 4v16M13.5 8v8M17 6v12M20.5 10v4"/>'),
         chevron: svg('<path d="M9 18l6-6-6-6"/>'),
+        check: svg('<path d="M5 12.5l4.2 4.2L19 7"/>'),
     };
 
     // ───────────────────────── 화면 지도 ─────────────────────────
@@ -466,6 +467,75 @@
         });
     }
 
+    // ───────────────────────── 오늘의 연습 기록 ─────────────────────────
+    // 루틴을 재생하면(재생 버튼이 정지로 바뀌는 순간) 오늘 한 것으로 기록한다. 웜다운은 펼치면 기록.
+    // 기기 안에만 저장 (최근 90일), 밖으로 보내지 않는다.
+    const ROUTINE_IDS = ['wu', 'wu2', 'hv', 'lv', 'cooldown'];
+    let practiceLog = {};
+    const dayKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    async function loadLog() {
+        try { practiceLog = JSON.parse(await store.get('practiceLog') || '{}') || {}; } catch (e) { practiceLog = {}; }
+    }
+    function saveLog() {
+        const keys = Object.keys(practiceLog).sort();
+        while (keys.length > 90) delete practiceLog[keys.shift()];
+        store.set('practiceLog', JSON.stringify(practiceLog));
+    }
+    function markPracticed(id) {
+        const k = dayKey();
+        const today = practiceLog[k] || (practiceLog[k] = []);
+        if (today.includes(id)) return;
+        today.push(id);
+        saveLog();
+        renderPractice();
+    }
+    function streakDays() {
+        let n = 0;
+        const d = new Date();
+        if (!(practiceLog[dayKey(d)] || []).length) d.setDate(d.getDate() - 1); // 오늘 아직이면 어제부터 셈
+        while ((practiceLog[dayKey(d)] || []).length) { n++; d.setDate(d.getDate() - 1); }
+        return n;
+    }
+    function renderPractice() {
+        const today = practiceLog[dayKey()] || [];
+        ROUTINE_IDS.forEach(id => {
+            const header = document.querySelector(`#${id}-arrow`)?.closest('.accordion-header');
+            if (!header) return;
+            let mark = header.querySelector('.vf-done');
+            if (!mark) { mark = el(`<span class="vf-done" title="오늘 연습함">${ICON.check}</span>`); header.querySelector('.accordion-arrow').before(mark); }
+            mark.classList.toggle('on', today.includes(id));
+        });
+        const sum = document.querySelector('.vf-today');
+        if (sum) {
+            const done = ROUTINE_IDS.filter(id => today.includes(id)).length;
+            const streak = streakDays();
+            sum.innerHTML = `<b>오늘 ${done}/${ROUTINE_IDS.length}</b>${streak ? `<span>연속 ${streak}일째</span>` : ''}`;
+        }
+    }
+    function trackPractice() {
+        ['wu', 'wu2', 'hv', 'lv'].forEach(id => {
+            const btn = document.getElementById(id + '-play-btn');
+            if (!btn) return;
+            new MutationObserver(() => { if (btn.classList.contains('btn-red')) markPracticed(id); })
+                .observe(btn, { attributes: true, attributeFilter: ['class'] });
+        });
+        const cool = document.getElementById('cooldown-body');
+        if (cool) new MutationObserver(() => { if (cool.classList.contains('open')) markPracticed('cooldown'); })
+            .observe(cool, { attributes: true, attributeFilter: ['class'] });
+        const head = document.querySelector('.vf-sec-head');
+        if (head) head.appendChild(el('<div class="vf-today" aria-live="polite"></div>'));
+        renderPractice();
+    }
+
+    // 루틴 소개 카드를 홈페이지 첫 화면 문구처럼 (카드 대신 큰 글씨)
+    function routineHero() {
+        const card = document.querySelector('#routine-section > .card:not(.routine-bpm-card):not(.accordion-item)');
+        const label = card && card.querySelector('.card-label');
+        if (!label) return;
+        card.classList.add('vf-hero');
+        label.innerHTML = `<span class="vf-kicker">${ICON.wave}<span>SUSTAINABLE VOICE</span></span>`;
+    }
+
     // ───────────────────────── 시작 ─────────────────────────
     let started = false;
     async function start() {
@@ -477,6 +547,9 @@
         cleanLabels();
         routineRows();
         watchButtons();
+        routineHero();
+        await loadLog();
+        trackPractice();
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
