@@ -45,18 +45,25 @@ html.vf-app .section { max-width: 720px; margin: 0 auto; }
     border-bottom: 1px solid var(--border);
     padding: var(--safe-top) 0 0;
 }
-.vf-appbar-row { display: flex; align-items: center; gap: 6px; height: 50px; padding: 0 16px; max-width: 720px; margin: 0 auto; }
-.vf-title { flex: 1; font-size: 1.12rem; font-weight: 800; color: var(--text); letter-spacing: -.01em; }
-.vf-brand { font-size: .62rem; font-weight: 800; letter-spacing: .16em; color: var(--purple); opacity: .85; }
+.vf-appbar-row { display: flex; align-items: center; gap: 6px; min-height: 62px; padding: 6px 20px 8px; max-width: 720px; margin: 0 auto; box-sizing: border-box; }
+/* 홈페이지처럼: 파형 아이콘 + 자간 넓은 영문 라벨 위에 굵은 제목 */
+.vf-head { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.vf-kicker { display: inline-flex; align-items: center; gap: 7px; font-size: .62rem; font-weight: 700; letter-spacing: .18em; color: var(--purple); opacity: .9; line-height: 1; }
+.vf-kicker svg { width: 15px; height: 15px; flex-shrink: 0; }
+.vf-title { font-size: 1.32rem; font-weight: 800; color: var(--text); letter-spacing: -.03em; line-height: 1.2; margin: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vf-brand { align-self: flex-start; margin-top: 4px; font-size: .62rem; font-weight: 800; letter-spacing: .16em; color: var(--text); opacity: .55; }
 .vf-back { display: none; width: 36px; height: 36px; margin-left: -10px; border: none; background: none; color: var(--purple); align-items: center; justify-content: center; border-radius: 10px; }
 .vf-back svg { width: 24px; height: 24px; }
 .vf-appbar.has-back .vf-back { display: inline-flex; }
 .vf-appbar.has-back .vf-brand { display: none; }
 
-.vf-seg { display: flex; gap: 4px; margin: 0 auto 10px; padding: 3px; width: calc(100% - 32px); max-width: 420px; background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; }
+/* 화면 전환: 홈페이지의 주제 선택처럼 글자 탭 + 밑줄 */
+.vf-seg { display: flex; gap: 22px; margin: 0 auto; padding: 0 20px; max-width: 720px; box-sizing: border-box; }
 .vf-seg[hidden] { display: none; }
-.vf-seg-btn { flex: 1; padding: 8px 4px; border: none; border-radius: 8px; background: none; color: var(--text2); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; transition: background .18s, color .18s; }
-.vf-seg-btn.active { background: var(--purple); color: var(--on-accent); }
+.vf-seg-btn { position: relative; padding: 4px 0 11px; border: none; background: none; color: var(--muted); font: inherit; font-size: .92rem; font-weight: 700; cursor: pointer; transition: color .18s; }
+.vf-seg-btn::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; border-radius: 1px; background: var(--purple); transform: scaleX(0); transition: transform .2s; }
+.vf-seg-btn.active { color: var(--text); }
+.vf-seg-btn.active::after { transform: scaleX(1); }
 
 /* ── 하단 탭 ── */
 .vf-tabbar {
@@ -93,8 +100,11 @@ html.vf-app .vf-audio-toast { bottom: calc(var(--tabbar-h) + var(--safe-bottom) 
 .vf-li-chev svg { width: 18px; height: 18px; }
 
 .vf-p { font-size: .84rem; color: var(--text2); line-height: 1.65; }
-.vf-choice { display: flex; gap: 8px; margin-top: 12px; }
-.vf-choice .vtoggle { flex: 1; }
+.vf-choice { display: flex; gap: 4px; margin-top: 12px; padding: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; }
+.vf-choice .vtoggle { flex: 1; min-height: 42px; font-weight: 600; }
+
+/* 앱 안에서는 필요 없는 웹 안내 */
+html.vf-app .vf-web-only { display: none !important; }
 .vf-credits { list-style: none; font-size: .8rem; color: var(--text2); line-height: 1.6; }
 .vf-credits li + li { margin-top: 6px; }
 .vf-credits b { color: var(--text); }

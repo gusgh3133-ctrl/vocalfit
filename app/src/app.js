@@ -58,24 +58,25 @@
         settings: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
         about: svg('<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>'),
         back: svg('<path d="M15 18l-6-6 6-6"/>'),
+        wave: svg('<path d="M3 10v4M6.5 7v10M10 4v16M13.5 8v8M17 6v12M20.5 10v4"/>'),
         chevron: svg('<path d="M9 18l6-6-6-6"/>'),
     };
 
     // ───────────────────────── 화면 지도 ─────────────────────────
     // section: 기존 index.html의 화면 id 앞부분 / tab: 하단 탭 / seg: 위쪽 전환 버튼 묶음
     const SCREENS = {
-        routine:     { tab: 'routine',  title: '보컬 루틴' },
-        exercise:    { tab: 'practice', title: '연습', seg: 'practice' },
-        riff:        { tab: 'practice', title: '연습', seg: 'practice' },
-        pitch:       { tab: 'pitch',    title: '음정', seg: 'pitch' },
-        spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch' },
-        more:        { tab: 'more',     title: '더보기' },
-        selfcheck:   { tab: 'more',     title: '셀프 평가', back: true },
-        notes:       { tab: 'more',     title: '참고사항', back: true },
-        studio:      { tab: 'more',     title: '스튜디오', back: true },
-        changelog:   { tab: 'more',     title: '업데이트 공지', back: true },
-        settings:    { tab: 'more',     title: '설정', back: true },
-        about:       { tab: 'more',     title: '앱 정보', back: true },
+        routine:     { tab: 'routine',  title: '보컬 루틴', kicker: 'DAILY ROUTINE' },
+        exercise:    { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
+        riff:        { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
+        pitch:       { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
+        spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
+        more:        { tab: 'more',     title: '더보기', kicker: 'VOCAL FIT STUDIO' },
+        selfcheck:   { tab: 'more',     title: '셀프 평가', back: true, kicker: 'SELF CHECK' },
+        notes:       { tab: 'more',     title: '참고사항', back: true, kicker: 'NOTES' },
+        studio:      { tab: 'more',     title: '스튜디오', back: true, kicker: 'STUDIO' },
+        changelog:   { tab: 'more',     title: '업데이트 공지', back: true, kicker: 'UPDATES' },
+        settings:    { tab: 'more',     title: '설정', back: true, kicker: 'SETTINGS' },
+        about:       { tab: 'more',     title: '앱 정보', back: true, kicker: 'ABOUT' },
     };
     const SEGS = {
         practice: [['exercise', '발성 연습'], ['riff', '리프']],
@@ -105,8 +106,11 @@
             <header class="vf-appbar">
                 <div class="vf-appbar-row">
                     <button type="button" class="vf-back" aria-label="뒤로">${ICON.back}</button>
-                    <h1 class="vf-title">보컬 루틴</h1>
-                    <span class="vf-brand">VOCAL FIT</span>
+                    <div class="vf-head">
+                        <span class="vf-kicker">${ICON.wave}<span class="vf-kicker-txt">DAILY ROUTINE</span></span>
+                        <h1 class="vf-title">보컬 루틴</h1>
+                    </div>
+                    <span class="vf-brand" aria-hidden="true">VOCAL FIT</span>
                 </div>
                 <div class="vf-seg" role="tablist"></div>
             </header>`);
@@ -160,6 +164,7 @@
         lastInTab[info.tab] = info.tab === 'more' ? 'more' : screen;
         if (info.seg) lastInTab[info.tab] = screen;
         appbar.querySelector('.vf-title').textContent = info.title;
+        appbar.querySelector('.vf-kicker-txt').textContent = info.kicker || 'VOCAL FIT';
         appbar.classList.toggle('has-back', !!info.back);
         renderSeg(screen);
         tabbar.querySelectorAll('.vf-tab').forEach(b => {
@@ -387,6 +392,13 @@
         return false;
     }
 
+    // ───────────────────────── 웹 전용 안내 정리 ─────────────────────────
+    // 앱 안에서는 의미 없는 웹 안내(예: "Safari에서 실행해주세요")를 숨긴다. 웹앱은 그대로.
+    function tidyWebNotes() {
+        const first = document.querySelector('#routine-section > div:not(.card)');
+        if (first && /Safari/.test(first.textContent)) first.classList.add('vf-web-only');
+    }
+
     // ───────────────────────── 시작 ─────────────────────────
     let started = false;
     async function start() {
@@ -394,6 +406,7 @@
         started = true;
         trackStreams();
         buildChrome();
+        tidyWebNotes();
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
