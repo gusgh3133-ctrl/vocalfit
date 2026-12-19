@@ -476,3 +476,24 @@ html.vf-app .vip-tag[style*="#d97706"] { color: #9a5b00 !important; }
 .vf-resume-go svg { width: 18px; height: 18px; display: block; }
 .vf-resume:active { background: #0a2442; }
 html.vf-app .vf-rows > .accordion-item { box-shadow: none; }
+
+/* ── 16차: 음정 화면 게이지 ──
+   가운데 초록(±10센트), 그 옆 노랑(±25센트) 구간을 바에 칠해 바늘 위치를 바로 읽게 한다. (판정 기준은 웹앱 그대로) */
+html.vf-app .cents-bar {
+    height: 40px; border-radius: 8px; border: 1px solid var(--border);
+    background: linear-gradient(90deg,
+        #fbeaea 0%, #fbeaea 28%,
+        #fdf3dc 28%, #fdf3dc 41.2%,
+        #dff3ea 41.2%, #dff3ea 58.8%,
+        #fdf3dc 58.8%, #fdf3dc 72%,
+        #fbeaea 72%, #fbeaea 100%);
+}
+html.vf-app .cents-center-line { background: #0b7a52; height: 30px; width: 2px; }
+html.vf-app .cents-tick { background: #c6d0dc; height: 14px; }
+html.vf-app .cents-needle { width: 8px; height: 30px; border-radius: 4px; box-shadow: 0 0 0 2px #ffffff, 0 1px 4px rgba(7, 22, 43, .3); }
+html.vf-app .cents-labels { font-size: .72rem; padding: 5px 4px 0; }
+html.vf-app .cents-val { font-size: 1rem; font-weight: 700; color: var(--text); margin-top: 6px; }
+html.vf-app .cents-wrap::after { content: '초록 칸 안이면 정확해요 (±10센트)'; display: block; text-align: center; margin-top: 4px; font-size: .74rem; color: var(--muted); }
+html.vf-app .note-sub { font-size: 1.1rem; color: var(--text); font-weight: 600; }
+html.vf-app .note-freq { font-size: .86rem; }
+html.vf-app #mic-label, html.vf-app .mic-row span { font-size: .88rem !important; font-weight: 600; color: var(--text) !important; }
