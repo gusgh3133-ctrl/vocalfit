@@ -847,7 +847,9 @@
         const cnt = d => (practiceLog[dayKey(d)] || []).length;
         const week = days.slice(7).filter(d => cnt(d) > 0).length;
         const streak = streakDays();
-        const recent = days.slice().reverse().filter(d => cnt(d) > 0 || minutesOf(d) > 0).slice(0, 7);
+        const recent = days.slice().reverse().filter(d => cnt(d) > 0 || minutesOf(d) > 0 || condLog[dayKey(d)]).slice(0, 7);
+        const tired = days.slice(7).filter(d => condLog[dayKey(d)] === 'tired').length;
+        const condTag = d => { const c = condLog[dayKey(d)]; return c && CONDITIONS[c] ? ` <em class="vf-hist-cond vf-cond-${c}" title="그날 목 상태">${CONDITIONS[c].label}</em>` : ''; };
         const weekMin = days.slice(7).reduce((a, d) => a + minutesOf(d), 0);
         sec.innerHTML = `
             <div class="vf-hist-nums">
@@ -859,15 +861,16 @@
             <div class="vf-cal" role="img" aria-label="최근 2주 연습한 날">
                 ${days.map(d => `<div class="vf-cal-day${dayKey(d) === dayKey() ? ' today' : ''}" data-n="${Math.min(cnt(d), 5)}"><small>${WEEKDAY[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('')}
             </div>
-            <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요.</p>
+            <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요. 색 표시는 그날 고른 목 상태예요.</p>
+            ${tired >= 3 ? `<p class="vf-hist-warn">최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 쉬는 날을 넣고, 쉰 목소리가 2주 넘게 이어지면 진료를 받아 보세요.</p>` : ''}
             <div class="vf-rows vf-hist-list">
-                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || '발성·리프 연습'}${minutesOf(d) ? ` <em class="vf-hist-min">${minutesOf(d)}분</em>` : ''}</span></div>`).join('')
+                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || (minutesOf(d) ? '발성·리프 연습' : '연습 안 함')}${minutesOf(d) ? ` <em class="vf-hist-min">${minutesOf(d)}분</em>` : ''}${condTag(d)}</span></div>`).join('')
                     : '<p class="vf-p" style="padding:16px 2px">아직 기록이 없어요. 루틴을 재생하면 여기에 쌓여요.</p>'}
             </div>
             <button type="button" class="vf-text-btn vf-hist-clear">연습 기록 지우기</button>`;
         sec.querySelector('.vf-hist-clear').addEventListener('click', () => {
             if (!confirm('연습 기록을 모두 지울까요? 음역 기록은 그대로 남아요.')) return;
-            practiceLog = {}; saveLog(); practiceTime = {}; store.set('practiceTime', '{}'); renderPractice(); renderHistory();
+            practiceLog = {}; saveLog(); practiceTime = {}; store.set('practiceTime', '{}'); condLog = {}; store.set('condLog', '{}'); renderPractice(); renderHistory();
         });
     }
 
@@ -879,6 +882,7 @@
         tired: { label: '피곤함', rec: ['wu', 'cooldown'],                    note: '워밍업 1을 가볍게 하고 웜다운으로 쉬어 가요. 아프거나 쉰 목소리가 계속되면 연습을 쉬세요.' },
     };
     let condition = null;
+    let condLog = {};
     function renderCondition() {
         const box = document.querySelector('.vf-cond');
         if (!box) return;
@@ -897,6 +901,7 @@
         const list = document.querySelector('#routine-section .vf-rows');
         if (!list) return;
         try { const saved = JSON.parse(await store.get('condition') || 'null'); if (saved && saved.day === dayKey()) condition = saved.c; } catch (e) {}
+        try { condLog = JSON.parse(await store.get('condLog') || '{}') || {}; } catch (e) { condLog = {}; }
         const box = el(`<div class="vf-cond">
             <div class="vf-cond-q">오늘 목 상태는 어때요?</div>
             <div class="vf-cond-btns" role="radiogroup">
@@ -909,6 +914,8 @@
             tap();
             condition = condition === b.dataset.cond ? null : b.dataset.cond;
             store.set('condition', JSON.stringify({ day: dayKey(), c: condition }));
+            if (condition) condLog[dayKey()] = condition; else delete condLog[dayKey()];
+            store.set('condLog', JSON.stringify(condLog));
             renderCondition();
         }));
         renderCondition();

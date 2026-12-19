@@ -535,3 +535,10 @@ html.vf-app .riff-card { background: #fff; border: 1px solid #e1e7ef; border-rad
 html.vf-app .riff-card:active { background: #f1f5fa; }
 html.vf-app .riff-card-meta { word-break: break-all; }
 html.vf-app .riff-go-btn { width: 38px; height: 38px; border-radius: 50%; background: #eaf1f9; color: var(--navy, #0f2f57); display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+
+/* 21차: 연습 기록에 그날 목 상태 */
+html.vf-app .vf-hist-cond { display: inline-block; font-style: normal; font-size: .78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
+html.vf-app .vf-cond-good { background: #e3f4ec; color: #0b6b48; }
+html.vf-app .vf-cond-okay { background: #e6eef8; color: #1f4f8a; }
+html.vf-app .vf-cond-tired { background: #fbeedd; color: #8a4f00; }
+html.vf-app .vf-hist-warn { background: #fff7ea; border: 1px solid #f0d7ab; color: #6b4300; border-radius: 12px; padding: 10px 12px; font-size: .88rem; line-height: 1.55; margin: 8px 0 10px; }
