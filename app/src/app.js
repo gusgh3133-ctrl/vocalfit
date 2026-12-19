@@ -482,7 +482,7 @@
         const ov = el(`<div class="vf-intro" role="dialog" aria-modal="true" aria-label="보컬핏 시작 안내">
             <div class="vf-intro-card">
                 <div class="vf-intro-step" data-step="0">
-                    <div class="vf-intro-kicker">1 / 3 · 목소리 설정</div>
+                    <div class="vf-intro-kicker">1 / 4 · 목소리 설정</div>
                     <h2>어떤 음역으로 연습할까요?</h2>
                     <p>모든 화면의 기본값으로 저장돼요. 나중에 더보기 › 설정에서 바꿀 수 있어요.</p>
                     <div class="vf-choice">
@@ -491,7 +491,7 @@
                     </div>
                 </div>
                 <div class="vf-intro-step" data-step="1" hidden>
-                    <div class="vf-intro-kicker">2 / 3 · 연습 전에</div>
+                    <div class="vf-intro-kicker">2 / 4 · 연습 전에</div>
                     <h2>편안하게 시작해 보세요</h2>
                     <ul class="vf-intro-list">
                         <li>지금 연습의 목적은 '잘 부르는 것'이 아니라 '안정적인 소리'를 만드는 것입니다.</li>
@@ -500,12 +500,23 @@
                     </ul>
                 </div>
                 <div class="vf-intro-step" data-step="2" hidden>
-                    <div class="vf-intro-kicker">3 / 3 · 마이크</div>
+                    <div class="vf-intro-kicker">3 / 4 · 마이크</div>
                     <h2>소리만 들을 때는 마이크가 필요 없어요</h2>
                     <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크와 분석에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고 저장하지 않아요.</p>
                 </div>
-                <div class="vf-intro-dots"><i class="on"></i><i></i><i></i></div>
+                <div class="vf-intro-step" data-step="3" hidden>
+                    <div class="vf-intro-kicker">4 / 4 · 하루 연습</div>
+                    <h2>이렇게 써 보세요</h2>
+                    <ol class="vf-intro-flow">
+                        <li><b>목 상태 고르기</b><span>루틴 화면에서 고르면 오늘 해 볼 루틴을 표시해 줘요.</span></li>
+                        <li><b>루틴 재생</b><span>빠르기와 피아노 소리는 세 단계 중에 골라요.</span></li>
+                        <li><b>녹음 비교</b><span>연습 전과 후 같은 소절을 녹음해 들어 봐요.</span></li>
+                        <li><b>연습 기록</b><span>더보기에서 연습한 날과 시간을 볼 수 있어요.</span></li>
+                    </ol>
+                </div>
+                <div class="vf-intro-dots"><i class="on"></i><i></i><i></i><i></i></div>
                 <button type="button" class="btn btn-purple vf-intro-next">다음</button>
+                <button type="button" class="vf-text-btn vf-intro-skip">건너뛰기</button>
             </div>
         </div>`);
         document.body.appendChild(ov);
@@ -515,6 +526,11 @@
         const next = ov.querySelector('.vf-intro-next');
         ov.querySelectorAll('[data-voice]').forEach(b => b.addEventListener('click', () => { tap(); applyVoice(b.dataset.voice, true); }));
         store.get('voice').then(v => { if (v) ov.querySelectorAll('[data-voice]').forEach(b => b.classList.toggle('active', b.dataset.voice === v)); });
+        ov.querySelector('.vf-intro-skip').addEventListener('click', () => {
+            tap();
+            if (!ov.querySelector('[data-voice].active')) applyVoice('male', true);
+            ov.remove(); store.set('introDone', '1');
+        });
         next.addEventListener('click', () => {
             tap();
             if (step === 0 && !ov.querySelector('[data-voice].active')) applyVoice('male', true);
@@ -522,7 +538,7 @@
             if (step >= steps.length) { ov.remove(); store.set('introDone', '1'); return; }
             steps.forEach((s, i) => { s.hidden = i !== step; });
             dots.forEach((d, i) => d.classList.toggle('on', i === step));
-            if (step === steps.length - 1) next.textContent = '시작하기';
+            if (step === steps.length - 1) { next.textContent = '시작하기'; ov.querySelector('.vf-intro-skip').hidden = true; }
         });
     }
 

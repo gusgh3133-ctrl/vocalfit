@@ -121,11 +121,11 @@ ok(d.getElementById('studio-section').textContent.includes('인증'), 'ViP "인�
 d.querySelector('#more-section [data-go="about"]').click();
 ok(d.getElementById('about-section').textContent.includes('Salamander') && d.getElementById('about-section').textContent.includes('CC BY 3.0'), '앱 정보에 피아노 소리 출처');
 
-ok(!!d.querySelector('.vf-intro'), '처음 실행하면 안내 3장');
+ok(!!d.querySelector('.vf-intro') && d.querySelectorAll('.vf-intro-step').length === 4, '처음 실행하면 안내 4장');
 const next = d.querySelector('.vf-intro-next');
 d.querySelector('.vf-intro [data-voice="female"]').click();
-next.click(); next.click(); next.click();
-ok(!d.querySelector('.vf-intro'), '안내 3장 넘기면 닫힘');
+next.click(); next.click(); next.click(); next.click();
+ok(!d.querySelector('.vf-intro'), '안내 4장 넘기면 닫힘');
 ok(w.localStorage.getItem('vf.voice') === 'female' && w.localStorage.getItem('vf.introDone') === '1', '목소리 선택과 안내 완료를 기기에 저장');
 ok(!d.querySelector('.vf-tab[data-tab="game"]'), '게임 탭 없음');
 

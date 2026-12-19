@@ -554,3 +554,13 @@ html.vf-app .vf-meter-msg:empty { display: none; }
 html.vf-app .vf-take[data-level="loud"] .vf-meter-msg { color: #a12626; }
 html.vf-app .vf-take[data-level="quiet"] .vf-meter-msg { color: #7a4800; }
 html.vf-app .vf-take.is-rec .vf-take-time { color: #b42323; font-weight: 700; }
+
+/* 23차: 첫 실행 안내 4단계 — 하루 연습 흐름 */
+html.vf-app .vf-intro-flow { list-style: none; counter-reset: flow; padding: 0; margin: 4px 0 0; }
+html.vf-app .vf-intro-flow li { counter-increment: flow; position: relative; padding: 0 0 12px 40px; }
+html.vf-app .vf-intro-flow li::before { content: counter(flow); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: #0f2f57; color: #fff; font-size: .82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+html.vf-app .vf-intro-flow li:not(:last-child)::after { content: ''; position: absolute; left: 12.5px; top: 30px; bottom: 2px; width: 1px; background: #c9d4e1; }
+html.vf-app .vf-intro-flow b { display: block; color: #07162b; font-size: .95rem; }
+html.vf-app .vf-intro-flow span { display: block; color: #4a5b70; font-size: .88rem; line-height: 1.5; }
+html.vf-app .vf-intro-skip { display: block; width: 100%; min-height: 44px; margin-top: 4px; color: #526276; }
+html.vf-app .vf-intro-skip[hidden] { display: none; }
