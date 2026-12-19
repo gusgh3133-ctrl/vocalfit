@@ -136,15 +136,38 @@ html.vf-app .btn-green::before { content: ''; width: 0; height: 0; border-style:
 html.vf-app .btn-red { background: rgba(239, 68, 68, .08); color: #ffb4b4; border: 1px solid rgba(239, 68, 68, .65); font-weight: 700; }
 html.vf-app .btn-red::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: currentColor; flex-shrink: 0; }
 html.vf-app .btn-purple::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .75; flex-shrink: 0; }
-html.vf-app .btn-outline { border-color: rgba(169, 209, 247, .45); color: var(--text); font-weight: 600; }
+html.vf-app .btn.btn-outline { background: none; border: 1px solid rgba(169, 209, 247, .45); color: var(--text); font-weight: 600; }
+html.vf-app .btn.btn-outline.toggled { background: var(--purple); color: var(--on-accent); border-color: var(--purple); }
 html.vf-app .btn-ghost { background: none; border: 1px solid rgba(169, 209, 247, .45); font-weight: 600; }
 
 /* 남성/여성 같은 두 갈래 선택: 한 덩어리 전환 버튼으로 */
 html.vf-app .two-toggle { display: flex; gap: 4px; padding: 4px; background: var(--bg2); border: 1px solid var(--border); border-radius: 8px; }
-html.vf-app .two-toggle .vtoggle { flex: 1; min-height: 40px; font-weight: 600; }
+html.vf-app .two-toggle .vtoggle,
+html.vf-app .two-toggle .ttoggle { flex: 1; min-height: 40px; font-weight: 600; }
+html.vf-app .two-toggle .ttoggle { padding: 8px 6px; background: none; border: none; border-radius: 6px; color: var(--text2); font: inherit; font-size: .86rem; font-weight: 600; cursor: pointer; transition: background .15s, color .15s; }
+html.vf-app .two-toggle .ttoggle.active { background: var(--purple); color: var(--on-accent); }
 
 /* 리프 난이도 배지: 색은 유지하고 채움 없이 */
 html.vf-app .riff-level-badge { background: none; border-radius: 4px; font-weight: 600; }
+
+/* ── 더보기: 루틴 목록과 같은 가는 구분선 목록 ── */
+html.vf-app #more-section .vf-list { background: none; border: none; border-top: 1px solid rgba(169, 209, 247, .35); border-radius: 0; margin-bottom: 26px; }
+html.vf-app #more-section .vf-li { padding: 16px 2px; border-bottom: 1px solid var(--border); }
+html.vf-app #more-section .vf-li + .vf-li { border-top: none; }
+html.vf-app #more-section .vf-li-ic { background: none; border: 1px solid var(--border); border-radius: 6px; }
+
+/* ── 첫 실행 안내: 홈페이지의 밝은 구획처럼 ── */
+html.vf-app .vf-intro .vf-intro-card { background: #f7f9fc; border: none; border-radius: 14px; color: #07162b; }
+html.vf-app .vf-intro .vf-intro-kicker { color: #3f6f9f; letter-spacing: .16em; }
+html.vf-app .vf-intro h2 { color: #07162b; font-size: 1.32rem; letter-spacing: -.03em; }
+html.vf-app .vf-intro p, html.vf-app .vf-intro .vf-intro-list { color: #4a5b70; }
+html.vf-app .vf-intro .vf-choice { background: #e6edf5; border-color: #d3dde9; }
+html.vf-app .vf-intro .vtoggle { color: #4a5b70; }
+html.vf-app .vf-intro .vtoggle.active { background: #07162b; color: #ffffff; }
+html.vf-app .vf-intro .vf-intro-dots i { background: #c9d4e1; }
+html.vf-app .vf-intro .vf-intro-dots i.on { background: #07162b; }
+html.vf-app .vf-intro .btn-purple { background: #07162b; color: #ffffff; }
+html.vf-app .vf-intro .btn-purple::before { display: none; }
 
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }

@@ -412,12 +412,13 @@
     }
     // 버튼 글자는 웹앱 코드가 재생·정지 때마다 다시 쓰므로, 바뀔 때마다 앞 이모지를 걷어낸다.
     // (아이콘은 CSS로 그림) 글자 노드만 고치고 버튼 동작은 건드리지 않는다.
-    const BTN_SEL = 'button.btn, button.vtoggle';
+    const BTN_SEL = 'button.btn, button.vtoggle, button.ttoggle';
     function cleanButton(b) {
         const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
         if (!t) return;
         const v = t.textContent.replace(LEAD_EMOJI, '');
-        if (v !== t.textContent) t.textContent = v;
+        // 아이콘만 있는 버튼(⏮ ⏭ 등)은 그대로 둔다
+        if (v.trim() && v !== t.textContent) t.textContent = v;
     }
     function watchButtons() {
         document.querySelectorAll(BTN_SEL).forEach(cleanButton);
