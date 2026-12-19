@@ -749,7 +749,8 @@
         if (sum) {
             const done = ROUTINE_IDS.filter(id => today.includes(id)).length;
             const streak = streakDays();
-            sum.innerHTML = `<b>오늘 ${done}/${ROUTINE_IDS.length}</b>${streak ? `<span>연속 ${streak}일째</span>` : ''}`;
+            const mins = typeof minutesOf === 'function' ? minutesOf() : 0;
+            sum.innerHTML = `<b>오늘 ${done}/${ROUTINE_IDS.length}</b>${mins ? `<span class="vf-today-min">${mins}분</span>` : ''}${streak ? `<span>연속 ${streak}일째</span>` : ''}`;
         }
     }
     function trackPractice() {
@@ -765,6 +766,32 @@
         const head = document.querySelector('.vf-sec-head');
         if (head) head.appendChild(el('<div class="vf-today" aria-live="polite"></div>'));
         renderPractice();
+    }
+
+    // ───────────────────────── 오늘 연습 시간 ─────────────────────────
+    // 루틴·발성 연습·리프가 재생 중(버튼이 '정지' 상태)인 시간만 5초 단위로 더한다. 기기 안에만 저장.
+    const PLAY_IDS = ['wu-play-btn', 'wu2-play-btn', 'hv-play-btn', 'lv-play-btn', 'play-btn', 'riff-play-btn'];
+    let practiceTime = {};
+    const minutesOf = d => Math.floor((practiceTime[dayKey(d)] || 0) / 60);
+    async function setupPracticeTime() {
+        try { practiceTime = JSON.parse(await store.get('practiceTime') || '{}') || {}; } catch (e) { practiceTime = {}; }
+        let last = Date.now(), unsaved = 0;
+        setInterval(() => {
+            const now = Date.now(), dt = Math.min(10, (now - last) / 1000);
+            last = now;
+            const playing = PLAY_IDS.some(id => document.getElementById(id)?.classList.contains('btn-red'));
+            if (!playing) return;
+            const k = dayKey();
+            practiceTime[k] = (practiceTime[k] || 0) + dt;
+            if ((unsaved += dt) >= 30) {
+                unsaved = 0;
+                const keys = Object.keys(practiceTime).sort();
+                while (keys.length > 90) delete practiceTime[keys.shift()];
+                store.set('practiceTime', JSON.stringify(practiceTime));
+            }
+            renderPractice();
+        }, 5000);
+        document.addEventListener('visibilitychange', () => { if (document.hidden && unsaved > 0) { unsaved = 0; store.set('practiceTime', JSON.stringify(practiceTime)); } });
     }
 
     // ───────────────────────── 이어서 하기 ─────────────────────────
@@ -800,11 +827,12 @@
         const cnt = d => (practiceLog[dayKey(d)] || []).length;
         const week = days.slice(7).filter(d => cnt(d) > 0).length;
         const streak = streakDays();
-        const recent = days.slice().reverse().filter(d => cnt(d) > 0).slice(0, 7);
+        const recent = days.slice().reverse().filter(d => cnt(d) > 0 || minutesOf(d) > 0).slice(0, 7);
+        const weekMin = days.slice(7).reduce((a, d) => a + minutesOf(d), 0);
         sec.innerHTML = `
             <div class="vf-hist-nums">
                 <div><small>최근 7일 중</small><b>${week}<i>일</i></b><span>연습한 날</span></div>
-                <div><small>연속</small><b>${streak}<i>일</i></b><span>${streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
+                <div><small>연속</small><b>${streak}<i>일</i></b><span>${weekMin ? `최근 7일 ${weekMin}분` : streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
                 <div><small>내 음역</small><b class="vf-hist-range">${range ? `${noteName(range.lo)}–${noteName(range.hi)}` : '–'}</b><span>${range ? spanText(range.lo, range.hi) : '음정 체크에서 기록'}</span></div>
             </div>
             <div class="vf-sec-head"><span class="vf-kicker">${ICON.wave}<span>LAST 14 DAYS</span></span><h2 class="vf-sec-title">최근 2주</h2></div>
@@ -813,13 +841,13 @@
             </div>
             <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요.</p>
             <div class="vf-rows vf-hist-list">
-                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ')}</span></div>`).join('')
+                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || '발성·리프 연습'}${minutesOf(d) ? ` <em class="vf-hist-min">${minutesOf(d)}분</em>` : ''}</span></div>`).join('')
                     : '<p class="vf-p" style="padding:16px 2px">아직 기록이 없어요. 루틴을 재생하면 여기에 쌓여요.</p>'}
             </div>
             <button type="button" class="vf-text-btn vf-hist-clear">연습 기록 지우기</button>`;
         sec.querySelector('.vf-hist-clear').addEventListener('click', () => {
             if (!confirm('연습 기록을 모두 지울까요? 음역 기록은 그대로 남아요.')) return;
-            practiceLog = {}; saveLog(); renderPractice(); renderHistory();
+            practiceLog = {}; saveLog(); practiceTime = {}; store.set('practiceTime', '{}'); renderPractice(); renderHistory();
         });
     }
 
@@ -945,6 +973,7 @@
         simplifyPlayback();
         studioHero();
         await loadLog();
+        await setupPracticeTime();
         trackPractice();
         await setupCondition();
         { const last = await store.get('lastRoutine'); if (last) renderResume(last); }
