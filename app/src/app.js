@@ -720,6 +720,8 @@
         store.set('practiceLog', JSON.stringify(practiceLog));
     }
     function markPracticed(id) {
+        store.set('lastRoutine', id);
+        renderResume(id);
         const k = dayKey();
         const today = practiceLog[k] || (practiceLog[k] = []);
         if (today.includes(id)) return;
@@ -763,6 +765,28 @@
         const head = document.querySelector('.vf-sec-head');
         if (head) head.appendChild(el('<div class="vf-today" aria-live="polite"></div>'));
         renderPractice();
+    }
+
+    // ───────────────────────── 이어서 하기 ─────────────────────────
+    // 루틴 화면 위쪽에 마지막으로 한 루틴을 보여 주고, 누르면 그 루틴을 펼쳐 바로 보이게 한다.
+    function renderResume(id) {
+        const head = document.querySelector('#routine-section .vf-sec-head');
+        if (!head || !ROUTINE_NAMES[id]) return;
+        let box = document.querySelector('.vf-resume');
+        if (!box) {
+            box = el(`<button type="button" class="vf-resume"><span class="vf-resume-k">이어서 하기</span><b></b><span class="vf-resume-go">${ICON.chevron}</span></button>`);
+            head.before(box);
+            box.addEventListener('click', () => {
+                tap();
+                const rid = box.dataset.id;
+                const body = document.getElementById(rid + '-body');
+                if (body && !body.classList.contains('open') && typeof window.toggleAccordion === 'function') window.toggleAccordion(rid);
+                const item = document.getElementById(rid + '-arrow')?.closest('.accordion-item');
+                if (item) { const y = item.getBoundingClientRect().top + window.scrollY - 140; window.scrollTo({ top: y, behavior: 'smooth' }); }
+            });
+        }
+        box.dataset.id = id;
+        box.querySelector('b').textContent = ROUTINE_NAMES[id];
     }
 
     // ───────────────────────── 연습 기록 화면 ─────────────────────────
@@ -923,6 +947,7 @@
         await loadLog();
         trackPractice();
         await setupCondition();
+        { const last = await store.get('lastRoutine'); if (last) renderResume(last); }
         await setupRange();
         wrapSwitchTab();
         bindExternalLinks();

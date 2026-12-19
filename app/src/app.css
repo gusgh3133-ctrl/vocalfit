@@ -468,3 +468,11 @@ html.vf-app .riff-level-5 { color: #8a5a00; border-color: #c99a2e; }
 html.vf-app .vt-pressed .vt-tag, html.vf-app .vt-pressed .vt-en { color: #c22f2f; }
 html.vf-app .vt-stable .vt-tag, html.vf-app .vt-stable .vt-en { color: #4f46b8; }
 html.vf-app .vip-tag[style*="#d97706"] { color: #9a5b00 !important; }
+
+/* ── 15차: 이어서 하기 ── */
+.vf-resume { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 10px; padding: 14px 16px; border: none; border-radius: 10px; background: var(--purple); color: #ffffff; font: inherit; text-align: left; cursor: pointer; }
+.vf-resume-k { font-size: .72rem; font-weight: 700; letter-spacing: .06em; color: var(--sky, #a9d1f7); flex-shrink: 0; }
+.vf-resume b { flex: 1; font-size: .92rem; font-weight: 700; }
+.vf-resume-go svg { width: 18px; height: 18px; display: block; }
+.vf-resume:active { background: #0a2442; }
+html.vf-app .vf-rows > .accordion-item { box-shadow: none; }
