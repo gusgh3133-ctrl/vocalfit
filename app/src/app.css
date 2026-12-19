@@ -13,8 +13,8 @@
 html.vf-app {
     --bg: #f4f6f9; --bg2: #eaeff5; --card: #ffffff; --card2: #f3f6fa;
     --purple: #0f2f57;  /* 포인트: 네이비 */
-    --blue: #2563a8; --green: #0e8a5f; --red: #d23c3c; --yellow: #b86e00;
-    --text: #0b1b33; --text2: #34465e; --muted: #66768b;
+    --blue: #1f5a9e; --green: #0b7a52; --red: #c22f2f; --yellow: #9a5b00;
+    --text: #0b1b33; --text2: #2f4058; --muted: #526276;
     --border: #dbe2eb;
     --on-accent: #ffffff;
     --light-btn: #0f2f57;
@@ -441,3 +441,30 @@ html.vf-app .pc-note-cell.guide-male .pnc-ko, html.vf-app .pc-note-cell.guide-ma
 html.vf-app .pc-note-cell.guide-female { background: #fcebf3; border-color: #d6458a; box-shadow: none; }
 html.vf-app .pc-note-cell.guide-female .pnc-en { color: #9d1e5a; }
 html.vf-app .pc-note-cell.guide-female .pnc-ko, html.vf-app .pc-note-cell.guide-female .pnc-guide { color: #c2337a; }
+
+/* ── 14차: 글자 가독성 ──
+   기본 글자를 조금 키우고(16→17px), 작은 이름표·배지·설명은 최소 12px 이상, 회색 글자는 더 진하게. */
+html.vf-app { font-size: 17px; }
+html.vf-app body { line-height: 1.6; }
+html.vf-app .card-label { font-size: .76rem; letter-spacing: .06em; color: var(--purple); }
+html.vf-app .vf-kicker { font-size: .7rem; letter-spacing: .14em; }
+html.vf-app .routine-badge { font-size: .74rem; }
+.vf-row-hint { font-size: .76rem; }
+html.vf-app .riff-level-badge { font-size: .74rem; }
+html.vf-app .riff-level-1 { color: #0b7a52; border-color: #0b7a52; }
+html.vf-app .riff-level-2 { color: #9a5b00; border-color: #c88a2c; }
+html.vf-app .riff-level-3 { color: #c22f2f; border-color: #d96a6a; }
+html.vf-app .riff-level-4 { color: #6d35b8; border-color: #9a6ad6; }
+/* 웹앱이 글자 크기를 직접 적어 둔 아주 작은 글자들을 12px 이상으로 */
+html.vf-app [style*="font-size:.6rem"], html.vf-app [style*="font-size:.62rem"], html.vf-app [style*="font-size:.65rem"],
+html.vf-app [style*="font-size:.66rem"], html.vf-app [style*="font-size:.68rem"], html.vf-app [style*="font-size:.7rem"],
+html.vf-app [style*="font-size:.72rem"] { font-size: .72rem !important; }
+html.vf-app [style*="color:var(--muted)"] { color: var(--muted) !important; }
+.vf-li-txt small, .vf-hist-nums small, .vf-range-nums small, .vf-take-time, .vf-rec-note, .vf-cond-note { font-size: .74rem; }
+.vf-hist-nums span, .vf-range-nums span { font-size: .74rem; }
+.vf-cal-day small { font-size: .7rem; }
+.vf-tab { font-size: .7rem; }
+html.vf-app .riff-level-5 { color: #8a5a00; border-color: #c99a2e; }
+html.vf-app .vt-pressed .vt-tag, html.vf-app .vt-pressed .vt-en { color: #c22f2f; }
+html.vf-app .vt-stable .vt-tag, html.vf-app .vt-stable .vt-en { color: #4f46b8; }
+html.vf-app .vip-tag[style*="#d97706"] { color: #9a5b00 !important; }
