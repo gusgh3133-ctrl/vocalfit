@@ -760,6 +760,49 @@
         renderPractice();
     }
 
+    // ───────────────────────── 오늘 목 상태에 맞춘 추천 ─────────────────────────
+    // 고른 상태에 따라 루틴 줄에 '추천'을 표시하고 나머지는 흐리게 (누르는 건 모두 그대로 가능).
+    const CONDITIONS = {
+        good:  { label: '좋음',   rec: ['wu', 'wu2', 'hv', 'lv', 'cooldown'], note: '워밍업 두 가지로 몸을 풀고, 목적에 맞게 무거운 목소리나 가벼운 목소리를 한 뒤 웜다운으로 마무리해요.' },
+        okay:  { label: '보통',   rec: ['wu', 'wu2', 'cooldown'],             note: '워밍업 1, 2로 천천히 풀고 웜다운으로 마무리해요. 소리가 편하면 하나를 더 해도 좋아요.' },
+        tired: { label: '피곤함', rec: ['wu', 'cooldown'],                    note: '워밍업 1을 가볍게 하고 웜다운으로 쉬어 가요. 아프거나 쉰 목소리가 계속되면 연습을 쉬세요.' },
+    };
+    let condition = null;
+    function renderCondition() {
+        const box = document.querySelector('.vf-cond');
+        if (!box) return;
+        box.querySelectorAll('[data-cond]').forEach(b => b.classList.toggle('active', b.dataset.cond === condition));
+        const c = CONDITIONS[condition];
+        box.querySelector('.vf-cond-note').textContent = c ? c.note : '오늘 목 상태를 고르면 해 볼 루틴을 표시해 드려요.';
+        ROUTINE_IDS.forEach(id => {
+            const item = document.getElementById(id + '-arrow')?.closest('.accordion-item');
+            if (!item) return;
+            const on = !!c && c.rec.includes(id);
+            item.classList.toggle('vf-rec-on', on);
+            item.classList.toggle('vf-rec-off', !!c && !on);
+        });
+    }
+    async function setupCondition() {
+        const list = document.querySelector('#routine-section .vf-rows');
+        if (!list) return;
+        try { const saved = JSON.parse(await store.get('condition') || 'null'); if (saved && saved.day === dayKey()) condition = saved.c; } catch (e) {}
+        const box = el(`<div class="vf-cond">
+            <div class="vf-cond-q">오늘 목 상태는 어때요?</div>
+            <div class="vf-cond-btns" role="radiogroup">
+                ${Object.entries(CONDITIONS).map(([k, v]) => `<button type="button" class="vf-chip" role="radio" data-cond="${k}">${v.label}</button>`).join('')}
+            </div>
+            <p class="vf-cond-note"></p>
+        </div>`);
+        list.before(box);
+        box.querySelectorAll('[data-cond]').forEach(b => b.addEventListener('click', () => {
+            tap();
+            condition = condition === b.dataset.cond ? null : b.dataset.cond;
+            store.set('condition', JSON.stringify({ day: dayKey(), c: condition }));
+            renderCondition();
+        }));
+        renderCondition();
+    }
+
     // 루틴 소개 카드를 홈페이지 첫 화면 문구처럼 (카드 대신 큰 글씨)
     function routineHero() {
         const card = document.querySelector('#routine-section > .card:not(.routine-bpm-card):not(.accordion-item)');
@@ -793,6 +836,7 @@
         studioHero();
         await loadLog();
         trackPractice();
+        await setupCondition();
         await setupRange();
         wrapSwitchTab();
         bindExternalLinks();

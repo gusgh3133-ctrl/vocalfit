@@ -255,6 +255,22 @@ html.vf-app .vf-take-btns .btn:disabled { opacity: .35; }
 html.vf-app .vf-ab-btn:disabled { opacity: .4; }
 .vf-rec-note { margin: 12px 2px 0; font-size: .74rem; color: var(--muted); line-height: 1.6; }
 
+/* ── 오늘 목 상태 ── */
+.vf-cond { margin: 0 0 16px; }
+.vf-cond-q { font-size: .9rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+.vf-cond-btns { display: flex; gap: 8px; }
+.vf-chip { flex: 1; min-height: 40px; padding: 8px 10px; border: 1px solid rgba(169, 209, 247, .45); border-radius: 6px; background: none; color: var(--text2); font: inherit; font-size: .88rem; font-weight: 600; cursor: pointer; transition: background .15s, color .15s, border-color .15s; }
+.vf-chip.active { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+.vf-cond-note { margin: 10px 0 0; font-size: .8rem; line-height: 1.6; color: var(--text2); }
+html.vf-app .vf-rows > .accordion-item.vf-rec-off { opacity: .45; }
+html.vf-app .vf-rows > .accordion-item.vf-rec-off:active,
+html.vf-app .vf-rows > .accordion-item.vf-rec-off:has(.accordion-body.open) { opacity: 1; }
+.vf-rec-on .vf-row-name::after { content: '추천'; margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: var(--purple); color: var(--on-accent); font-size: .64rem; font-weight: 700; vertical-align: 2px; letter-spacing: 0; }
+
+/* 빠르기·볼륨: 두 카드를 한 묶음으로 */
+html.vf-app #routine-section .routine-bpm-card + .routine-bpm-card { margin-top: -15px; border-top: none; border-top-left-radius: 0; border-top-right-radius: 0; }
+html.vf-app #routine-section .routine-bpm-card:has(+ .routine-bpm-card) { border-bottom-left-radius: 0; border-bottom-right-radius: 0; border-bottom: 1px dashed var(--border); }
+
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }
 .vf-credits { list-style: none; font-size: .8rem; color: var(--text2); line-height: 1.6; }
