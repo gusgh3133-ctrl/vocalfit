@@ -1142,6 +1142,32 @@
         });
     }
 
+    // ───────────────────────── 분석 화면 설명 정리 ─────────────────────────
+    // 가운데 칸에 이름표를 달고, '·'로 이어 붙인 설명을 한 줄씩 나눈다. (흰 바탕에서 안 보이던 '가로 점선' 글자도 함께 고침)
+    function specPolish() {
+        const wrap = document.getElementById('spec-note-wrap');
+        if (!wrap || wrap.querySelector('.vf-sn-label')) return;
+        wrap.insertAdjacentHTML('beforeend', '<div class="si-label vf-sn-label">지금 내는 음</div>');
+        const legend = wrap.closest('.spec-info-row')?.nextElementSibling;
+        if (legend && /감지 주파수/.test(legend.textContent)) {
+            legend.className = 'vf-legend';
+            legend.removeAttribute('style');
+            legend.innerHTML = `<div><b>감지 주파수</b><span>지금 가장 강하게 들리는 음의 진동수</span></div>
+                <div><b>지금 내는 음</b><span>내가 내는 음 이름과 정확도(센트)</span></div>
+                <div><b>음량 레벨</b><span>마이크에 들어오는 소리 크기</span></div>`;
+        }
+        const wf = document.getElementById('spec-waterfall-wrap');
+        const note = wf && wf.previousElementSibling;
+        if (note && /가로 점선/.test(note.textContent)) {
+            note.className = 'vf-legend vf-legend-short';
+            note.removeAttribute('style');
+            note.innerHTML = `<div><b>가로</b><span>오른쪽으로 시간이 흘러요</span></div>
+                <div><b>세로</b><span>아래는 낮은 음, 위는 높은 음</span></div>
+                <div><b>색</b><span>밝을수록 강한 소리</span></div>
+                <div><b>점선</b><span>C3·C4·C5·C6 기준음. 내 목소리가 어디쯤인지 비교해 보세요.</span></div>`;
+        }
+    }
+
     function studioHero() {
         const logo = document.querySelector('#studio-section .studio-hero .sh-logo');
         if (!logo) return;
@@ -1166,6 +1192,7 @@
         studioHero();
         selfcheckPolish();
         notesPolish();
+        specPolish();
         await setupRiffFilter();
         await loadLog();
         await setupPracticeTime();

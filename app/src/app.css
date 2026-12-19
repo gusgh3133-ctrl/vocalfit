@@ -603,3 +603,15 @@ html.vf-app .vf-note-n { display: inline-flex; align-items: center; justify-cont
 html.vf-app .vf-notes .card > div:not(.card-label) { font-size: .95rem !important; line-height: 1.7 !important; }
 html.vf-app .vf-key-line { display: block; margin-top: 4px; padding: 12px 14px; border-radius: 10px; background: #eef3fa; box-shadow: inset 4px 0 0 #0f2f57; color: #0f2f57 !important; font-size: 1rem; line-height: 1.55; }
 html.vf-app .vf-key-inline { color: #0f2f57 !important; background: linear-gradient(transparent 62%, #d6e4f5 62%); }
+
+/* 27차: 분석 화면 설명을 한 줄씩 */
+html.vf-app .vf-legend { margin: 10px 0 10px; padding: 10px 12px; background: #f1f5fa; border-radius: 10px; display: grid; gap: 6px; }
+html.vf-app .vf-legend div { display: grid; grid-template-columns: 6.2em 1fr; gap: 8px; font-size: .86rem; line-height: 1.5; color: var(--text2); }
+html.vf-app .vf-legend b { color: #0f2f57; font-weight: 700; }
+html.vf-app .vf-sn-label { margin-top: 4px; }
+html.vf-app .spec-note-box .sn-cents { color: var(--text2); }
+html.vf-app .vf-legend div { grid-template-columns: 5.6em 1fr; }
+html.vf-app .vf-legend.vf-legend-short div { grid-template-columns: 2.6em 1fr; }
+html.vf-app .spec-info-row { align-items: stretch; }
+html.vf-app .spec-info-box, html.vf-app .spec-note-box { display: flex; flex-direction: column; align-items: center; justify-content: center; }
+html.vf-app .spec-note-box .vf-sn-label { font-size: .78rem; color: var(--muted); }
