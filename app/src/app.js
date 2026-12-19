@@ -57,6 +57,7 @@
         changelog: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
         settings: svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),
         about: svg('<circle cx="12" cy="12" r="9"/><path d="M12 16v-5M12 8h.01"/>'),
+        history: svg('<rect x="3.5" y="5" width="17" height="15" rx="1.5"/><path d="M3.5 10h17M8 3v4M16 3v4M8 14h2M12 14h2M16 14h.01M8 17h2"/>'),
         back: svg('<path d="M15 18l-6-6 6-6"/>'),
         wave: svg('<path d="M3 10v4M6.5 7v10M10 4v16M13.5 8v8M17 6v12M20.5 10v4"/>'),
         chevron: svg('<path d="M9 18l6-6-6-6"/>'),
@@ -81,6 +82,7 @@
         changelog:   { tab: 'more',     title: '업데이트 공지', back: true, kicker: 'UPDATES' },
         settings:    { tab: 'more',     title: '설정', back: true, kicker: 'SETTINGS' },
         about:       { tab: 'more',     title: '앱 정보', back: true, kicker: 'ABOUT' },
+        history:     { tab: 'more',     title: '연습 기록', back: true, kicker: 'PRACTICE LOG' },
     };
     const SEGS = {
         practice: [['exercise', '발성 연습'], ['riff', '리프']],
@@ -141,6 +143,7 @@
         host.insertBefore(buildSettings(), firstSection);
         host.insertBefore(buildAbout(), firstSection);
         host.insertBefore(buildRecord(), firstSection);
+        host.insertBefore(el('<section id="history-section" class="section"></section>'), firstSection);
 
         // 88건반은 음이름·센트 카드 바로 아래
         const pitchCards = document.querySelectorAll('#pitch-section > .card');
@@ -183,6 +186,7 @@
         });
         window.scrollTo(0, 0);
         if (screen === 'pitch' && window.VFPiano88) requestAnimationFrame(() => window.VFPiano88.refresh());
+        if (screen === 'history') renderHistory();
     }
 
     // 기존 switchTab을 감싸서 앱 화면 구성을 함께 갱신
@@ -210,6 +214,7 @@
     function buildMore() {
         const s = el(`<section id="more-section" class="section">
             <div class="vf-list">
+                ${listItem('history', '연습 기록', '최근 2주 연습한 날과 내 음역')}
                 ${listItem('selfcheck', '셀프 평가', '내 목소리 타입 알아보기')}
                 ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
                 ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
@@ -758,6 +763,40 @@
         const head = document.querySelector('.vf-sec-head');
         if (head) head.appendChild(el('<div class="vf-today" aria-live="polite"></div>'));
         renderPractice();
+    }
+
+    // ───────────────────────── 연습 기록 화면 ─────────────────────────
+    const ROUTINE_NAMES = { wu: '워밍업 1', wu2: '워밍업 2', hv: '무거운 목소리', lv: '가벼운 목소리', cooldown: '웜다운' };
+    const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
+    function renderHistory() {
+        const sec = document.getElementById('history-section');
+        if (!sec) return;
+        const days = [];
+        for (let i = 13; i >= 0; i--) { const d = new Date(); d.setDate(d.getDate() - i); days.push(d); }
+        const cnt = d => (practiceLog[dayKey(d)] || []).length;
+        const week = days.slice(7).filter(d => cnt(d) > 0).length;
+        const streak = streakDays();
+        const recent = days.slice().reverse().filter(d => cnt(d) > 0).slice(0, 7);
+        sec.innerHTML = `
+            <div class="vf-hist-nums">
+                <div><small>최근 7일 중</small><b>${week}<i>일</i></b><span>연습한 날</span></div>
+                <div><small>연속</small><b>${streak}<i>일</i></b><span>${streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
+                <div><small>내 음역</small><b class="vf-hist-range">${range ? `${noteName(range.lo)}–${noteName(range.hi)}` : '–'}</b><span>${range ? spanText(range.lo, range.hi) : '음정 체크에서 기록'}</span></div>
+            </div>
+            <div class="vf-sec-head"><span class="vf-kicker">${ICON.wave}<span>LAST 14 DAYS</span></span><h2 class="vf-sec-title">최근 2주</h2></div>
+            <div class="vf-cal" role="img" aria-label="최근 2주 연습한 날">
+                ${days.map(d => `<div class="vf-cal-day${dayKey(d) === dayKey() ? ' today' : ''}" data-n="${Math.min(cnt(d), 5)}"><small>${WEEKDAY[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('')}
+            </div>
+            <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요.</p>
+            <div class="vf-rows vf-hist-list">
+                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ')}</span></div>`).join('')
+                    : '<p class="vf-p" style="padding:16px 2px">아직 기록이 없어요. 루틴을 재생하면 여기에 쌓여요.</p>'}
+            </div>
+            <button type="button" class="vf-text-btn vf-hist-clear">연습 기록 지우기</button>`;
+        sec.querySelector('.vf-hist-clear').addEventListener('click', () => {
+            if (!confirm('연습 기록을 모두 지울까요? 음역 기록은 그대로 남아요.')) return;
+            practiceLog = {}; saveLog(); renderPractice(); renderHistory();
+        });
     }
 
     // ───────────────────────── 오늘 목 상태에 맞춘 추천 ─────────────────────────
