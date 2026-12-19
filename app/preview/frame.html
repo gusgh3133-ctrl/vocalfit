@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="robots" content="noindex">
+<title>보컬핏 앱 화면</title>
+</head>
+<body>
+<script>
+/*
+ * 디자인 확인용: 웹 주소에서 앱 화면(app/src)을 그대로 붙여 보여준다.
+ * 앱 빌드(build-www.mjs)와 같은 방식으로 index.html에 앱 전용 파일을 붙인다.
+ * 마이크·재생 기능은 웹앱과 같고, 기기 기능(진동, 저장 등)은 웹 대체 동작을 쓴다.
+ *   ?screen=pitch  처음 열 화면 (routine, exercise, riff, pitch, spectrogram, more, settings, about ...)
+ *   ?intro=1       첫 실행 안내를 띄움
+ */
+(function () {
+    var q = new URLSearchParams(location.search);
+    try {
+        if (q.get('intro') === '1') localStorage.removeItem('vf.introDone');
+        else localStorage.setItem('vf.introDone', '1');
+    } catch (e) {}
+    fetch('/index.html', { cache: 'no-store' }).then(function (r) { return r.text(); }).then(function (h) {
+        h = h.replace(/<!-- vf-app-loader:[\s\S]*?<!-- \/vf-app-loader -->\n?/, '');
+        h = h.replace('<html lang="ko">', '<html lang="ko" class="vf-app">');
+        h = h.replace('<head>', '<head><base href="/">');
+        h = h.replace(/<meta name="viewport" content="[^"]*">/,
+            '<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">');
+        h = h.replace('</head>', '<link rel="stylesheet" href="app/src/app.css?v=' + Date.now() + '">\n</head>');
+        var screen = (q.get('screen') || '').replace(/[^a-z0-9]/gi, '');
+        var after = screen ? '<script>window.addEventListener("load",function(){setTimeout(function(){if(window.switchTab)switchTab(' + JSON.stringify(screen) + ')},300)})<\/script>' : '';
+        h = h.replace('</body>', '<script src="app/src/piano88.js"><\/script>\n<script src="app/src/app.js"><\/script>\n' + after + '\n</body>');
+        document.open();
+        document.write(h);
+        document.close();
+    });
+})();
+</script>
+</body>
+</html>
