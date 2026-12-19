@@ -259,7 +259,7 @@
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
-                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 쓰고, 녹음하거나 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정뿐이에요.</p>
+                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 쓰고, 녹음하거나 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정과 연습 기록, 음역 기록(가장 낮은 음과 높은 음)뿐이에요.</p>
             </div>
             <div class="card">
                 <div class="card-label">오픈소스와 소리 출처</div>
@@ -523,6 +523,71 @@
         document.body.appendChild(ov);
     }
 
+    // ───────────────────────── 내 음역 기록 ─────────────────────────
+    // 음정 체크에서 같은 음을 0.4초 넘게 안정적으로 낸 것만 세어, 가장 낮은 음과 높은 음을 기기에 저장.
+    // 마이크 처리·음정 판정은 웹앱 그대로이고, 웹앱이 보내는 vf:pitch 알림만 듣는다.
+    const NOTE_EN = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+    const NOTE_KO = ['도', '도#', '레', '레#', '미', '파', '파#', '솔', '솔#', '라', '라#', '시'];
+    const noteName = m => NOTE_EN[m % 12] + (Math.floor(m / 12) - 1);
+    const noteKo = m => NOTE_KO[m % 12];
+    let range = null, rangeCard = null;
+    function spanText(lo, hi) {
+        const n = hi - lo, o = Math.floor(n / 12), r = n % 12;
+        if (!n) return '한 음';
+        return (o ? `${o}옥타브` : '') + (o && r ? ' ' : '') + (r ? `${r}음` : '');
+    }
+    function renderRange() {
+        if (!rangeCard) return;
+        const body = rangeCard.querySelector('.vf-range-body');
+        if (!range) {
+            body.innerHTML = `<p class="vf-p">마이크 시작을 누르고 편한 낮은 음과 높은 음을 길게 내 보세요. 0.4초 넘게 안정적으로 낸 음만 기록돼요.</p>`;
+            return;
+        }
+        const LO = 36, HI = 84; // C2 ~ C6
+        const pct = m => Math.max(0, Math.min(100, (m - LO) / (HI - LO) * 100));
+        body.innerHTML = `
+            <div class="vf-range-nums">
+                <div><small>가장 낮은 음</small><b>${noteName(range.lo)}</b><span>${noteKo(range.lo)}</span></div>
+                <div><small>가장 높은 음</small><b>${noteName(range.hi)}</b><span>${noteKo(range.hi)}</span></div>
+                <div><small>음역 폭</small><b class="vf-range-span">${spanText(range.lo, range.hi)}</b></div>
+            </div>
+            <div class="vf-range-bar" aria-hidden="true">
+                <i style="left:${pct(range.lo)}%;width:${Math.max(1.5, pct(range.hi) - pct(range.lo))}%"></i>
+                <span style="left:0">C2</span><span style="left:25%">C3</span><span style="left:50%">C4</span><span style="left:75%">C5</span><span style="left:100%">C6</span>
+            </div>`;
+    }
+    async function setupRange() {
+        const piano = document.getElementById('vf-p88');
+        const anchor = piano ? piano.parentElement : document.querySelectorAll('#pitch-section > .card')[1];
+        if (!anchor) return;
+        try { range = JSON.parse(await store.get('vocalRange') || 'null'); } catch (e) { range = null; }
+        rangeCard = el(`<div class="card vf-range">
+            <div class="vf-range-head">
+                <div class="card-label">내 음역 기록</div>
+                <button type="button" class="vf-text-btn" hidden>다시 재기</button>
+            </div>
+            <div class="vf-range-body"></div>
+        </div>`);
+        anchor.after(rangeCard);
+        const reset = rangeCard.querySelector('.vf-text-btn');
+        reset.hidden = !range;
+        reset.addEventListener('click', () => { tap(); range = null; store.set('vocalRange', 'null'); reset.hidden = true; renderRange(); });
+        renderRange();
+        let held = null, since = 0;
+        window.addEventListener('vf:pitch', e => {
+            const d = e.detail;
+            if (!d || typeof d.midi !== 'number' || Math.abs(d.cents) > 35) { held = null; return; }
+            const now = performance.now();
+            if (d.midi !== held) { held = d.midi; since = now; return; }
+            if (now - since < 400) return;
+            if (range && d.midi >= range.lo && d.midi <= range.hi) return;
+            range = range ? { lo: Math.min(range.lo, d.midi), hi: Math.max(range.hi, d.midi) } : { lo: d.midi, hi: d.midi };
+            store.set('vocalRange', JSON.stringify(range));
+            reset.hidden = false;
+            renderRange();
+        });
+    }
+
     // ───────────────────────── 오늘의 연습 기록 ─────────────────────────
     // 루틴을 재생하면(재생 버튼이 정지로 바뀌는 순간) 오늘 한 것으로 기록한다. 웜다운은 펼치면 기록.
     // 기기 안에만 저장 (최근 90일), 밖으로 보내지 않는다.
@@ -606,6 +671,7 @@
         routineHero();
         await loadLog();
         trackPractice();
+        await setupRange();
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();

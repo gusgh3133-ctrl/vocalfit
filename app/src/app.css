@@ -208,6 +208,27 @@ html.vf-app .vf-hero strong { color: var(--text) !important; font-weight: 800; }
 .vf-steps p { margin: 4px 0 0; font-size: .84rem; line-height: 1.6; color: #4a5b70; }
 .vf-sheet-tip { margin: 14px 0 0; padding: 12px 14px; background: #e6edf5; border-radius: 8px; font-size: .82rem; line-height: 1.6; color: #2b3f57; }
 
+/* ── 내 음역 기록 ── */
+.vf-range-head { display: flex; align-items: baseline; justify-content: space-between; }
+.vf-text-btn { border: none; background: none; padding: 4px 0; color: var(--purple); font: inherit; font-size: .78rem; font-weight: 700; }
+.vf-text-btn[hidden] { display: none; }
+.vf-range-nums { display: grid; grid-template-columns: 1fr 1fr 1fr; border-top: 1px solid var(--border); }
+.vf-range-nums > div { display: flex; flex-direction: column; gap: 2px; padding: 12px 0 4px; }
+.vf-range-nums > div + div { padding-left: 12px; border-left: 1px solid var(--border); }
+.vf-range-nums small { font-size: .68rem; color: var(--muted); }
+.vf-range-nums b { font-size: 1.45rem; font-weight: 800; letter-spacing: -.03em; color: var(--text); line-height: 1.2; }
+.vf-range-nums b.vf-range-span { font-size: 1rem; line-height: 1.75rem; }
+.vf-range-nums span { font-size: .74rem; color: var(--text2); }
+.vf-range-bar { position: relative; height: 34px; margin: 12px 8px 0; }
+.vf-range-bar::before { content: ''; position: absolute; left: 0; right: 0; top: 6px; height: 6px; border-radius: 3px; background: var(--bg2); border: 1px solid var(--border); }
+.vf-range-bar i { position: absolute; top: 6px; height: 8px; border-radius: 4px; background: var(--purple); }
+.vf-range-bar span { position: absolute; top: 18px; transform: translateX(-50%); font-size: .62rem; color: var(--muted); white-space: nowrap; }
+.vf-range-bar span:first-of-type { transform: none; }
+.vf-range-bar span:last-of-type { transform: translateX(-100%); }
+
+/* 음정 화면 큰 음 이름: 홈페이지 제목처럼 촘촘한 자간 */
+html.vf-app .note-giant { letter-spacing: -.04em; font-weight: 800; }
+
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }
 .vf-credits { list-style: none; font-size: .8rem; color: var(--text2); line-height: 1.6; }
