@@ -577,3 +577,22 @@ html.vf-app .spec-expand-btn { min-height: 44px; }
 html.vf-app #about-section a { display: inline-block; padding: 12px 0; }
 html.vf-app :focus-visible { outline: 3px solid #4a90d9; outline-offset: 2px; }
 html.vf-app .vf-cal { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px; } html.vf-app .vf-cal-day { min-width: 0; }
+
+/* 25차: 셀프 평가 — 타입 바로 가기와 카드 정리 */
+html.vf-app .vf-vt-q { font-size: .92rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
+html.vf-app .vf-vt-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+html.vf-app .vf-vt-go { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; border: 1px solid #dbe3ee; border-left: 4px solid var(--vt, #0f2f57); border-radius: 10px; background: #fff; color: var(--text); font: inherit; font-size: .86rem; font-weight: 600; text-align: left; line-height: 1.35; }
+html.vf-app .vf-vt-go span { color: var(--vt, #0f2f57); font-weight: 800; font-size: .8rem; }
+html.vf-app .vf-vt-go:active { background: #f1f5fa; }
+html.vf-app .vt-pressed { --vt: #c22f2f; }
+html.vf-app .vt-breathy { --vt: #1f6fa8; }
+html.vf-app .vt-extrinsic { --vt: #9a5b00; }
+html.vf-app .vt-under { --vt: #0f2f57; }
+html.vf-app .vt-register { --vt: #0b7a52; }
+html.vf-app .vt-stable { --vt: #4b4fc4; }
+html.vf-app .vtype-card { background: #fff; border: 1px solid #e1e7ef; border-left: 5px solid var(--vt, #0f2f57); border-radius: 14px; scroll-margin-top: 140px; }
+html.vf-app .vtype-card .vt-tag, html.vf-app .vtype-card .vt-en { color: var(--vt, #0f2f57); }
+html.vf-app .yt-slot.vf-yt-soon { display: block; padding: 0; margin-top: 10px; border: none; background: none; cursor: default; font-size: .84rem; color: var(--muted); }
+html.vf-app .vf-vt-go span { flex-shrink: 0; white-space: nowrap; }
+html.vf-app .vf-vt-go { border-left: 1px solid #dbe3ee; box-shadow: inset 4px 0 0 var(--vt, #0f2f57); padding-left: 14px; }
+html.vf-app .vtype-card { border-left: 1px solid #e1e7ef; box-shadow: inset 5px 0 0 var(--vt, #0f2f57); padding-left: 20px; }

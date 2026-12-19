@@ -1093,6 +1093,37 @@
         applyRiffFilter();
     }
 
+    // ───────────────────────── 셀프 평가 정리 ─────────────────────────
+    // 여섯 타입으로 바로 가는 목록을 위에 두고, 아직 없는 영상 칸은 한 줄로 줄인다.
+    function selfcheckPolish() {
+        const sec = document.getElementById('selfcheck-section');
+        if (!sec || sec.querySelector('.vf-vt-index')) return;
+        const cards = [...sec.querySelectorAll('.vtype-card')];
+        if (!cards.length) return;
+        cards.forEach((c, i) => { if (!c.id) c.id = 'vf-vt-' + (i + 1); });
+        const idx = el(`<div class="card vf-vt-index">
+            <div class="vf-vt-q">어떤 타입에 가까운지 골라 읽어 보세요</div>
+            <div class="vf-vt-list">${cards.map((c, i) => `<button type="button" data-to="${c.id}" class="vf-vt-go ${[...c.classList].find(k => k.startsWith('vt-')) || ''}"><span>${String(i + 1).padStart(2, '0')}</span>${(c.querySelector('.vt-ko') || {}).textContent || ''}</button>`).join('')}</div>
+        </div>`);
+        const intro = sec.querySelector('.card');
+        if (intro) intro.after(idx); else sec.prepend(idx);
+        idx.addEventListener('click', e => {
+            const b = e.target.closest('[data-to]');
+            if (!b) return;
+            tap();
+            const t = document.getElementById(b.dataset.to);
+            if (!t) return;
+            const top = t.getBoundingClientRect().top + window.scrollY - ((document.querySelector('.vf-appbar') || {}).offsetHeight || 0) - 12;
+            window.scrollTo({ top, behavior: 'smooth' });
+        });
+        sec.querySelectorAll('.yt-slot').forEach(y => {
+            if (!y.querySelector('a') && /준비 중/.test(y.textContent)) {
+                y.classList.add('vf-yt-soon');
+                y.innerHTML = '<span>관련 영상은 준비 중이에요</span>';
+            }
+        });
+    }
+
     function studioHero() {
         const logo = document.querySelector('#studio-section .studio-hero .sh-logo');
         if (!logo) return;
@@ -1115,6 +1146,7 @@
         routineHero();
         simplifyPlayback();
         studioHero();
+        selfcheckPolish();
         await setupRiffFilter();
         await loadLog();
         await setupPracticeTime();
