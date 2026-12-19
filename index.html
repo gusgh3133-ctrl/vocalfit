@@ -701,6 +701,7 @@
             .spec-expanded #spec-bar { height: 200px; }
         }
     </style>
+    <link rel="stylesheet" href="vf-plus.css">
 </head>
 <body>
 <div id="app">
@@ -769,6 +770,24 @@
         <div class="card" style="padding:14px 16px 6px;">
             <div style="font-size:1rem;font-weight:800;color:var(--text);margin-bottom:2px;">📢 업데이트 공지</div>
             <div style="font-size:.75rem;color:var(--muted);">앱 개선 기록을 확인하세요</div>
+        </div>
+
+        <!-- v0.8 -->
+        <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.8</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--text);">연습 기록 · 녹음 비교 · 루틴 정리</span>
+                <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.12.19</span>
+            </div>
+            <div class="cl-item">🎹 <strong>루틴 가이드 건반</strong> — 루틴 재생 중 지금 불러야 할 음을 아래 건반에 표시</div>
+            <div class="cl-item">✅ <strong>오늘의 연습 기록</strong> — 재생한 루틴에 체크, 연속 연습 일수, 최근 2주 연습 기록 화면</div>
+            <div class="cl-item">🌿 <strong>오늘 목 상태</strong> — 좋음·보통·피곤함을 고르면 해 볼 루틴을 추천</div>
+            <div class="cl-item">🎚 <strong>빠르기·피아노 소리 간단 설정</strong> — 느리게·보통·빠르게, 작게·보통·크게 중에서 한 번에 선택</div>
+            <div class="cl-item">🎤 <strong>녹음 비교</strong> — 연습 전·후 같은 소절을 녹음해 비교 (저장·전송 없음)</div>
+            <div class="cl-item">📈 <strong>내 음역 기록</strong> — 음정 체크에서 가장 낮은 음·높은 음을 기록</div>
+            <div class="cl-item">❓ <strong>사용법 안내</strong> — 각 화면 위 '사용법'으로 쓰는 법 확인</div>
+            <div class="cl-item">🎨 <strong>디자인 정리</strong> — 루틴 번호 목록, 버튼과 글자를 홈페이지와 같은 형식으로</div>
+            <div class="cl-item">🗑 <strong>미니게임 삭제</strong> — 연습에 집중할 수 있도록 미니게임을 뺐어요</div>
         </div>
 
         <!-- v0.7 -->
@@ -6149,5 +6168,6 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="scale-sheet-pattern" id="scale-sheet-pattern"></div>
     <div class="scale-sheet-desc" id="scale-sheet-desc"></div>
 </div>
+<script src="vf-plus.js"></script>
 </body>
 </html>
