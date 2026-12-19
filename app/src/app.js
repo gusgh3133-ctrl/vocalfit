@@ -402,7 +402,7 @@
     // ───────────────────────── 홈페이지식 목록 ─────────────────────────
     // 앞머리 이모지를 걷어내고 (글자만 바꾸며 버튼·동작은 그대로), 루틴 목록을 홈페이지의
     // "01  평소처럼 불러봅니다  +" 같은 번호 목록으로 묶는다.
-    const LEAD_EMOJI = /^[\s\u200d\ufe0f\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}]+/u;
+    const LEAD_EMOJI = /^[\s\u200d\ufe0f\u{1F000}-\u{1FAFF}\u{2600}-\u{27BF}\u{2B00}-\u{2BFF}\u{23E9}-\u{23FA}\u{25A0}-\u{25FF}]+/u;
     function stripLead(node) {
         const t = node && [...node.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
         if (t) t.textContent = t.textContent.replace(LEAD_EMOJI, '');
@@ -410,6 +410,27 @@
     function cleanLabels() {
         document.querySelectorAll('.card-label, .routine-badge, .routine-bpm-card > div:first-child').forEach(stripLead);
     }
+    // 버튼 글자는 웹앱 코드가 재생·정지 때마다 다시 쓰므로, 바뀔 때마다 앞 이모지를 걷어낸다.
+    // (아이콘은 CSS로 그림) 글자 노드만 고치고 버튼 동작은 건드리지 않는다.
+    const BTN_SEL = 'button.btn, button.vtoggle';
+    function cleanButton(b) {
+        const t = [...b.childNodes].find(n => n.nodeType === 3 && n.textContent.trim());
+        if (!t) return;
+        const v = t.textContent.replace(LEAD_EMOJI, '');
+        if (v !== t.textContent) t.textContent = v;
+    }
+    function watchButtons() {
+        document.querySelectorAll(BTN_SEL).forEach(cleanButton);
+        new MutationObserver(list => {
+            const seen = new Set();
+            for (const m of list) {
+                const node = m.target.nodeType === 3 ? m.target.parentElement : m.target;
+                const b = node && node.closest && node.closest(BTN_SEL);
+                if (b && !seen.has(b)) { seen.add(b); cleanButton(b); }
+            }
+        }).observe(document.body, { subtree: true, childList: true, characterData: true });
+    }
+
     function routineRows() {
         const sec = document.getElementById('routine-section');
         const items = sec ? [...sec.querySelectorAll(':scope > .accordion-item')] : [];
@@ -454,6 +475,7 @@
         tidyWebNotes();
         cleanLabels();
         routineRows();
+        watchButtons();
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
