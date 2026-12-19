@@ -239,6 +239,22 @@ html.vf-app .vf-studio-hero .studio-hero h2 { font-size: 1.6rem; line-height: 1.
 html.vf-app .vf-studio-hero > div:not(.studio-hero) { text-align: left !important; font-size: .92rem !important; }
 html.vf-app .vf-studio-hero > div:not(.studio-hero) br + br { display: none; }
 
+/* ── 녹음 비교 ── */
+html.vf-app #record-section .vf-rec-hero { margin-bottom: 8px; }
+.vf-take { padding: 16px 2px 16px; border-bottom: 1px solid var(--border); }
+.vf-take-head { display: flex; align-items: baseline; gap: 14px; }
+.vf-take-head .vf-num { margin-top: 0; }
+.vf-take-head b { flex: 1; font-size: 1.02rem; font-weight: 700; letter-spacing: -.02em; }
+.vf-take-time { font-size: .78rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vf-take.is-rec .vf-take-time { color: #ffb4b4; }
+.vf-take-hint { margin: 6px 0 12px 34px; font-size: .82rem; color: var(--text2); line-height: 1.6; }
+.vf-take-btns { display: flex; gap: 8px; margin-left: 34px; }
+.vf-take-btns .btn { flex: 1; min-height: 44px; padding: 10px; font-size: .9rem; }
+html.vf-app .vf-take-btns .btn:disabled { opacity: .35; }
+.vf-rec-btn.btn-outline::before { content: ''; width: 9px; height: 9px; border-radius: 50%; background: var(--red); flex-shrink: 0; }
+html.vf-app .vf-ab-btn:disabled { opacity: .4; }
+.vf-rec-note { margin: 12px 2px 0; font-size: .74rem; color: var(--muted); line-height: 1.6; }
+
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }
 .vf-credits { list-style: none; font-size: .8rem; color: var(--text2); line-height: 1.6; }

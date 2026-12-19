@@ -73,6 +73,7 @@
         riff:        { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
         pitch:       { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
         spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
+        record:      { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'RECORDING' },
         more:        { tab: 'more',     title: '더보기', kicker: 'VOCAL FIT STUDIO' },
         selfcheck:   { tab: 'more',     title: '셀프 평가', back: true, kicker: 'SELF CHECK' },
         notes:       { tab: 'more',     title: '참고사항', back: true, kicker: 'NOTES' },
@@ -83,7 +84,7 @@
     };
     const SEGS = {
         practice: [['exercise', '발성 연습'], ['riff', '리프']],
-        pitch: [['pitch', '음정 체크'], ['spectrogram', '분석']],
+        pitch: [['pitch', '음정 체크'], ['spectrogram', '분석'], ['record', '녹음 비교']],
     };
     const TABS = [
         ['routine', '루틴', 'routine'],
@@ -139,6 +140,7 @@
         host.insertBefore(buildMore(), firstSection);
         host.insertBefore(buildSettings(), firstSection);
         host.insertBefore(buildAbout(), firstSection);
+        host.insertBefore(buildRecord(), firstSection);
 
         // 88건반은 음이름·센트 카드 바로 아래
         const pitchCards = document.querySelectorAll('#pitch-section > .card');
@@ -165,6 +167,7 @@
 
     function updateChrome(screen) {
         const info = SCREENS[screen] || { tab: 'more', title: '' };
+        if (screen !== 'record') stopRecording();
         current = screen;
         lastInTab[info.tab] = info.tab === 'more' ? 'more' : screen;
         if (info.seg) lastInTab[info.tab] = screen;
@@ -232,7 +235,7 @@
             </div>
             <div class="card">
                 <div class="card-label">마이크</div>
-                <p class="vf-p">마이크는 음정 체크와 분석에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
+                <p class="vf-p">마이크는 음정 체크, 분석, 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
             </div>
             ${LIVE ? `<div class="card">
                 <div class="card-label">미리보기 모드</div>
@@ -258,7 +261,7 @@
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
-                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 쓰고, 녹음하거나 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정과 연습 기록, 음역 기록(가장 낮은 음과 높은 음)뿐이에요.</p>
+                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 써요. 녹음 비교에서 직접 녹음할 때만 녹음하고, 그 녹음은 앱을 닫으면 지워지며 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정과 연습 기록, 음역 기록(가장 낮은 음과 높은 음)뿐이에요.</p>
             </div>
             <div class="card">
                 <div class="card-label">오픈소스와 소리 출처</div>
@@ -277,6 +280,111 @@
             s.querySelector('.vf-about-foot').appendChild(clone);
         }
         return s;
+    }
+
+    // ───────────────────────── 녹음 비교 (연습 전·후) ─────────────────────────
+    // 녹음은 이 앱이 켜져 있는 동안 메모리에만 두고, 파일로 저장하거나 밖으로 보내지 않는다.
+    const REC_MAX = 30;
+    const takes = { before: null, after: null };
+    let rec = null; // { slot, recorder, stream, chunks, timer, started }
+    function pickMime() {
+        if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
+        return ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
+    }
+    function fmt(sec) { return `0:${String(Math.min(REC_MAX, Math.ceil(sec))).padStart(2, '0')}`; }
+    function buildRecord() {
+        const slot = (id, n, label, hint) => `
+            <div class="vf-take" data-slot="${id}">
+                <div class="vf-take-head"><span class="vf-num">${n}</span><b>${label}</b><span class="vf-take-time">녹음 없음</span></div>
+                <p class="vf-take-hint">${hint}</p>
+                <div class="vf-take-btns">
+                    <button type="button" class="btn btn-outline vf-rec-btn">녹음</button>
+                    <button type="button" class="btn btn-outline vf-play-btn" disabled>듣기</button>
+                </div>
+            </div>`;
+        const s = el(`<section id="record-section" class="section">
+            <div class="card vf-hero vf-rec-hero">
+                <div class="card-label"><span class="vf-kicker">${ICON.wave}<span>BEFORE &amp; AFTER</span></span></div>
+                <div>연습 전과 후, 같은 소절을 녹음해서 <strong>달라진 소리</strong>를 직접 들어 보세요.</div>
+            </div>
+            <div class="vf-rows vf-takes">
+                ${slot('before', '01', '연습 전', '편하게 부를 수 있는 한 소절을 정해 녹음해요.')}
+                ${slot('after', '02', '연습 후', '루틴이나 발성 연습을 마치고 같은 소절을 다시 녹음해요.')}
+            </div>
+            <button type="button" class="btn btn-green vf-ab-btn" disabled>전·후 이어 듣기</button>
+            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.</p>
+        </section>`);
+        s.querySelectorAll('.vf-take').forEach(t => {
+            const id = t.dataset.slot;
+            t.querySelector('.vf-rec-btn').addEventListener('click', () => { tap(); rec && rec.slot === id ? stopRecording() : startRecording(id); });
+            t.querySelector('.vf-play-btn').addEventListener('click', () => { tap(); playTakes([id]); });
+        });
+        s.querySelector('.vf-ab-btn').addEventListener('click', () => { tap(); playTakes(['before', 'after']); });
+        return s;
+    }
+    function renderTakes() {
+        document.querySelectorAll('#record-section .vf-take').forEach(t => {
+            const id = t.dataset.slot, take = takes[id], on = rec && rec.slot === id;
+            const rb = t.querySelector('.vf-rec-btn');
+            rb.textContent = on ? '녹음 멈추기' : take ? '다시 녹음' : '녹음';
+            rb.classList.toggle('btn-red', !!on);
+            rb.classList.toggle('btn-outline', !on);
+            rb.disabled = !!rec && !on;
+            t.querySelector('.vf-play-btn').disabled = !take || !!rec;
+            t.querySelector('.vf-take-time').textContent = on ? `녹음 중 ${fmt((Date.now() - rec.started) / 1000)}` : take ? fmt(take.sec) : '녹음 없음';
+            t.classList.toggle('is-rec', !!on);
+        });
+        const ab = document.querySelector('#record-section .vf-ab-btn');
+        if (ab) ab.disabled = !(takes.before && takes.after) || !!rec;
+    }
+    async function startRecording(slot) {
+        if (rec) return;
+        if (!navigator.mediaDevices || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
+        let stream;
+        try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+        catch (e) { alert('마이크를 쓸 수 없어요. 기기 설정에서 보컬핏의 마이크 권한을 확인해 주세요.'); return; }
+        const mime = pickMime();
+        const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        const chunks = [];
+        recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        const started = Date.now();
+        rec = { slot, recorder, stream, chunks, started };
+        recorder.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            if (chunks.length) {
+                if (takes[slot]) URL.revokeObjectURL(takes[slot].url);
+                const blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/mp4' });
+                takes[slot] = { url: URL.createObjectURL(blob), sec: Math.min(REC_MAX, (Date.now() - started) / 1000) };
+            }
+            if (rec && rec.recorder === recorder) { clearInterval(rec.timer); rec = null; }
+            renderTakes();
+        };
+        recorder.start();
+        rec.timer = setInterval(() => {
+            if (!rec) return;
+            if ((Date.now() - rec.started) / 1000 >= REC_MAX) stopRecording(); else renderTakes();
+        }, 250);
+        renderTakes();
+    }
+    function stopRecording() {
+        if (!rec || rec.stopping) return;
+        rec.stopping = true;
+        clearInterval(rec.timer);
+        try { if (rec.recorder.state !== 'inactive') rec.recorder.stop(); else { rec.stream.getTracks().forEach(t => t.stop()); rec = null; renderTakes(); } }
+        catch (e) { rec.stream.getTracks().forEach(t => t.stop()); rec = null; renderTakes(); }
+    }
+    let player = null;
+    function playTakes(ids) {
+        if (player) { player.pause(); player = null; }
+        const list = ids.map(id => takes[id]).filter(Boolean);
+        const next = () => {
+            const t = list.shift();
+            if (!t) { player = null; return; }
+            player = new Audio(t.url);
+            player.onended = () => setTimeout(next, 600);
+            player.play().catch(() => { player = null; });
+        };
+        next();
     }
 
     // ───────────────────────── 기본 목소리 ─────────────────────────
@@ -316,7 +424,7 @@
                 <div class="vf-intro-step" data-step="2" hidden>
                     <div class="vf-intro-kicker">3 / 3 · 마이크</div>
                     <h2>소리만 들을 때는 마이크가 필요 없어요</h2>
-                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크와 분석에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서 음정을 재는 데만 쓰고 저장하지 않아요.</p>
+                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크와 분석에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고 저장하지 않아요.</p>
                 </div>
                 <div class="vf-intro-dots"><i class="on"></i><i></i><i></i></div>
                 <button type="button" class="btn btn-purple vf-intro-next">다음</button>
@@ -494,6 +602,11 @@
             ['기준 음과 비교', '음 이름 칸을 누르면 피아노가 3초 들려주고, 이어서 내 소리를 재요.'],
             ['건반으로 확인', '88건반을 누르면 그 음이 나요. 옆으로 밀어서 음역을 옮겨요.'],
         ], tip: '비브라토가 있으면 표시가 조금씩 흔들리는 게 자연스러워요. 흔들림의 가운데가 맞는지 보세요.' },
+        record: { title: '녹음 비교 쓰는 법', steps: [
+            ['연습 전 녹음', '같은 소절을 정해 연습 전에 한 번 녹음해요. 최대 30초예요.'],
+            ['연습하기', '루틴이나 발성 연습을 해요.'],
+            ['연습 후 녹음, 비교', '같은 소절을 다시 녹음하고 둘을 번갈아 들어 보세요.'],
+        ], tip: '녹음은 앱을 닫으면 지워져요. 어디에도 저장하거나 보내지 않아요.' },
         spectrogram: { title: '분석 화면 보는 법', steps: [
             ['마이크 시작', '마이크 시작을 누르면 목소리를 실시간으로 그려요.'],
             ['밝기와 높이 읽기', '오른쪽으로 시간이 흐르고, 밝을수록 강한 소리, 위쪽일수록 높은 소리예요.'],
