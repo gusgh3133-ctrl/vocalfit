@@ -631,3 +631,9 @@ html.vf-app .pk-oct, html.vf-app .vf-p88-narrow .pk-oct { color: #34445a; font-s
 html.vf-app .spec-info-box .si-label, html.vf-app .spec-note-box .vf-sn-label { font-size: .78rem; }
 html.vf-app .vt-tag { font-size: .76rem; }
 html.vf-app[data-font="large"] .vf-riff-lv, html.vf-app[data-font="xlarge"] .vf-riff-lv { display: grid; grid-template-columns: repeat(3, 1fr); }
+
+/* 30차: 마무리 — 남색 하나로 통일 (상단 바·선택 버튼·안내) */
+html.vf-app { --navy: #0f2f57; }
+html.vf-app .vf-appbar { background: linear-gradient(180deg, #123663 0%, #0f2f57 100%); border-bottom-color: rgba(255, 255, 255, .1); }
+html.vf-app .vf-intro .vtoggle.active, html.vf-app .vf-intro .vf-intro-dots i.on, html.vf-app .vf-intro .btn-purple { background: #0f2f57; }
+html.vf-app .vf-appbar .vf-seg-btn { color: rgba(255, 255, 255, .68); }
