@@ -63,6 +63,8 @@
             <div class="vf-take" data-slot="${id}">
                 <div class="vf-take-head"><span class="vf-num">${n}</span><b>${label}</b><span class="vf-take-time">녹음 없음</span></div>
                 <p class="vf-take-hint">${hint}</p>
+                <div class="vf-meter" aria-hidden="true"><i></i></div>
+                <p class="vf-meter-msg" aria-live="polite"></p>
                 <div class="vf-take-btns">
                     <button type="button" class="btn btn-outline vf-rec-btn">녹음</button>
                     <button type="button" class="btn btn-outline vf-play-btn" disabled>듣기</button>
@@ -116,6 +118,7 @@
         const started = Date.now();
         rec = { slot, recorder, stream, chunks, started };
         recorder.onstop = () => {
+            stopMeter();
             stream.getTracks().forEach(t => t.stop());
             if (chunks.length) {
                 if (takes[slot]) URL.revokeObjectURL(takes[slot].url);
@@ -126,13 +129,63 @@
             renderTakes();
         };
         recorder.start();
+        startMeter(stream, slot);
         rec.timer = setInterval(() => {
             if (!rec) return;
             if ((Date.now() - rec.started) / 1000 >= REC_MAX) stopRecording(); else renderTakes();
         }, 250);
         renderTakes();
     }
+    // 녹음 중 소리 크기 막대: 너무 크면(찢어짐) 조금 떨어지라고, 계속 작으면 가까이 오라고 알려 준다.
+    let meter = null;
+    function startMeter(stream, slot) {
+        stopMeter();
+        const card = document.querySelector(`#record-section .vf-take[data-slot="${slot}"]`);
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (!card || !AC) return;
+        try {
+            const ctx = new AC();
+            if (ctx.state === 'suspended') ctx.resume().catch(() => {});
+            const an = ctx.createAnalyser();
+            an.fftSize = 1024;
+            ctx.createMediaStreamSource(stream).connect(an);
+            const buf = new Float32Array(an.fftSize);
+            const bar = card.querySelector('.vf-meter i'), msg = card.querySelector('.vf-meter-msg');
+            let loud = 0, quiet = 0, last = performance.now();
+            card.classList.add('metering');
+            const loop = now => {
+                if (!meter) return;
+                const dt = Math.min(0.2, (now - last) / 1000); last = now;
+                an.getFloatTimeDomainData(buf);
+                let peak = 0, sum = 0;
+                for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > peak) peak = v; sum += v * v; }
+                const rms = Math.sqrt(sum / buf.length);
+                const db = 20 * Math.log10(Math.max(rms, 1e-5));
+                bar.style.width = `${Math.max(2, Math.min(100, (db + 60) / 60 * 100))}%`;
+                loud = peak > 0.97 ? 1.2 : Math.max(0, loud - dt);
+                quiet = db < -48 ? quiet + dt : 0;
+                const state = loud > 0 ? 'loud' : quiet > 2.5 ? 'quiet' : '';
+                card.dataset.level = state;
+                msg.textContent = state === 'loud' ? '소리가 너무 커서 찢어질 수 있어요. 휴대폰을 조금 멀리 두세요.'
+                    : state === 'quiet' ? '소리가 잘 안 들려요. 휴대폰을 입 가까이 두세요.' : '';
+                meter.raf = requestAnimationFrame(loop);
+            };
+            meter = { ctx, card, raf: requestAnimationFrame(loop) };
+        } catch (e) { stopMeter(); }
+    }
+    function stopMeter() {
+        if (!meter) return;
+        cancelAnimationFrame(meter.raf);
+        const { ctx, card } = meter;
+        meter = null;
+        card.classList.remove('metering');
+        card.dataset.level = '';
+        card.querySelector('.vf-meter i').style.width = '0';
+        card.querySelector('.vf-meter-msg').textContent = '';
+        try { ctx.close(); } catch (e) {}
+    }
     function stopRecording() {
+        stopMeter();
         if (!rec || rec.stopping) return;
         rec.stopping = true;
         clearInterval(rec.timer);
@@ -359,6 +412,8 @@
         store.set('practiceLog', JSON.stringify(practiceLog));
     }
     function markPracticed(id) {
+        store.set('lastRoutine', id);
+        renderResume(id);
         const k = dayKey();
         const today = practiceLog[k] || (practiceLog[k] = []);
         if (today.includes(id)) return;
@@ -386,7 +441,8 @@
         if (sum) {
             const done = ROUTINE_IDS.filter(id => today.includes(id)).length;
             const streak = streakDays();
-            sum.innerHTML = `<b>오늘 ${done}/${ROUTINE_IDS.length}</b>${streak ? `<span>연속 ${streak}일째</span>` : ''}`;
+            const mins = typeof minutesOf === 'function' ? minutesOf() : 0;
+            sum.innerHTML = `<b>오늘 ${done}/${ROUTINE_IDS.length}</b>${mins ? `<span class="vf-today-min">${mins}분</span>` : ''}${streak ? `<span>연속 ${streak}일째</span>` : ''}`;
         }
     }
     function trackPractice() {
@@ -404,6 +460,54 @@
         renderPractice();
     }
 
+    // ───────────────────────── 오늘 연습 시간 ─────────────────────────
+    // 루틴·발성 연습·리프가 재생 중(버튼이 '정지' 상태)인 시간만 5초 단위로 더한다. 기기 안에만 저장.
+    const PLAY_IDS = ['wu-play-btn', 'wu2-play-btn', 'hv-play-btn', 'lv-play-btn', 'play-btn', 'riff-play-btn'];
+    let practiceTime = {};
+    const minutesOf = d => Math.floor((practiceTime[dayKey(d)] || 0) / 60);
+    async function setupPracticeTime() {
+        try { practiceTime = JSON.parse(await store.get('practiceTime') || '{}') || {}; } catch (e) { practiceTime = {}; }
+        let last = Date.now(), unsaved = 0;
+        setInterval(() => {
+            const now = Date.now(), dt = Math.min(10, (now - last) / 1000);
+            last = now;
+            const playing = PLAY_IDS.some(id => document.getElementById(id)?.classList.contains('btn-red'));
+            if (!playing) return;
+            const k = dayKey();
+            practiceTime[k] = (practiceTime[k] || 0) + dt;
+            if ((unsaved += dt) >= 30) {
+                unsaved = 0;
+                const keys = Object.keys(practiceTime).sort();
+                while (keys.length > 90) delete practiceTime[keys.shift()];
+                store.set('practiceTime', JSON.stringify(practiceTime));
+            }
+            renderPractice();
+        }, 5000);
+        document.addEventListener('visibilitychange', () => { if (document.hidden && unsaved > 0) { unsaved = 0; store.set('practiceTime', JSON.stringify(practiceTime)); } });
+    }
+
+    // ───────────────────────── 이어서 하기 ─────────────────────────
+    // 루틴 화면 위쪽에 마지막으로 한 루틴을 보여 주고, 누르면 그 루틴을 펼쳐 바로 보이게 한다.
+    function renderResume(id) {
+        const head = document.querySelector('#routine-section .vf-sec-head');
+        if (!head || !ROUTINE_NAMES[id]) return;
+        let box = document.querySelector('.vf-resume');
+        if (!box) {
+            box = el(`<button type="button" class="vf-resume"><span class="vf-resume-k">이어서 하기</span><b></b><span class="vf-resume-go">${ICON.chevron}</span></button>`);
+            head.before(box);
+            box.addEventListener('click', () => {
+                tap();
+                const rid = box.dataset.id;
+                const body = document.getElementById(rid + '-body');
+                if (body && !body.classList.contains('open') && typeof window.toggleAccordion === 'function') window.toggleAccordion(rid);
+                const item = document.getElementById(rid + '-arrow')?.closest('.accordion-item');
+                if (item) { const y = item.getBoundingClientRect().top + window.scrollY - 140; window.scrollTo({ top: y, behavior: 'smooth' }); }
+            });
+        }
+        box.dataset.id = id;
+        box.querySelector('b').textContent = ROUTINE_NAMES[id];
+    }
+
     // ───────────────────────── 연습 기록 화면 ─────────────────────────
     const ROUTINE_NAMES = { wu: '워밍업 1', wu2: '워밍업 2', hv: '무거운 목소리', lv: '가벼운 목소리', cooldown: '웜다운' };
     const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
@@ -415,26 +519,30 @@
         const cnt = d => (practiceLog[dayKey(d)] || []).length;
         const week = days.slice(7).filter(d => cnt(d) > 0).length;
         const streak = streakDays();
-        const recent = days.slice().reverse().filter(d => cnt(d) > 0).slice(0, 7);
+        const recent = days.slice().reverse().filter(d => cnt(d) > 0 || minutesOf(d) > 0 || condLog[dayKey(d)]).slice(0, 7);
+        const tired = days.slice(7).filter(d => condLog[dayKey(d)] === 'tired').length;
+        const condTag = d => { const c = condLog[dayKey(d)]; return c && CONDITIONS[c] ? ` <em class="vf-hist-cond vf-cond-${c}" title="그날 목 상태">${CONDITIONS[c].label}</em>` : ''; };
+        const weekMin = days.slice(7).reduce((a, d) => a + minutesOf(d), 0);
         sec.innerHTML = `
             <div class="vf-hist-nums">
                 <div><small>최근 7일 중</small><b>${week}<i>일</i></b><span>연습한 날</span></div>
-                <div><small>연속</small><b>${streak}<i>일</i></b><span>${streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
+                <div><small>연속</small><b>${streak}<i>일</i></b><span>${weekMin ? `최근 7일 ${weekMin}분` : streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
                 <div><small>내 음역</small><b class="vf-hist-range">${range ? `${noteName(range.lo)}–${noteName(range.hi)}` : '–'}</b><span>${range ? spanText(range.lo, range.hi) : '음정 체크에서 기록'}</span></div>
             </div>
             <div class="vf-sec-head"><span class="vf-kicker">${ICON.wave}<span>LAST 14 DAYS</span></span><h2 class="vf-sec-title">최근 2주</h2></div>
             <div class="vf-cal" role="img" aria-label="최근 2주 연습한 날">
                 ${days.map(d => `<div class="vf-cal-day${dayKey(d) === dayKey() ? ' today' : ''}" data-n="${Math.min(cnt(d), 5)}"><small>${WEEKDAY[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('')}
             </div>
-            <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요.</p>
+            <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요. 색 표시는 그날 고른 목 상태예요.</p>
+            ${tired >= 3 ? `<p class="vf-hist-warn">최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 쉬는 날을 넣고, 쉰 목소리가 2주 넘게 이어지면 진료를 받아 보세요.</p>` : ''}
             <div class="vf-rows vf-hist-list">
-                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ')}</span></div>`).join('')
+                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || (minutesOf(d) ? '발성·리프 연습' : '연습 안 함')}${minutesOf(d) ? ` <em class="vf-hist-min">${minutesOf(d)}분</em>` : ''}${condTag(d)}</span></div>`).join('')
                     : '<p class="vf-p" style="padding:16px 2px">아직 기록이 없어요. 루틴을 재생하면 여기에 쌓여요.</p>'}
             </div>
             <button type="button" class="vf-text-btn vf-hist-clear">연습 기록 지우기</button>`;
         sec.querySelector('.vf-hist-clear').addEventListener('click', () => {
             if (!confirm('연습 기록을 모두 지울까요? 음역 기록은 그대로 남아요.')) return;
-            practiceLog = {}; saveLog(); renderPractice(); renderHistory();
+            practiceLog = {}; saveLog(); practiceTime = {}; store.set('practiceTime', '{}'); condLog = {}; store.set('condLog', '{}'); renderPractice(); renderHistory();
         });
     }
 
@@ -446,6 +554,7 @@
         tired: { label: '피곤함', rec: ['wu', 'cooldown'],                    note: '워밍업 1을 가볍게 하고 웜다운으로 쉬어 가요. 아프거나 쉰 목소리가 계속되면 연습을 쉬세요.' },
     };
     let condition = null;
+    let condLog = {};
     function renderCondition() {
         const box = document.querySelector('.vf-cond');
         if (!box) return;
@@ -464,6 +573,7 @@
         const list = document.querySelector('#routine-section .vf-rows');
         if (!list) return;
         try { const saved = JSON.parse(await store.get('condition') || 'null'); if (saved && saved.day === dayKey()) condition = saved.c; } catch (e) {}
+        try { condLog = JSON.parse(await store.get('condLog') || '{}') || {}; } catch (e) { condLog = {}; }
         const box = el(`<div class="vf-cond">
             <div class="vf-cond-q">오늘 목 상태는 어때요?</div>
             <div class="vf-cond-btns" role="radiogroup">
@@ -476,6 +586,8 @@
             tap();
             condition = condition === b.dataset.cond ? null : b.dataset.cond;
             store.set('condition', JSON.stringify({ day: dayKey(), c: condition }));
+            if (condition) condLog[dayKey()] = condition; else delete condLog[dayKey()];
+            store.set('condLog', JSON.stringify(condLog));
             renderCondition();
         }));
         renderCondition();
@@ -603,6 +715,128 @@
         });
     }
 
+    // ───────────────────────── 리프 난이도 고르기 ─────────────────────────
+    const RIFF_LEVELS = [['all', '전체'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['5', '최상급']];
+    let riffLevel = 'all';
+    function applyRiffFilter() {
+        const box = document.getElementById('riff-cards-container');
+        if (!box) return;
+        let shown = 0;
+        box.querySelectorAll('.riff-card').forEach(c => {
+            const m = (c.querySelector('.riff-level-badge') || {}).className || '';
+            const lv = (m.match(/riff-level-(\d)/) || [])[1];
+            const on = riffLevel === 'all' || lv === riffLevel;
+            c.style.display = on ? '' : 'none';
+            if (on) shown++;
+        });
+        document.querySelectorAll('.vf-riff-lv button').forEach(b => {
+            const on = b.dataset.lv === riffLevel;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const cnt = document.querySelector('.vf-riff-count');
+        if (cnt) cnt.textContent = `${shown}개`;
+    }
+    async function setupRiffFilter() {
+        const box = document.getElementById('riff-cards-container');
+        if (!box || document.querySelector('.vf-riff-lv')) return;
+        const bar = el(`<div class="vf-riff-bar"><div class="vf-riff-head"><span>난이도</span><span class="vf-riff-count"></span></div>
+            <div class="vf-riff-lv" role="group" aria-label="리프 난이도">${RIFF_LEVELS.map(([k, t]) =>
+                `<button type="button" data-lv="${k}">${t}</button>`).join('')}</div></div>`);
+        box.parentNode.insertBefore(bar, box);
+        bar.addEventListener('click', e => {
+            const b = e.target.closest('button[data-lv]');
+            if (!b) return;
+            tap();
+            riffLevel = b.dataset.lv;
+            store.set('riffLevel', riffLevel);
+            applyRiffFilter();
+        });
+        const saved = await store.get('riffLevel');
+        if (saved && RIFF_LEVELS.some(([k]) => k === saved)) riffLevel = saved;
+        if (typeof window.riffRenderList === 'function' && !window.riffRenderList.vfWrapped) {
+            const orig = window.riffRenderList;
+            window.riffRenderList = function () { const r = orig.apply(this, arguments); applyRiffFilter(); return r; };
+            window.riffRenderList.vfWrapped = true;
+        }
+        applyRiffFilter();
+    }
+
+    // ───────────────────────── 셀프 평가 정리 ─────────────────────────
+    // 여섯 타입으로 바로 가는 목록을 위에 두고, 아직 없는 영상 칸은 한 줄로 줄인다.
+    function selfcheckPolish() {
+        const sec = document.getElementById('selfcheck-section');
+        if (!sec || sec.querySelector('.vf-vt-index')) return;
+        const cards = [...sec.querySelectorAll('.vtype-card')];
+        if (!cards.length) return;
+        cards.forEach((c, i) => { if (!c.id) c.id = 'vf-vt-' + (i + 1); });
+        const idx = el(`<div class="card vf-vt-index">
+            <div class="vf-vt-q">어떤 타입에 가까운지 골라 읽어 보세요</div>
+            <div class="vf-vt-list">${cards.map((c, i) => `<button type="button" data-to="${c.id}" class="vf-vt-go ${[...c.classList].find(k => k.startsWith('vt-')) || ''}"><span>${String(i + 1).padStart(2, '0')}</span>${(c.querySelector('.vt-ko') || {}).textContent || ''}</button>`).join('')}</div>
+        </div>`);
+        const intro = sec.querySelector('.card');
+        if (intro) intro.after(idx); else sec.prepend(idx);
+        idx.addEventListener('click', e => {
+            const b = e.target.closest('[data-to]');
+            if (!b) return;
+            tap();
+            const t = document.getElementById(b.dataset.to);
+            if (!t) return;
+            const top = t.getBoundingClientRect().top + window.scrollY - ((document.querySelector('.vf-appbar') || document.querySelector('.mob-nav') || {}).offsetHeight || 0) - 12;
+            window.scrollTo({ top, behavior: 'smooth' });
+        });
+        sec.querySelectorAll('.yt-slot').forEach(y => {
+            if (!y.querySelector('a') && /준비 중/.test(y.textContent)) {
+                y.classList.add('vf-yt-soon');
+                y.innerHTML = '<span>관련 영상은 준비 중이에요</span>';
+            }
+        });
+    }
+
+    // ───────────────────────── 참고사항 정리 ─────────────────────────
+    // 카드마다 번호를 달고, 카드의 핵심 문장(강조색 문장)을 눈에 띄는 한 줄로 따로 보여 준다.
+    function notesPolish() {
+        const sec = document.getElementById('notes-section');
+        if (!sec || sec.classList.contains('vf-notes')) return;
+        sec.classList.add('vf-notes');
+        sec.querySelectorAll(':scope > .card').forEach((card, i) => {
+            const label = card.querySelector('.card-label');
+            if (label && !label.querySelector('.vf-note-n')) label.insertAdjacentHTML('afterbegin', `<span class="vf-note-n">${String(i + 1).padStart(2, '0')}</span>`);
+            card.querySelectorAll('strong[style*="purple"]').forEach(st => {
+                // 문장 끝에 홀로 있는 강조 문장만 한 줄 상자로, 문장 중간이면 밑줄 강조만 한다.
+                let n = st.nextSibling;
+                while (n && n.nodeType === 3 && !n.textContent.trim()) n = n.nextSibling;
+                st.classList.add(n && !(n.nodeType === 1 && n.tagName === 'BR') ? 'vf-key-inline' : 'vf-key-line');
+            });
+        });
+    }
+
+    // ───────────────────────── 분석 화면 설명 정리 ─────────────────────────
+    // 가운데 칸에 이름표를 달고, '·'로 이어 붙인 설명을 한 줄씩 나눈다. (흰 바탕에서 안 보이던 '가로 점선' 글자도 함께 고침)
+    function specPolish() {
+        const wrap = document.getElementById('spec-note-wrap');
+        if (!wrap || wrap.querySelector('.vf-sn-label')) return;
+        wrap.insertAdjacentHTML('beforeend', '<div class="si-label vf-sn-label">지금 내는 음</div>');
+        const legend = wrap.closest('.spec-info-row')?.nextElementSibling;
+        if (legend && /감지 주파수/.test(legend.textContent)) {
+            legend.className = 'vf-legend';
+            legend.removeAttribute('style');
+            legend.innerHTML = `<div><b>감지 주파수</b><span>지금 가장 강하게 들리는 음의 진동수</span></div>
+                <div><b>지금 내는 음</b><span>내가 내는 음 이름과 정확도(센트)</span></div>
+                <div><b>음량 레벨</b><span>마이크에 들어오는 소리 크기</span></div>`;
+        }
+        const wf = document.getElementById('spec-waterfall-wrap');
+        const note = wf && wf.previousElementSibling;
+        if (note && /가로 점선/.test(note.textContent)) {
+            note.className = 'vf-legend vf-legend-short';
+            note.removeAttribute('style');
+            note.innerHTML = `<div><b>가로</b><span>오른쪽으로 시간이 흘러요</span></div>
+                <div><b>세로</b><span>아래는 낮은 음, 위는 높은 음</span></div>
+                <div><b>색</b><span>밝을수록 강한 소리</span></div>
+                <div><b>점선</b><span>C3·C4·C5·C6 기준음. 내 목소리가 어디쯤인지 비교해 보세요.</span></div>`;
+        }
+    }
+
     // ───────────────────────── 시작 ─────────────────────────
     let started = false;
     async function start() {
@@ -614,9 +848,15 @@
         routineHero();
         simplifyPlayback();
         studioHero();
+        selfcheckPolish();
+        notesPolish();
+        specPolish();
+        await setupRiffFilter();
         await loadLog();
+        await setupPracticeTime();
         trackPractice();
         await setupCondition();
+        { const last = await store.get('lastRoutine'); if (last) renderResume(last); }
         await setupRange();
         addSections();
         wrapSwitchTab();
