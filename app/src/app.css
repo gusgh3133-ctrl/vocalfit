@@ -615,3 +615,13 @@ html.vf-app .vf-legend.vf-legend-short div { grid-template-columns: 2.6em 1fr; }
 html.vf-app .spec-info-row { align-items: stretch; }
 html.vf-app .spec-info-box, html.vf-app .spec-note-box { display: flex; flex-direction: column; align-items: center; justify-content: center; }
 html.vf-app .spec-note-box .vf-sn-label { font-size: .78rem; color: var(--muted); }
+
+/* 28차: 스케일 고르기 — 고른 칸이 확실히 보이게 */
+html.vf-app .scale-box { background: #fff; border: 1px solid #d3dce8; box-shadow: none; padding: 12px 6px; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
+html.vf-app .scale-box .sb-name { color: var(--text); font-size: .9rem; }
+html.vf-app .scale-box .sb-summary { color: var(--text2); font-size: .8rem; }
+html.vf-app .scale-box.active { background: #0f2f57; border-color: #0f2f57; box-shadow: 0 4px 12px rgba(15, 47, 87, .22); }
+html.vf-app .scale-box.active .sb-name { color: #fff; }
+html.vf-app .scale-box.active .sb-summary { color: #cfe3f8; opacity: 1; }
+html.vf-app .scale-box:hover:not(.active) { opacity: 1; }
+html.vf-app .vtoggle { font-family: inherit; font-weight: 600; }
