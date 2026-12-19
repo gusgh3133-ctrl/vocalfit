@@ -625,3 +625,9 @@ html.vf-app .scale-box.active .sb-name { color: #fff; }
 html.vf-app .scale-box.active .sb-summary { color: #cfe3f8; opacity: 1; }
 html.vf-app .scale-box:hover:not(.active) { opacity: 1; }
 html.vf-app .vtoggle { font-family: inherit; font-weight: 600; }
+
+/* 29차: 전체 점검 — 작은 글자와 대비 */
+html.vf-app .pk-oct, html.vf-app .vf-p88-narrow .pk-oct { color: #34445a; font-size: .64rem; }
+html.vf-app .spec-info-box .si-label, html.vf-app .spec-note-box .vf-sn-label { font-size: .78rem; }
+html.vf-app .vt-tag { font-size: .76rem; }
+html.vf-app[data-font="large"] .vf-riff-lv, html.vf-app[data-font="xlarge"] .vf-riff-lv { display: grid; grid-template-columns: repeat(3, 1fr); }

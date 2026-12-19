@@ -460,6 +460,7 @@
     function applyFont(v, save) {
         if (!FONT_PX[v]) v = 'normal';
         document.documentElement.style.fontSize = FONT_PX[v] + 'px';
+        document.documentElement.dataset.font = v;
         document.querySelectorAll('#vf-set-font [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === v));
         if (save) store.set('fontSize', v);
         if (window.VFPiano88 && window.VFPiano88.refresh) requestAnimationFrame(() => window.VFPiano88.refresh());
