@@ -144,7 +144,9 @@ html.vf-app .btn-green:active { background: #ffffff; }
 html.vf-app .btn-green::before { content: ''; width: 0; height: 0; border-style: solid; border-width: 6px 0 6px 10px; border-color: transparent transparent transparent currentColor; flex-shrink: 0; }
 html.vf-app .btn-red { background: rgba(239, 68, 68, .08); color: #ffb4b4; border: 1px solid rgba(239, 68, 68, .65); font-weight: 700; }
 html.vf-app .btn-red::before { content: ''; width: 10px; height: 10px; border-radius: 2px; background: currentColor; flex-shrink: 0; }
-html.vf-app .btn-purple::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: currentColor; opacity: .75; flex-shrink: 0; }
+/* 바깥 링크 버튼: 홈페이지처럼 오른쪽에 ↗ */
+html.vf-app a.btn { text-decoration: none; }
+html.vf-app a.btn[target="_blank"]::after { content: '↗'; font-weight: 400; font-size: 1.05em; }
 html.vf-app .btn.btn-outline { background: none; border: 1px solid rgba(169, 209, 247, .45); color: var(--text); font-weight: 600; }
 html.vf-app .btn.btn-outline.toggled { background: var(--purple); color: var(--on-accent); border-color: var(--purple); }
 html.vf-app .btn-ghost { background: none; border: 1px solid rgba(169, 209, 247, .45); font-weight: 600; }
@@ -228,6 +230,14 @@ html.vf-app .vf-hero strong { color: var(--text) !important; font-weight: 800; }
 
 /* 음정 화면 큰 음 이름: 홈페이지 제목처럼 촘촘한 자간 */
 html.vf-app .note-giant { letter-spacing: -.04em; font-weight: 800; }
+
+/* ── 스튜디오 첫 카드: 홈페이지 첫 화면처럼 ── */
+html.vf-app .vf-studio-hero { background: none; border: none; padding: 8px 2px 4px; }
+html.vf-app .vf-studio-hero .studio-hero { text-align: left; padding: 4px 0 14px; }
+html.vf-app .vf-studio-hero .studio-hero .sh-logo { margin-bottom: 14px; display: inline-flex; }
+html.vf-app .vf-studio-hero .studio-hero h2 { font-size: 1.6rem; line-height: 1.35; letter-spacing: -.035em; }
+html.vf-app .vf-studio-hero > div:not(.studio-hero) { text-align: left !important; font-size: .92rem !important; }
+html.vf-app .vf-studio-hero > div:not(.studio-hero) br + br { display: none; }
 
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }

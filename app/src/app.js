@@ -210,7 +210,6 @@
                 ${listItem('selfcheck', '셀프 평가', '내 목소리 타입 알아보기')}
                 ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
                 ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
-                ${listItem('changelog', '업데이트 공지', '')}
             </div>
             <div class="vf-list">
                 ${listItem('settings', '설정', '기본 목소리, 첫 실행 안내')}
@@ -657,6 +656,15 @@
         label.innerHTML = `<span class="vf-kicker">${ICON.wave}<span>SUSTAINABLE VOICE</span></span>`;
     }
 
+    // 스튜디오 첫 카드: 홈페이지 첫 화면처럼 왼쪽 정렬 큰 제목 + 파형 라벨
+    function studioHero() {
+        const logo = document.querySelector('#studio-section .studio-hero .sh-logo');
+        if (!logo) return;
+        logo.classList.add('vf-kicker');
+        logo.innerHTML = `${ICON.wave}<span>${logo.textContent.trim()}</span>`;
+        logo.closest('.card').classList.add('vf-studio-hero');
+    }
+
     // ───────────────────────── 시작 ─────────────────────────
     let started = false;
     async function start() {
@@ -669,6 +677,7 @@
         routineRows();
         watchButtons();
         routineHero();
+        studioHero();
         await loadLog();
         trackPractice();
         await setupRange();
