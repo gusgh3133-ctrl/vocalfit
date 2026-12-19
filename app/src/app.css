@@ -301,6 +301,19 @@ html.vf-app #routine-section .routine-bpm-card:has(+ .routine-bpm-card) { border
 html.vf-app .vf-about-foot .app-footer { text-align: left; padding: 20px; }
 html.vf-app .vf-about-foot .app-footer * { text-align: left !important; justify-content: flex-start !important; }
 
+/* ── 12차 다듬기: 가로 화면과 태블릿 ── */
+@media (orientation: landscape) and (max-height: 500px) {
+    :root { --tabbar-h: 48px; }
+    .vf-appbar .vf-kicker { display: none; }
+    .vf-appbar-row { min-height: 46px; padding-top: 4px; padding-bottom: 4px; }
+    .vf-title { font-size: 1.12rem; }
+    .vf-seg-btn { padding-bottom: 8px; }
+    .vf-tab { flex-direction: row; gap: 6px; }
+    .vf-tab svg { width: 21px; height: 21px; }
+    .vf-tab.active::before { top: 0; }
+}
+.vf-cal { max-width: 460px; }
+
 /* 앱 안에서는 필요 없는 웹 안내 */
 html.vf-app .vf-web-only { display: none !important; }
 .vf-credits { list-style: none; font-size: .8rem; color: var(--text2); line-height: 1.6; }
