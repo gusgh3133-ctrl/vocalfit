@@ -513,3 +513,13 @@ html.vf-app .vf-cal-day.today { box-shadow: 0 0 0 2px var(--bg), 0 0 0 3.5px var
 .vf-num, .vf-steps-n { width: auto; min-width: 1.5em; white-space: nowrap; }
 .vf-ps-label { width: auto; min-width: 5.4em; white-space: nowrap; }
 .vf-take-hint, .vf-take-btns { margin-left: calc(1.5em + 14px); }
+
+/* ── 19차: 발성 연습의 시작 음 선택을 칸 모양으로 ──
+   휴대폰 폭에서 시작 음이 세로로 길게 늘어서던 것을 한눈에 보이는 6칸 격자로 */
+html.vf-app .key-grid { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px; }
+html.vf-app .key-cell { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 52px; padding: 6px 2px; border: 1px solid var(--border); border-radius: 8px; background: var(--card2); color: var(--text); text-align: center; cursor: pointer; transition: background .12s, border-color .12s; }
+html.vf-app .key-cell > div:last-child { color: var(--text2); opacity: 1 !important; }
+html.vf-app .key-cell:active { border-color: var(--purple); }
+html.vf-app .key-cell.active { background: var(--purple); border-color: var(--purple); color: #ffffff; }
+html.vf-app .key-cell.active > div:last-child { color: rgba(255, 255, 255, .85); }
+@media (min-width: 600px) { html.vf-app .key-grid { grid-template-columns: repeat(8, minmax(0, 1fr)); } }
