@@ -970,6 +970,53 @@
     }
 
     // 스튜디오 첫 카드: 홈페이지 첫 화면처럼 왼쪽 정렬 큰 제목 + 파형 라벨
+    // ───────────────────────── 리프 난이도 고르기 ─────────────────────────
+    const RIFF_LEVELS = [['all', '전체'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['5', '최상급']];
+    let riffLevel = 'all';
+    function applyRiffFilter() {
+        const box = document.getElementById('riff-cards-container');
+        if (!box) return;
+        let shown = 0;
+        box.querySelectorAll('.riff-card').forEach(c => {
+            const m = (c.querySelector('.riff-level-badge') || {}).className || '';
+            const lv = (m.match(/riff-level-(\d)/) || [])[1];
+            const on = riffLevel === 'all' || lv === riffLevel;
+            c.style.display = on ? '' : 'none';
+            if (on) shown++;
+        });
+        document.querySelectorAll('.vf-riff-lv button').forEach(b => {
+            const on = b.dataset.lv === riffLevel;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-pressed', on ? 'true' : 'false');
+        });
+        const cnt = document.querySelector('.vf-riff-count');
+        if (cnt) cnt.textContent = `${shown}개`;
+    }
+    async function setupRiffFilter() {
+        const box = document.getElementById('riff-cards-container');
+        if (!box || document.querySelector('.vf-riff-lv')) return;
+        const bar = el(`<div class="vf-riff-bar"><div class="vf-riff-head"><span>난이도</span><span class="vf-riff-count"></span></div>
+            <div class="vf-riff-lv" role="group" aria-label="리프 난이도">${RIFF_LEVELS.map(([k, t]) =>
+                `<button type="button" data-lv="${k}">${t}</button>`).join('')}</div></div>`);
+        box.parentNode.insertBefore(bar, box);
+        bar.addEventListener('click', e => {
+            const b = e.target.closest('button[data-lv]');
+            if (!b) return;
+            tap();
+            riffLevel = b.dataset.lv;
+            store.set('riffLevel', riffLevel);
+            applyRiffFilter();
+        });
+        const saved = await store.get('riffLevel');
+        if (saved && RIFF_LEVELS.some(([k]) => k === saved)) riffLevel = saved;
+        if (typeof window.riffRenderList === 'function' && !window.riffRenderList.vfWrapped) {
+            const orig = window.riffRenderList;
+            window.riffRenderList = function () { const r = orig.apply(this, arguments); applyRiffFilter(); return r; };
+            window.riffRenderList.vfWrapped = true;
+        }
+        applyRiffFilter();
+    }
+
     function studioHero() {
         const logo = document.querySelector('#studio-section .studio-hero .sh-logo');
         if (!logo) return;
@@ -992,6 +1039,7 @@
         routineHero();
         simplifyPlayback();
         studioHero();
+        await setupRiffFilter();
         await loadLog();
         await setupPracticeTime();
         trackPractice();
