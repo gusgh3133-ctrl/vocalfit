@@ -1955,6 +1955,7 @@
             Promise.resolve(App.addListener('backButton', () => {
                 const info = SCREENS[current] || {};
                 if (document.querySelector('.vf-intro')) return;
+                if (closeTopLayer()) return; // 52차: 열린 안내 창·설명 창부터 닫기
                 if (info.back) switchTab('more');
                 else if (current !== 'today') switchTab('today');
                 else App.exitApp();
@@ -1970,6 +1971,22 @@
         }
         if (Splash) setTimeout(() => Splash.hide().catch(() => {}), 150);
     }
+
+    // 52차: 안드로이드 뒤로 가기를 누르면 화면을 바꾸기 전에 열린 창부터 닫는다
+    function closeTopLayer() {
+        const sheet = document.querySelector('.vf-sheet');
+        if (sheet) { const x = sheet.querySelector('[data-act="no"], .vf-sheet-x'); if (x) x.click(); else sheet.remove(); return true; }
+        const nu = document.querySelector('.vf-nextup');
+        if (nu) { nu.remove(); return true; }
+        const ss = document.getElementById('scale-sheet');
+        if (ss && ss.classList.contains('open') && typeof window.closeScaleSheet === 'function') { window.closeScaleSheet(); return true; }
+        const bo = document.getElementById('booking-overlay');
+        if (bo && bo.classList.contains('open') && typeof window.closeBookingModal === 'function') { window.closeBookingModal(); return true; }
+        const tv = document.getElementById('riff-train-view');
+        if (current === 'riff' && tv && tv.style.display !== 'none' && typeof window.riffBackToList === 'function') { window.riffBackToList(); return true; }
+        return false;
+    }
+    window.vfCloseTopLayer = closeTopLayer; // 점검용
 
     // 45차: 시작 중 오류가 나도 시작 화면(스플래시)에 멈춰 있지 않게 하고, 다시 불러오기 안내를 띄운다
     async function startSafe() {
