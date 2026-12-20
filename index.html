@@ -419,6 +419,16 @@
         .riff-dot.active { background:var(--cyan); border-color:var(--cyan); transform:scale(1.15); box-shadow:0 0 8px rgba(6,182,212,.5); }
         .riff-dot.active .rd-en,.riff-dot.active .rd-ko { color:#fff; }
         .riff-dot.done { border-color:var(--purple); }
+        .riff-dot.orn { min-width:22px; padding:4px 2px; opacity:.7; border-style:dashed; }
+        .riff-dot.orn .rd-en { font-size:.6rem; }
+        .riff-dot.land { border-color:var(--green,#10b981); }
+        .riff-dot.active.orn { opacity:1; }
+        .rd-deg { font-size:.6rem; color:var(--text2); margin-top:2px; line-height:1; }
+        .riff-dot.active .rd-deg { color:#fff; }
+        .rd-mark { font-size:.55rem; font-weight:800; color:var(--amber,#f59e0b); margin-top:2px; line-height:1; }
+        .riff-train-pattern { font-size:.82rem; font-weight:700; color:var(--cyan); margin:2px 0 4px; word-break:keep-all; overflow-wrap:anywhere; }
+        .riff-train-desc { font-size:.78rem; color:var(--muted); margin-bottom:4px; }
+        .riff-hint { font-size:.72rem; color:var(--muted); margin:-4px 0 10px 34px; }
         .riff-dot.done .rd-en,.riff-dot.done .rd-ko { color:var(--purple); }
         .rd-ko { font-size:.65rem; font-weight:700; color:var(--muted); line-height:1; }
         .rd-en { font-size:.58rem; color:var(--muted); line-height:1; }
@@ -426,7 +436,8 @@
         .riff-ctrl-row { display:flex; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
         .riff-ctrl-label { font-size:.78rem; font-weight:700; color:var(--text2); min-width:28px; }
         .riff-ctrl-val { font-size:.9rem; font-weight:700; color:var(--cyan); min-width:40px; text-align:center; }
-        .riff-key-btn { min-width:0; padding:4px 10px; font-size:.9rem; }
+        .riff-key-btn { width:auto; flex:0 0 auto; min-width:40px; padding:6px 12px; font-size:.9rem; }
+        .riff-back-btn { width:auto; flex:0 0 auto; white-space:nowrap; }
         .riff-bpm-btn { padding:5px 12px; border-radius:8px; border:1.5px solid var(--border); background:var(--card2); color:var(--text2); font-size:.8rem; font-weight:600; cursor:pointer; transition:all .15s; }
         .riff-bpm-btn.active { background:var(--green); border-color:var(--green); color:#fff; }
         .riff-tog { padding:5px 14px; border-radius:8px; border:1.5px solid var(--border); background:var(--card2); color:var(--text2); font-size:.8rem; font-weight:700; cursor:pointer; transition:all .15s; min-width:52px; }
@@ -770,6 +781,20 @@
         <div class="card" style="padding:14px 16px 6px;">
             <div style="font-size:1rem;font-weight:800;color:var(--text);margin-bottom:2px;">📢 업데이트 공지</div>
             <div style="font-size:.75rem;color:var(--muted);">앱 개선 기록을 확인하세요</div>
+        </div>
+
+        <!-- v0.10 -->
+        <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.10</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--text);">리프 패턴 새로 짜기</span>
+                <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.12.20</span>
+            </div>
+            <div class="cl-item">🎶 <strong>리프 19종으로 교체</strong> — 실제 가수·코치들이 쓰는 펜타토닉·블루스·가스펠 패턴 (65321, 마이너 펜타 왕복, ♭5 블루스 드롭, 2옥타브 펜타 등)</div>
+            <div class="cl-item">🧹 <strong>과하게 길던 패턴 정리</strong> — 온음계 위주·4마디 풀런 패턴을 빼고, 콤보 체인은 2마디·4마디 두 개만</div>
+            <div class="cl-item">🎯 <strong>도착음은 강박에</strong> — 마지막 음이 1박·3박에 떨어지도록 시작 박을 패턴마다 맞춤</div>
+            <div class="cl-item">🧩 <strong>구간 연습</strong> — 3·4·6개씩 덩어리로 나눠 그 부분만 반복</div>
+            <div class="cl-item">✨ <strong>장식 옵션</strong> — 턴·그레이스·스쿱·폴·플립을 패턴과 따로 켜고 끄기</div>
         </div>
 
         <!-- v0.9 -->
@@ -1734,12 +1759,14 @@
             <!-- 헤더 -->
             <div class="card" style="padding-bottom:10px;">
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                    <button class="btn" style="padding:4px 10px;font-size:.8rem;min-width:0;" onclick="riffBackToList()">← 목록</button>
+                    <button class="btn riff-back-btn" style="padding:6px 10px;font-size:.8rem;min-width:0;" onclick="riffBackToList()">← 목록</button>
                     <div>
                         <div style="font-weight:700;font-size:1rem;" id="riff-train-name"></div>
                         <div style="font-size:.75rem;color:var(--text2);" id="riff-train-meta"></div>
                     </div>
                 </div>
+                <div class="riff-train-pattern" id="riff-train-pattern"></div>
+                <div class="riff-train-desc" id="riff-train-desc"></div>
 
                 <!-- 노트 디스플레이 -->
                 <div class="riff-note-display" id="riff-note-display">
@@ -1775,6 +1802,13 @@
                         style="flex:1;accent-color:var(--cyan);">
                     <span class="riff-ctrl-val" id="riff-bpm-val" style="min-width:38px;">80 BPM</span>
                 </div>
+
+                <!-- 구간 (덩어리 연습) -->
+                <div class="riff-ctrl-row" id="riff-chunk-row"></div>
+                <div class="riff-hint" id="riff-chunk-hint"></div>
+
+                <!-- 장식 레이어 -->
+                <div class="riff-ctrl-row" id="riff-orn-row"></div>
 
                 <!-- 루프 길이 -->
                 <div class="riff-ctrl-row">
@@ -1813,7 +1847,7 @@
             보컬핏 스튜디오 · 대표 강현호 · 102-22-62997<br>
             <a href="mailto:vocalfit@naver.com">vocalfit@naver.com</a>
         </div>
-        <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.9-20261219</div>
+        <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.10-20261220</div>
     </footer>
 
 </div>
@@ -5189,476 +5223,233 @@ function updateSpecInfo(freq, db) {
 // 🎤 RIFF TRAINING MODULE
 // ════════════════════════════════════════════════════════════════
 
-// ── 리프 데이터 ──────────────────────────────────────────────
-// notes: [semitone_offset_from_root, Tone_time_string, duration_string]
-// time  형식: "bar:beat:sixteenth" (0-indexed, 각 bar = 4 beats = 16 sixteenths)
-// rootMidi_male / rootMidi_female: 기본 루트 MIDI
-const RIFFS = [
-    {
-        id: 1,
-        name: 'Basic Run',
-        nameKo: '기본 런',
-        level: 1,
-        levelLabel: '입문',
-        style: 'Soul',
-        desc: '펜타토닉 5음 균일 상행. 모든 R&B의 기초 패턴.',
-        pattern: '1-2-3-2-1',
-        rootMidi_male: 60,    // C4
-        rootMidi_female: 72,  // C5
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "8n"],
-            [2,  "0:0:2", "8n"],
-            [4,  "0:1:0", "8n"],
-            [2,  "0:1:2", "8n"],
-            [0,  "0:2:0", "4n"],
-        ],
-    },
-    {
-        id: 2,
-        name: 'R&B Blue',
-        nameKo: 'R&B 블루',
-        level: 1,
-        levelLabel: '입문',
-        style: 'R&B',
-        desc: 'b3 블루노트 포함. 끊기는 느낌의 R&B 특유 프레이징.',
-        pattern: '1-b3-4-3-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "4n"],
-            [3,  "0:1:0", "8n"],
-            [5,  "0:1:2", "8n"],
-            [4,  "0:2:2", "8n"],
-            [0,  "0:3:0", "4n"],
-        ],
-    },
-    {
-        id: 3,
-        name: 'Fast Run',
-        nameKo: '빠른 멜리즈마',
-        level: 2,
-        levelLabel: '초급',
-        style: 'R&B',
-        desc: '중간에 16분음표 4연타. 속도 60부터 천천히 시작.',
-        pattern: '5-3-2-1-2-3-5',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [7,  "0:0:0", "8n"],
-            [4,  "0:0:2", "8n"],
-            [2,  "0:1:0", "16n"],
-            [0,  "0:1:1", "16n"],
-            [2,  "0:1:2", "16n"],
-            [4,  "0:1:3", "16n"],
-            [7,  "0:2:0", "4n"],
-        ],
-    },
-    {
-        id: 4,
-        name: 'Descending Run',
-        nameKo: '하행 런',
-        level: 2,
-        levelLabel: '초급',
-        style: 'Gospel',
-        desc: '고음에서 빠르게 내려오는 Gospel 특유의 흐름.',
-        pattern: '8-7-5-3-2-1',
-        rootMidi_male: 60,    // C4 → 최고음 C5
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [12, "0:0:0", "16n"],
-            [11, "0:0:1", "16n"],
-            [7,  "0:0:2", "16n"],
-            [4,  "0:0:3", "16n"],
-            [2,  "0:1:0", "8n"],
-            [0,  "0:2:0", "4n"],
-        ],
-    },
-    {
-        id: 15,
-        name: 'Meli Drop',
-        nameKo: '멜리 드롭',
-        level: 2,
-        levelLabel: '초급',
-        style: 'R&B',
-        desc: '빠른 멜리즈마로 올라갔다가 바로 고음에서 하행 런으로 이어지는 콤보. G에서 C5로 점프가 연결 포인트.',
-        pattern: '5-3-2-1-2-3-5 → 8-7-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        recommendedLoopBars: 2,
-        notes: [
-            // ── Bar 0: 빠른 멜리즈마 (Fast Run) ──
-            [7,  "0:0:0", "8n"],   // G  (5)
-            [4,  "0:0:2", "8n"],   // E  (3)
-            [2,  "0:1:0", "16n"],  // D  (2)
-            [0,  "0:1:1", "16n"],  // C  (1)
-            [2,  "0:1:2", "16n"],  // D  (2)
-            [4,  "0:1:3", "16n"],  // E  (3)
-            [7,  "0:2:0", "4n"],   // G  (5) ← 멜리즈마 정점 & 연결 브리지
-            // ── Bar 1: 고음 → 하행 런 (Descending Run) ──
-            [12, "1:0:0", "16n"],  // C5 (8) ← 점프! 하행 시작
-            [11, "1:0:1", "16n"],  // B  (7)
-            [7,  "1:0:2", "16n"],  // G  (5)
-            [4,  "1:0:3", "16n"],  // E  (3)
-            [2,  "1:1:0", "8n"],   // D  (2)
-            [0,  "1:2:0", "4n"],   // C  (1) ← 해결
-        ],
-    },
-    {
-        id: 5,
-        name: 'R&B Core',
-        nameKo: 'R&B 핵심 런',
-        level: 2,
-        levelLabel: '초급',
-        style: 'R&B',
-        desc: '3-5-6 상행 후 빠른 하행. 실전에서 가장 자주 쓰이는 패턴.',
-        pattern: '3-5-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [4,  "0:0:0", "8n"],
-            [7,  "0:0:2", "8n"],
-            [9,  "0:1:0", "8n"],
-            [7,  "0:1:2", "8n"],
-            [4,  "0:2:0", "16n"],
-            [2,  "0:2:1", "16n"],
-            [0,  "0:2:2", "16n"],
-        ],
-    },
-    {
-        id: 6,
-        name: 'Connected Wave',
-        nameKo: '연결 웨이브 런',
-        level: 3,
-        levelLabel: '중급',
-        style: 'R&B',
-        desc: '끊지 않고 쭉 이어가는 2마디 런. 리듬보다 연결감이 핵심.',
-        pattern: '1-2-3-5-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "16n"],
-            [2,  "0:0:1", "16n"],
-            [4,  "0:0:2", "16n"],
-            [7,  "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [7,  "0:1:1", "16n"],
-            [4,  "0:1:2", "16n"],
-            [2,  "0:1:3", "16n"],
-            [0,  "0:2:0", "8n"],
-        ],
-    },
-    {
-        id: 7,
-        name: 'Rolling Turn',
-        nameKo: '롤링 턴 런',
-        level: 3,
-        levelLabel: '중급',
-        style: 'R&B',
-        desc: '중간에 되감기듯 말리는 연속 런. 혀 꼬이듯 흐르면 성공.',
-        pattern: '3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [4,  "0:0:0", "16n"],
-            [7,  "0:0:1", "16n"],
-            [9,  "0:0:2", "16n"],
-            [12, "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [7,  "0:1:1", "16n"],
-            [4,  "0:1:2", "16n"],
-            [2,  "0:1:3", "16n"],
-            [0,  "0:2:0", "8n"],
-        ],
-    },
-    {
-        id: 16,
-        name: 'Circuit Run',
-        nameKo: '서킷 런',
-        level: 3,
-        levelLabel: '상급',
-        style: 'R&B',
-        desc: '빠른 멜리즈마 → 연결 웨이브 → 하행 런 → 롤링 턴 4개 패턴을 4마디로 연결. 상급 첫 관문.',
-        pattern: '5-3-2-1-2-3-5 / 1-2-3-5-6-5-3-2-1 / 8-7-5-3-2-1 / 3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 72,
-        recommendedLoopBars: 4,
-        notes: [
-            // ── Bar 0: 빠른 멜리즈마 ──
-            [7,  "0:0:0", "8n"],   // G  (5)
-            [4,  "0:0:2", "8n"],   // E  (3)
-            [2,  "0:1:0", "16n"],  // D  (2) ─┐ 16분음표 버스트
-            [0,  "0:1:1", "16n"],  // C  (1)  │
-            [2,  "0:1:2", "16n"],  // D  (2)  │
-            [4,  "0:1:3", "16n"],  // E  (3) ─┘
-            [7,  "0:2:0", "8n"],   // G  (5) ← 정점
-            // ── Bar 1: 연결 웨이브 (all 16th) ──
-            [0,  "1:0:0", "16n"],  // C  (1)
-            [2,  "1:0:1", "16n"],  // D  (2)
-            [4,  "1:0:2", "16n"],  // E  (3)
-            [7,  "1:0:3", "16n"],  // G  (5)
-            [9,  "1:1:0", "16n"],  // A  (6) ← 웨이브 정점
-            [7,  "1:1:1", "16n"],  // G  (5)
-            [4,  "1:1:2", "16n"],  // E  (3)
-            [2,  "1:1:3", "16n"],  // D  (2)
-            [0,  "1:2:0", "8n"],   // C  (1) ← 웨이브 착지
-            // ── Bar 2: 고음 점프 → 하행 런 ──
-            [12, "2:0:0", "16n"],  // C5 (8) ← 옥타브 점프!
-            [11, "2:0:1", "16n"],  // B  (7)
-            [7,  "2:0:2", "16n"],  // G  (5)
-            [4,  "2:0:3", "16n"],  // E  (3)
-            [2,  "2:1:0", "8n"],   // D  (2)
-            [0,  "2:2:0", "8n"],   // C  (1) ← 하행 착지
-            // ── Bar 3: 롤링 턴 런 + 최종 해결 ──
-            [4,  "3:0:0", "16n"],  // E  (3)
-            [7,  "3:0:1", "16n"],  // G  (5)
-            [9,  "3:0:2", "16n"],  // A  (6)
-            [12, "3:0:3", "16n"],  // C5 (8) ← 롤링 정점
-            [9,  "3:1:0", "16n"],  // A  (6)
-            [7,  "3:1:1", "16n"],  // G  (5)
-            [4,  "3:1:2", "16n"],  // E  (3)
-            [2,  "3:1:3", "16n"],  // D  (2)
-            [0,  "3:2:0", "4n"],   // C  (1) ← 최종 해결
-        ],
-    },
-    {
-        id: 8,
-        name: 'Spiral Flow',
-        nameKo: '스파이럴 플로우',
-        level: 4,
-        levelLabel: '상급',
-        style: 'Gospel',
-        desc: '위로 감았다가 바로 아래로 풀리는 연속형 런. 안 끊기는 호흡이 중요.',
-        pattern: '1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "16n"],
-            [2,  "0:0:1", "16n"],
-            [4,  "0:0:2", "16n"],
-            [7,  "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [12, "0:1:1", "16n"],
-            [9,  "0:1:2", "16n"],
-            [7,  "0:1:3", "16n"],
-            [4,  "0:2:0", "16n"],
-            [2,  "0:2:1", "16n"],
-            [0,  "0:2:2", "8n"],
-        ],
-    },
-    {
-        id: 9,
-        name: 'Endless Run',
-        nameKo: '엔들리스 런',
-        level: 4,
-        levelLabel: '상급',
-        style: 'R&B',
-        desc: '정말 안 끊고 밀어야 하는 긴 4마디 런. 느리게부터 시작해야 함.',
-        pattern: '1-2-3-5-6-5-3-2 / 3-5-6-8-6-5-3-2 / 1-2-3-5-6-5-3-2 / 3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "16n"],
-            [2,  "0:0:1", "16n"],
-            [4,  "0:0:2", "16n"],
-            [7,  "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [7,  "0:1:1", "16n"],
-            [4,  "0:1:2", "16n"],
-            [2,  "0:1:3", "16n"],
-            [4,  "1:0:0", "16n"],
-            [7,  "1:0:1", "16n"],
-            [9,  "1:0:2", "16n"],
-            [12, "1:0:3", "16n"],
-            [9,  "1:1:0", "16n"],
-            [7,  "1:1:1", "16n"],
-            [4,  "1:1:2", "16n"],
-            [2,  "1:1:3", "16n"],
-            [0,  "2:0:0", "16n"],
-            [2,  "2:0:1", "16n"],
-            [4,  "2:0:2", "16n"],
-            [7,  "2:0:3", "16n"],
-            [9,  "2:1:0", "16n"],
-            [7,  "2:1:1", "16n"],
-            [4,  "2:1:2", "16n"],
-            [2,  "2:1:3", "16n"],
-            [4,  "3:0:0", "16n"],
-            [2,  "3:0:1", "16n"],
-            [0,  "3:0:2", "8n"],
-        ],
-        recommendedLoopBars: 2,
-    },
-    {
-        id: 10,
-        name: 'Gospel Stream 4',
-        nameKo: '가스펠 스트림 4',
-        level: 4,
-        levelLabel: '상급',
-        style: 'Gospel',
-        desc: '4마디를 끊지 않고 밀어가는 상급 연속 런. 연결감과 일정한 압력이 핵심.',
-        pattern: '1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 58,
-        recommendedLoopBars: 2,
-        notes: [
-            [0,"0:0:0","16n"],[2,"0:0:1","16n"],[4,"0:0:2","16n"],[7,"0:0:3","16n"],
-            [9,"0:1:0","16n"],[12,"0:1:1","16n"],[14,"0:1:2","16n"],[12,"0:1:3","16n"],
-            [9,"0:2:0","16n"],[7,"0:2:1","16n"],[4,"0:2:2","16n"],[2,"0:2:3","16n"],
-            [0,"0:3:0","16n"],[2,"0:3:1","16n"],[4,"0:3:2","16n"],[7,"0:3:3","16n"],
-            [9,"1:0:0","16n"],[12,"1:0:1","16n"],[14,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [9,"1:1:0","16n"],[7,"1:1:1","16n"],[4,"1:1:2","16n"],[2,"1:1:3","16n"],
-            [0,"1:2:0","16n"],[2,"1:2:1","16n"],[4,"1:2:2","16n"],[7,"1:2:3","16n"],
-            [9,"1:3:0","16n"],[12,"1:3:1","16n"],[9,"1:3:2","16n"],[7,"1:3:3","16n"],
-            [4,"2:0:0","16n"],[2,"2:0:1","16n"],[0,"2:0:2","16n"],[2,"2:0:3","16n"],
-            [4,"2:1:0","16n"],[7,"2:1:1","16n"],[9,"2:1:2","16n"],[12,"2:1:3","16n"],
-            [9,"2:2:0","16n"],[7,"2:2:1","16n"],[4,"2:2:2","16n"],[2,"2:2:3","16n"],
-            [0,"2:3:0","16n"],[2,"2:3:1","16n"],[4,"2:3:2","16n"],[7,"2:3:3","16n"],
-            [9,"3:0:0","16n"],[12,"3:0:1","16n"],[9,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [4,"3:1:0","16n"],[2,"3:1:1","16n"],[0,"3:1:2","16n"],[2,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[7,"3:2:1","16n"],[9,"3:2:2","16n"],[7,"3:2:3","16n"],
-            [4,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 11,
-        name: 'Return Fire 4',
-        nameKo: '리턴 파이어 4',
-        level: 4,
-        levelLabel: '상급',
-        style: 'Gospel',
-        desc: '위로 강하게 갔다가 말리듯 되돌아오는 4마디 런. 중간 회전이 많아 더 어렵다.',
-        pattern: '3-5-6-8-9-8-6-5-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-5-3-2-1-2-3-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 56,
-        recommendedLoopBars: 2,
-        notes: [
-            [4,"0:0:0","16n"],[7,"0:0:1","16n"],[9,"0:0:2","16n"],[12,"0:0:3","16n"],
-            [14,"0:1:0","16n"],[12,"0:1:1","16n"],[9,"0:1:2","16n"],[7,"0:1:3","16n"],
-            [4,"0:2:0","16n"],[7,"0:2:1","16n"],[9,"0:2:2","16n"],[12,"0:2:3","16n"],
-            [14,"0:3:0","16n"],[12,"0:3:1","16n"],[9,"0:3:2","16n"],[7,"0:3:3","16n"],
-            [4,"1:0:0","16n"],[2,"1:0:1","16n"],[0,"1:0:2","16n"],[2,"1:0:3","16n"],
-            [4,"1:1:0","16n"],[7,"1:1:1","16n"],[9,"1:1:2","16n"],[7,"1:1:3","16n"],
-            [4,"1:2:0","16n"],[2,"1:2:1","16n"],[0,"1:2:2","16n"],[2,"1:2:3","16n"],
-            [4,"1:3:0","16n"],[7,"1:3:1","16n"],[4,"1:3:2","16n"],[2,"1:3:3","16n"],
-            [0,"2:0:0","16n"],[2,"2:0:1","16n"],[4,"2:0:2","16n"],[7,"2:0:3","16n"],
-            [9,"2:1:0","16n"],[12,"2:1:1","16n"],[14,"2:1:2","16n"],[12,"2:1:3","16n"],
-            [9,"2:2:0","16n"],[7,"2:2:1","16n"],[4,"2:2:2","16n"],[2,"2:2:3","16n"],
-            [0,"2:3:0","16n"],[2,"2:3:1","16n"],[4,"2:3:2","16n"],[7,"2:3:3","16n"],
-            [9,"3:0:0","16n"],[7,"3:0:1","16n"],[4,"3:0:2","16n"],[2,"3:0:3","16n"],
-            [0,"3:1:0","16n"],[2,"3:1:1","16n"],[4,"3:1:2","16n"],[7,"3:1:3","16n"],
-            [9,"3:2:0","16n"],[7,"3:2:1","16n"],[4,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [0,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 12,
-        name: 'Black Church Endless',
-        nameKo: '블랙처치 엔들리스',
-        level: 5,
-        levelLabel: '최상급',
-        style: 'Gospel',
-        desc: '최상급 4마디 연속 런. 정말 쉬지 않고 굴러가야 하는 타입.',
-        pattern: '1-2-3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 52,
-        recommendedLoopBars: 2,
-        notes: [
-            [0,"0:0:0","16n"],[2,"0:0:1","16n"],[4,"0:0:2","16n"],[7,"0:0:3","16n"],
-            [9,"0:1:0","16n"],[12,"0:1:1","16n"],[14,"0:1:2","16n"],[16,"0:1:3","16n"],
-            [14,"0:2:0","16n"],[12,"0:2:1","16n"],[9,"0:2:2","16n"],[7,"0:2:3","16n"],
-            [4,"0:3:0","16n"],[2,"0:3:1","16n"],[0,"0:3:2","16n"],[2,"0:3:3","16n"],
-            [4,"1:0:0","16n"],[7,"1:0:1","16n"],[9,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [14,"1:1:0","16n"],[12,"1:1:1","16n"],[9,"1:1:2","16n"],[7,"1:1:3","16n"],
-            [4,"1:2:0","16n"],[2,"1:2:1","16n"],[0,"1:2:2","16n"],[2,"1:2:3","16n"],
-            [4,"1:3:0","16n"],[7,"1:3:1","16n"],[9,"1:3:2","16n"],[12,"1:3:3","16n"],
-            [9,"2:0:0","16n"],[7,"2:0:1","16n"],[4,"2:0:2","16n"],[2,"2:0:3","16n"],
-            [0,"2:1:0","16n"],[2,"2:1:1","16n"],[4,"2:1:2","16n"],[7,"2:1:3","16n"],
-            [9,"2:2:0","16n"],[12,"2:2:1","16n"],[14,"2:2:2","16n"],[12,"2:2:3","16n"],
-            [9,"2:3:0","16n"],[7,"2:3:1","16n"],[4,"2:3:2","16n"],[2,"2:3:3","16n"],
-            [0,"3:0:0","16n"],[2,"3:0:1","16n"],[4,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [9,"3:1:0","16n"],[12,"3:1:1","16n"],[9,"3:1:2","16n"],[7,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[2,"3:2:1","16n"],[0,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [4,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 13,
-        name: 'True 4-Bar Boss',
-        nameKo: '트루 4마디 보스런',
-        level: 5,
-        levelLabel: '최상급',
-        style: 'Gospel',
-        desc: '상급보다 확실히 어렵게 만든 4마디 풀런. 거의 전체가 연속 16분음표다.',
-        pattern: '3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 50,
-        recommendedLoopBars: 2,
-        notes: [
-            [4,"0:0:0","16n"],[7,"0:0:1","16n"],[9,"0:0:2","16n"],[12,"0:0:3","16n"],
-            [14,"0:1:0","16n"],[16,"0:1:1","16n"],[14,"0:1:2","16n"],[12,"0:1:3","16n"],
-            [9,"0:2:0","16n"],[7,"0:2:1","16n"],[4,"0:2:2","16n"],[2,"0:2:3","16n"],
-            [0,"0:3:0","16n"],[2,"0:3:1","16n"],[4,"0:3:2","16n"],[7,"0:3:3","16n"],
-            [9,"1:0:0","16n"],[12,"1:0:1","16n"],[14,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [9,"1:1:0","16n"],[7,"1:1:1","16n"],[4,"1:1:2","16n"],[2,"1:1:3","16n"],
-            [0,"1:2:0","16n"],[2,"1:2:1","16n"],[4,"1:2:2","16n"],[7,"1:2:3","16n"],
-            [9,"1:3:0","16n"],[7,"1:3:1","16n"],[4,"1:3:2","16n"],[2,"1:3:3","16n"],
-            [0,"2:0:0","16n"],[2,"2:0:1","16n"],[4,"2:0:2","16n"],[7,"2:0:3","16n"],
-            [9,"2:1:0","16n"],[12,"2:1:1","16n"],[14,"2:1:2","16n"],[16,"2:1:3","16n"],
-            [14,"2:2:0","16n"],[12,"2:2:1","16n"],[9,"2:2:2","16n"],[7,"2:2:3","16n"],
-            [4,"2:3:0","16n"],[2,"2:3:1","16n"],[0,"2:3:2","16n"],[2,"2:3:3","16n"],
-            [4,"3:0:0","16n"],[7,"3:0:1","16n"],[9,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [4,"3:1:0","16n"],[2,"3:1:1","16n"],[0,"3:1:2","16n"],[2,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[7,"3:2:1","16n"],[4,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [0,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 14,
-        name: '4-Bar Monster Chain',
-        nameKo: '4마디 몬스터 체인',
-        level: 5,
-        levelLabel: '최상급',
-        style: 'Gospel',
-        desc: '앱 안에서 제일 어렵게 써먹을 수 있는 연속형 리프. 상급은 이 정도는 돼야 한다.',
-        pattern: '1-2-3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 48,
-        recommendedLoopBars: 2,
-        notes: [
-            [0,"0:0:0","16n"],[2,"0:0:1","16n"],[4,"0:0:2","16n"],[7,"0:0:3","16n"],
-            [9,"0:1:0","16n"],[12,"0:1:1","16n"],[14,"0:1:2","16n"],[16,"0:1:3","16n"],
-            [14,"0:2:0","16n"],[12,"0:2:1","16n"],[9,"0:2:2","16n"],[7,"0:2:3","16n"],
-            [4,"0:3:0","16n"],[2,"0:3:1","16n"],[0,"0:3:2","16n"],[2,"0:3:3","16n"],
-            [4,"1:0:0","16n"],[7,"1:0:1","16n"],[9,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [14,"1:1:0","16n"],[16,"1:1:1","16n"],[14,"1:1:2","16n"],[12,"1:1:3","16n"],
-            [9,"1:2:0","16n"],[7,"1:2:1","16n"],[4,"1:2:2","16n"],[2,"1:2:3","16n"],
-            [0,"1:3:0","16n"],[2,"1:3:1","16n"],[4,"1:3:2","16n"],[7,"1:3:3","16n"],
-            [9,"2:0:0","16n"],[12,"2:0:1","16n"],[9,"2:0:2","16n"],[7,"2:0:3","16n"],
-            [4,"2:1:0","16n"],[2,"2:1:1","16n"],[0,"2:1:2","16n"],[2,"2:1:3","16n"],
-            [4,"2:2:0","16n"],[7,"2:2:1","16n"],[9,"2:2:2","16n"],[12,"2:2:3","16n"],
-            [9,"2:3:0","16n"],[7,"2:3:1","16n"],[4,"2:3:2","16n"],[2,"2:3:3","16n"],
-            [0,"3:0:0","16n"],[2,"3:0:1","16n"],[4,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [9,"3:1:0","16n"],[12,"3:1:1","16n"],[9,"3:1:2","16n"],[7,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[2,"3:2:1","16n"],[0,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [4,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
+// ── 리프 데이터 (v0.10 재설계) ─────────────────────────────────
+// 기준: 실제 R&B·가스펠 가수/코치들이 쓰는 펜타토닉·블루스 계열 패턴
+// 표기: 메이저 디그리 (1=으뜸음). '7,' 처럼 콤마가 붙으면 아래 옥타브.
+// 시간 단위: tick (1박 = 12 tick, 16분 = 3, 16분 셋잇단/6연음 = 2)
+// 원칙: 마지막 도착음(코드톤)이 강박(1박·3박)에 떨어지도록 시작 박을 자동 계산.
+//       중간 도착음도 반드시 정박. 장식(턴·그레이스·스쿱·폴·플립)은 옵션 레이어.
+const RIFF_DEG = {
+    '5,':-5, '6,':-3, 'b7,':-2, '7,':-1,
+    '1':0, 'b2':1, '2':2, 'b3':3, '3':4, '4':5, 'b5':6, '5':7, '6':9, 'b7':10, '7':11,
+    '8':12, '9':14, 'b10':15, '10':16, '11':17, '12':19, '13':21, '15':24,
+};
+const RIFF_DEG_LABEL = d => d.replace(/^b/, '♭').replace(/,$/, '↓');
+// 리듬: 16=16분(4개씩), 16t=16분 셋잇단(3개씩), 6=6연음(6개씩)
+const RIFF_RHYTHM = {
+    '16':  { tick: 3, group: 4, label: '16분' },
+    '16t': { tick: 2, group: 3, label: '16분 셋잇단' },
+    '6':   { tick: 2, group: 6, label: '6연음' },
+};
+const RIFF_SCALE = {
+    majp:  '메이저 펜타토닉',
+    minp:  '마이너 펜타토닉',
+    blues: '블루스',
+    dia:   '온음계(연습용)',
+    gosp:  '가스펠 크로매틱',
+    mix:   '펜타+블루스',
+};
+
+// seg: run(달리는 음) → land(도착음, hold tick 동안 유지)
+//   r: 리듬 키, d: 음마다 직접 지정한 tick (r 대신), mark: {runIndex: '플립'} 표시
+const RIFF_DEFS = [
+    // ── 입문 ──
+    { id:101, name:'Pent Step', nameKo:'펜타 스텝', level:1, scale:'majp', style:'Soul', bpm:66,
+      desc:'1-2-3을 오르내리고 1도로 착지. 펜타토닉 런의 가장 작은 단위.',
+      segs:[ { run:['1','2','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:102, name:'Five Down', nameKo:'5도 하행', level:1, scale:'dia', style:'Pop', bpm:66,
+      desc:'5도에서 1도까지 한 칸씩. 온음계 왕복은 음정 정확도 점검용으로만.',
+      segs:[ { run:['5','4','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:103, name:'Riff 65321', nameKo:'리프 65321', level:1, scale:'majp', style:'R&B', bpm:66,
+      desc:'가장 범용적인 R&B 리프. 프레이즈 끝을 장식할 때 제일 먼저 꺼내는 패턴.',
+      segs:[ { run:['6','5','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:104, name:'Turn', nameKo:'턴', level:1, scale:'dia', style:'R&B', bpm:66,
+      desc:'윗음-제자리-아랫음-제자리. 긴 음 끝을 감아 주는 기본 장식.',
+      segs:[ { run:['2','1','7,'], r:'16', land:'1', hold:24 } ] },
+
+    // ── 초급 ──
+    { id:201, name:'65 Bounce', nameKo:'65 바운스', level:2, scale:'majp', style:'R&B', bpm:66,
+      desc:'6-5를 두 번 튕긴 뒤 3-2-1. 셋잇단 3개씩 끊어 연습.',
+      segs:[ { run:['6','5','6','5','3','2'], r:'16t', land:'1', hold:24 } ] },
+    { id:202, name:'653 Twist', nameKo:'653 트위스트', level:2, scale:'majp', style:'R&B', bpm:66,
+      desc:'6-5-3으로 내려와 2-3-2로 한 번 꼬고 1도 착지.',
+      segs:[ { run:['6','5','3','2','3','2'], r:'16t', land:'1', hold:24 } ] },
+    { id:203, name:'353 Hook', nameKo:'353 훅', level:2, scale:'majp', style:'Soul', bpm:70,
+      desc:'3도에서 5도로 살짝 튕겼다가 내려오는 짧은 훅.',
+      segs:[ { run:['3','5','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:204, name:'Arpeggio Run', nameKo:'아르페지오 런', level:2, scale:'majp', style:'R&B', bpm:66,
+      desc:'1-3-5 화음을 밟고 5-4-3-2로 흘러 1도 착지. 4개씩 두 덩어리.',
+      segs:[ { run:['1','3','5','3','5','4','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:205, name:'Minor Pent Round', nameKo:'마이너 펜타 왕복', level:2, scale:'minp', style:'R&B', bpm:66,
+      desc:'1-♭3-4-5-♭7 올라갔다 내려오기. 마이너 곡 리프의 재료.',
+      segs:[ { run:['1','b3','4','5','b7','5','4','b3'], r:'16', land:'1', hold:24 } ] },
+
+    // ── 중급 ──
+    { id:301, name:'Blues Drop', nameKo:'블루스 드롭', level:3, scale:'minp', style:'R&B', bpm:66,
+      desc:'높은 1도에서 ♭7-5-4-♭3으로 떨어져 1도 착지. ♭3에서 반 박 머문다.',
+      segs:[ { run:['8','b7','5','4','b3'], d:[3,3,3,3,6], land:'1', hold:24 } ] },
+    { id:302, name:'Top Shake', nameKo:'톱 쉐이크', level:3, scale:'dia', style:'Gospel', bpm:66,
+      desc:'높은 1도와 7도를 흔든 뒤 6을 거쳐 5도 착지.',
+      segs:[ { run:['8','7','8','7','6'], d:[3,3,3,3,6], land:'5', hold:24 } ] },
+    { id:303, name:'Blue Scoop', nameKo:'블루 스쿱', level:3, scale:'blues', style:'Soul', bpm:66,
+      desc:'♭3에서 3으로 끌어올린 뒤 2-1. 블루노트 색채의 핵심.',
+      segs:[ { run:['b3','3','2'], d:[2,4,6], land:'1', hold:24 } ] },
+    { id:304, name:'Octave Arc', nameKo:'옥타브 아크', level:3, scale:'majp', style:'R&B', bpm:66,
+      desc:'1-3-5-8로 옥타브를 올라 5-3-2로 내려온다. 정점(8)에서 힘 빼기.',
+      segs:[ { run:['1','3','5','8','5','3','2'], d:[3,3,3,3,3,3,6], land:'1', hold:24 } ] },
+    { id:305, name:'Flat Five Drop', nameKo:'♭5 블루스 드롭', level:3, scale:'blues', style:'R&B', bpm:60,
+      desc:'8-♭7-5-♭5-4-♭3을 6연음 한 박에. ♭5를 스치듯 지나간다.',
+      segs:[ { run:['8','b7','5','b5','4','b3'], r:'6', land:'1', hold:24 } ] },
+
+    // ── 상급 ──
+    { id:401, name:'Two-Octave Pent', nameKo:'2옥타브 펜타', level:4, scale:'majp', style:'Gospel', bpm:56,
+      desc:'펜타토닉으로 2옥타브를 올라갔다 내려온다. 6연음 6개씩 네 덩어리.',
+      segs:[ { run:['1','2','3','5','6','8', '9','10','12','13','15','13',
+                    '12','10','9','8','6','5', '6','5','3','2','3','2'], r:'6', land:'1', hold:24 } ] },
+    { id:402, name:'Gospel Chromatic', nameKo:'가스펠 크로매틱 런', level:4, scale:'gosp', style:'Gospel', bpm:60,
+      desc:'5-6-♭7-7로 반음씩 올라 8, 내려올 때 ♭5·♭3 경과음을 지난다.',
+      segs:[ { run:['5','6','b7','7', '8','6','5','b5', '4','3','b3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:403, name:'Flip & Cry', nameKo:'플립 & 크라이', level:4, scale:'mix', style:'R&B', bpm:60,
+      desc:'5→8 도약에서 가볍게 뒤집고(플립), 8→♭7에서 울듯이 꺾는다(크라이).',
+      segs:[ { run:['5','8','6','5','3', '8','b7','5','3','2'], d:[3,3,3,3,6, 3,3,3,3,6],
+               mark:{ 1:'플립', 6:'크라이' }, land:'1', hold:24 } ] },
+    { id:404, name:'Combo Chain 2', nameKo:'2마디 콤보 체인', level:4, scale:'mix', style:'R&B', bpm:60,
+      desc:'65 바운스 → 마이너 펜타 왕복. 중간 착지(1도)에서 숨 고르지 말고 이어간다.',
+      segs:[ { run:['6','5','6','5','3','2'], r:'16t', land:'1', hold:12 },
+             { run:['1','b3','4','5','b7','5','4','b3'], r:'16', land:'1', hold:24 } ] },
+
+    // ── 최상급 ──
+    { id:501, name:'Combo Chain 4', nameKo:'4마디 콤보 체인', level:5, scale:'mix', style:'Gospel', bpm:56,
+      desc:'바운스 → 옥타브 아크 → ♭5 드롭 → 가스펠 크로매틱. 착지마다 정박을 지킨다.',
+      segs:[ { run:['6','5','6','5','3','2'], r:'16t', land:'1', hold:12 },
+             { run:['1','3','5','8','5','3','2'], d:[3,3,3,3,3,3,6], land:'1', hold:12 },
+             { run:['8','b7','5','b5','4','b3'], r:'6', land:'1', hold:12 },
+             { run:['5','6','b7','7', '8','6','5','b5', '4','3','b3','2'], r:'16', land:'1', hold:24 } ] },
 ];
+const RIFF_LEVEL_LABEL = ['', '입문', '초급', '중급', '상급', '최상급'];
+
+// 시작 위치 라벨 (예: "1마디 2박 뒷박")
+function riffPosLabel(tick) {
+    const bar = Math.floor(tick / 48), beat = Math.floor((tick % 48) / 12), off = tick % 12;
+    const offTxt = off === 0 ? '' : off === 6 ? ' 뒷박' : off % 3 === 0 ? ` ${off / 3 + 1}번째 16분` : ` ${off / 2 + 1}번째 6연음`;
+    return `${bar + 1}마디 ${beat + 1}박${offTxt}`;
+}
+
+// 정의 → 재생용 데이터로 변환
+function riffCompile(def) {
+    const ev = [];      // {deg, semi, t, dur, kind:'run'|'land'|'end', mark, chunk}
+    const chunks = [];  // [startIdx, endIdx] (endIdx = 이어지는 도착/다음 음 포함)
+    let t = 0, preLen = 0;
+    def.segs.forEach((s, si) => {
+        const rh = s.r ? RIFF_RHYTHM[s.r] : null;
+        const durs = s.d || s.run.map(() => rh.tick);
+        const group = rh ? rh.group : 4;
+        s.run.forEach((deg, i) => {
+            if (i % group === 0) chunks.push([ev.length, Math.min(ev.length + group, ev.length + s.run.length - i)]);
+            ev.push({ deg, semi: RIFF_DEG[deg], t, dur: durs[i], kind:'run', mark: s.mark && s.mark[i] });
+            t += durs[i];
+        });
+        const last = si === def.segs.length - 1;
+        if (last) preLen = t;
+        ev.push({ deg: s.land, semi: RIFF_DEG[s.land], t, dur: s.hold, kind: last ? 'end' : 'land' });
+        t += s.hold;
+    });
+    // 마지막 도착음이 강박(1·3박 = 24 tick 배수)에 오도록 시작 이동
+    const arrive = Math.ceil(preLen / 24) * 24;
+    const shift = arrive - preLen;
+    ev.forEach(e => { e.t += shift; });
+    const end = t + shift;
+    const semis = ev.map(e => e.semi);
+    const lo = Math.min(...semis), hi = Math.max(...semis);
+    // 음역: 남성 꼭대기 G4 근처, 여성 꼭대기 E5 근처 (키 ±5반음으로 조정)
+    const rootMale   = Math.max(43 - lo, Math.min(55, 67 - hi));
+    const rootFemale = Math.max(52 - lo, Math.min(64, 76 - hi));
+    const rhythms = [...new Set(def.segs.map(s => s.r ? RIFF_RHYTHM[s.r].label : s.d.every(x => x % 3 === 0) ? '16분' : '스쿱 리듬'))];
+    const pattern = def.segs.map(s => s.run.map((d, i) => RIFF_DEG_LABEL(d) + (s.mark && s.mark[i] ? `(${s.mark[i]})` : '')).join('-') + '→' + RIFF_DEG_LABEL(s.land)).join(' / ');
+    return {
+        id: def.id, name: def.name, nameKo: def.nameKo, level: def.level,
+        levelLabel: RIFF_LEVEL_LABEL[def.level], style: def.style, desc: def.desc,
+        scale: RIFF_SCALE[def.scale], rhythmLabel: rhythms.join('·'),
+        pattern, startTick: ev[0].t, arriveTick: arrive, startLabel: riffPosLabel(ev[0].t),
+        rootMidi_male: rootMale, rootMidi_female: rootFemale,
+        bpmDefault: def.bpm, recommendedLoopBars: end <= 96 ? 2 : 4,
+        events: ev, chunks, endTick: end,
+    };
+}
+const RIFFS = RIFF_DEFS.map(riffCompile);
+
+// ── 장식 레이어 (옵션) ──
+// 도착음/정점에만 붙이는 짧은 꾸밈음. 원래 박 위치는 유지한다.
+const RIFF_ORNAMENTS = [
+    ['turn',  '턴',      '마지막 도착음을 윗음-제자리-아랫음으로 감기'],
+    ['grace', '그레이스', '도착음 바로 앞에 윗음 한 번 스치기'],
+    ['scoop', '스쿱',    '도착음을 반음 아래에서 끌어올리기'],
+    ['fall',  '폴',      '마지막 음 끝을 아래로 떨어뜨리기'],
+    ['flip',  '플립',    '정점 음에서 윗음으로 살짝 뒤집기'],
+];
+let riffOrn   = {};        // { turn:true, ... }
+let riffChunk = 0;         // 0 = 전체, n = n번째 덩어리
+
+function riffUpper(semi) { const pc = ((semi % 12) + 12) % 12; return semi + (pc === 4 || pc === 11 ? 1 : 2); }
+function riffLower(semi) { const pc = ((semi % 12) + 12) % 12; return semi - (pc === 0 || pc === 5 ? 1 : 2); }
+
+// 현재 설정(구간·장식)으로 재생할 음 목록: [semi, t(16분 단위), dur(16분 단위), info]
+function riffBuildNotes(riff) {
+    let ev = riff.events.map(e => ({ ...e }));
+    if (riffChunk > 0 && riff.chunks[riffChunk - 1]) {
+        // 덩어리 + 이어지는 음 1개(연결음)만, 1박부터
+        const [a, b] = riff.chunks[riffChunk - 1];
+        ev = ev.slice(a, b + 1);
+        const t0 = ev[0].t;
+        ev.forEach(e => { e.t -= t0; });
+        const tail = ev[ev.length - 1];
+        tail.kind = 'end'; tail.dur = Math.max(tail.dur, 12);
+    }
+    const out = [];
+    const peak = Math.max(...ev.filter(e => e.kind === 'run').map(e => e.semi));
+    let flipped = false;
+    ev.forEach((e, i) => {
+        const isLand = e.kind === 'land' || e.kind === 'end';
+        const prev = out[out.length - 1];
+        let t = e.t, dur = e.dur;
+        // 그레이스: 앞 음 끝 1 tick을 빌려 윗음
+        if (riffOrn.grace && isLand && prev && prev.dur > 1.5) {
+            prev.dur -= 1;
+            const up = riffUpper(e.semi);
+            out.push({ semi: prev.semi === up ? riffLower(e.semi) : up, t: t - 1, dur: 1, orn: true });
+        }
+        // 스쿱: 박 위에서 반음 아래 → 원음
+        if (riffOrn.scoop && isLand && dur >= 6) {
+            out.push({ semi: e.semi - 1, t, dur: 1, orn: true });
+            t += 1; dur -= 1;
+        }
+        if (riffOrn.flip && !flipped && e.kind === 'run' && e.semi === peak && dur >= 3) {
+            flipped = true;
+            const h = dur / 2;
+            out.push({ semi: e.semi, t, dur: h, deg: e.deg, mark: e.mark });
+            out.push({ semi: riffUpper(e.semi), t: t + h, dur: h, orn: true });
+            return;
+        }
+        if (riffOrn.turn && e.kind === 'end' && dur >= 12) {
+            out.push({ semi: e.semi, t, dur: 2, deg: e.deg, land: true });
+            out.push({ semi: riffUpper(e.semi), t: t + 2, dur: 1, orn: true });
+            out.push({ semi: e.semi, t: t + 3, dur: 1, orn: true });
+            out.push({ semi: riffLower(e.semi), t: t + 4, dur: 1, orn: true });
+            t += 5; dur -= 5;
+            out.push({ semi: e.semi, t, dur, orn: true, hold: true });
+        } else {
+            out.push({ semi: e.semi, t, dur, deg: e.deg, mark: e.mark, land: isLand });
+        }
+        if (riffOrn.fall && e.kind === 'end' && dur >= 9) {
+            const last = out[out.length - 1];
+            last.dur -= 3;
+            out.push({ semi: e.semi - 2, t: last.t + last.dur, dur: 1.5, orn: true });
+            out.push({ semi: e.semi - 5, t: last.t + last.dur + 1.5, dur: 1.5, orn: true });
+        }
+    });
+    // tick → 16분 단위
+    return out.map(n => [n.semi, n.t / 3, n.dur / 3, n]);
+}
 
 // 드럼 패턴 (16스텝 = 1마디, 각 인덱스 = 16분음표)
 // 0=beat1, 4=beat2, 8=beat3, 12=beat4
@@ -5685,6 +5476,8 @@ let riffActive      = false;
 let riffCountingIn  = false;
 let riffVoice       = 'male';
 let riffCurrentId   = null;
+let riffNotes        = [];     // 현재 재생 음 목록 (구간·장식 반영)
+let riffPendingNotes = null;   // 재생 중 변경 → 다음 루프에서 적용
 let riffBpm         = 80;
 let riffPendingBpm  = null;
 let riffKeyOffset   = 0;       // -5 ~ +5 반음
@@ -5742,7 +5535,8 @@ function riffInitDrums() {
 
 // ── 타이밍 헬퍼 ───────────────────────────────────────────────
 function riffTimeToMs(timeStr) {
-    // "bar:beat:sixteenth" → ms  (예: "0:1:2" = beat1 + 2sixteenths)
+    // 숫자 = 16분음표 단위 / 문자열 "bar:beat:sixteenth"
+    if (typeof timeStr === 'number') return timeStr * 60000 / riffBpm / 4;
     const p = timeStr.split(':').map(Number);
     const s16 = 60000 / riffBpm / 4;
     return ((p[0]||0) * 16 + (p[1]||0) * 4 + (p[2]||0)) * s16;
@@ -5750,6 +5544,7 @@ function riffTimeToMs(timeStr) {
 function riffDurToSec(dur) {
     // Tone.js 기간 문자열 → 초 (BPM 기준)
     const beat = 60 / riffBpm;
+    if (typeof dur === 'number') return dur * beat / 4;
     const map  = { '1n':beat*4, '2n':beat*2, '4n':beat, '8n':beat/2, '16n':beat/4, '32n':beat/8 };
     return map[dur] ?? beat / 2;
 }
@@ -5762,7 +5557,7 @@ function riffRenderList() {
         <div class="riff-card" onclick="riffSelectRiff(${r.id})">
             <div class="riff-card-left">
                 <div class="riff-card-name">${r.nameKo} <span style="font-size:.75rem;color:var(--muted);">${r.name}</span></div>
-                <div class="riff-card-meta">${r.style} · ${r.pattern}</div>
+                <div class="riff-card-meta">${r.scale} · ${r.rhythmLabel} · ${r.pattern}</div>
                 <div class="riff-card-desc">${r.desc}</div>
             </div>
             <span class="riff-level-badge riff-level-${r.level}">${r.levelLabel}</span>
@@ -5784,6 +5579,8 @@ function riffSelectRiff(id) {
     if (!r) return;
     riffCurrentId  = id;
     riffKeyOffset  = 0;
+    riffChunk      = 0;
+    riffNotes      = riffBuildNotes(r);
     riffBpm        = r.bpmDefault;
     riffPendingBpm = null;
     riffPendingKey = null;
@@ -5793,7 +5590,11 @@ function riffSelectRiff(id) {
 
     // 헤더
     document.getElementById('riff-train-name').textContent = `${r.nameKo} (${r.name})`;
-    document.getElementById('riff-train-meta').textContent = `${r.style} · ${r.levelLabel} · 패턴: ${r.pattern}`;
+    document.getElementById('riff-train-meta').textContent = `${r.levelLabel} · ${r.scale} · ${r.rhythmLabel} · 시작 ${r.startLabel} → 도착음이 ${riffPosLabel(r.arriveTick)}에`;
+    document.getElementById('riff-train-pattern').textContent = r.pattern;
+    document.getElementById('riff-train-desc').textContent = r.desc;
+    riffRenderChunkRow(r);
+    riffRenderOrnRow();
 
     // 노트 도트 초기 렌더
     riffRenderDots(r);
@@ -5816,12 +5617,17 @@ function riffRenderDots(riff) {
     const root = riff[riffVoice === 'male' ? 'rootMidi_male' : 'rootMidi_female'] + riffKeyOffset;
     const container = document.getElementById('riff-note-dots');
     if (!container) return;
-    container.innerHTML = riff.notes.map((n, i) => {
+    container.innerHTML = riffNotes.map((n, i) => {
         const midi = root + n[0];
         const { en, ko } = riffMidiToName(midi);
-        return `<div class="riff-dot" id="riff-dot-${i}">
+        const info = n[3] || {};
+        const cls = info.orn ? ' orn' : info.land ? ' land' : '';
+        const deg = info.deg ? RIFF_DEG_LABEL(info.deg) : '';
+        return `<div class="riff-dot${cls}" id="riff-dot-${i}">
             <div class="rd-ko">${ko}</div>
             <div class="rd-en">${en}</div>
+            ${deg ? `<div class="rd-deg">${deg}</div>` : ''}
+            ${info.mark ? `<div class="rd-mark">${info.mark}</div>` : ''}
         </div>`;
     }).join('');
 }
@@ -5837,7 +5643,8 @@ function riffHighlightDot(idx, totalNotes) {
     const riff = RIFFS.find(x => x.id === riffCurrentId);
     if (!riff) return;
     const root = riff[riffVoice === 'male' ? 'rootMidi_male' : 'rootMidi_female'] + riffKeyOffset;
-    const midi = root + riff.notes[idx][0];
+    if (!riffNotes[idx]) return;
+    const midi = root + riffNotes[idx][0];
     const { en, ko } = riffMidiToName(midi);
     document.getElementById('riff-note-big').textContent = en;
     document.getElementById('riff-note-kor').textContent = ko;
@@ -5983,8 +5790,13 @@ function riffSchedulePiano(riff, loopNum) {
     const loopMs    = riffLoopBars * 16 * s16Ms;
     const loopStart = riffT0 + loopNum * loopMs;
 
-    riff.notes.forEach((n, i) => {
-        if (riffTimeToMs(n[1]) >= loopMs) return; // 루프 길이 초과 노트 건너뜀
+    if (loopNum > 0 && riffPendingNotes) {
+        riffNotes = riffPendingNotes; riffPendingNotes = null;
+        riffRenderDots(riff);
+    }
+    const notes = riffNotes;
+    notes.forEach((n, i) => {
+        if (riffTimeToMs(n[1]) >= loopMs - 1) return; // 루프 길이 초과 노트 건너뜀
         const target = loopStart + riffTimeToMs(n[1]);
         const delay  = Math.max(0, target - Date.now());
         const t = setTimeout(() => {
@@ -5993,7 +5805,7 @@ function riffSchedulePiano(riff, loopNum) {
                 const midi = root + n[0];
                 try { piano.triggerAttackRelease(midiToTone(midi), riffDurToSec(n[2])); } catch(e) {}
             }
-            riffHighlightDot(i, riff.notes.length);
+            riffHighlightDot(i, notes.length);
         }, delay);
         riffNoteTimers.push(t);
     });
@@ -6092,14 +5904,63 @@ function riffStop() {
 
     // 노트 하이라이트 초기화
     const riff = RIFFS.find(x => x.id === riffCurrentId);
+    if (riff && riffPendingNotes) { riffNotes = riffPendingNotes; riffPendingNotes = null; riffRenderDots(riff); }
     if (riff) {
-        for (let i = 0; i < riff.notes.length; i++) {
+        for (let i = 0; i < riffNotes.length; i++) {
             const d = document.getElementById('riff-dot-' + i);
             if (d) d.classList.remove('active', 'done');
         }
     }
     document.getElementById('riff-note-big').textContent = '—';
     document.getElementById('riff-note-kor').textContent = '대기 중';
+}
+
+// ── 구간(덩어리) 연습 ─────────────────────────────────────────
+function riffRenderChunkRow(riff) {
+    const row = document.getElementById('riff-chunk-row');
+    if (!row) return;
+    const btns = [`<button class="riff-bpm-btn${riffChunk === 0 ? ' active' : ''}" onclick="riffSetChunk(0)">전체</button>`];
+    if (riff.chunks.length > 1) {
+        riff.chunks.forEach((c, i) => {
+            const degs = riff.events.slice(c[0], c[1]).map(e => RIFF_DEG_LABEL(e.deg)).join('-');
+            btns.push(`<button class="riff-bpm-btn${riffChunk === i + 1 ? ' active' : ''}" onclick="riffSetChunk(${i + 1})" title="${degs}">${i + 1}</button>`);
+        });
+    }
+    row.innerHTML = `<span class="riff-ctrl-label">구간</span>${btns.join('')}`;
+    const hint = document.getElementById('riff-chunk-hint');
+    if (hint) {
+        if (riffChunk > 0) {
+            const c = riff.chunks[riffChunk - 1];
+            const ev = riff.events.slice(c[0], c[1] + 1).map(e => RIFF_DEG_LABEL(e.deg));
+            hint.textContent = `${riffChunk}번 덩어리: ${ev.slice(0, -1).join('-')} → 이어지는 음 ${ev[ev.length - 1]}까지`;
+        } else {
+            hint.textContent = riff.chunks.length > 1 ? '덩어리 번호를 누르면 그 부분만 반복해요.' : '짧은 패턴이라 한 덩어리예요.';
+        }
+    }
+}
+function riffSetChunk(n) {
+    const riff = RIFFS.find(x => x.id === riffCurrentId);
+    if (!riff) return;
+    riffChunk = n;
+    riffApplyNotes(riff);
+    riffRenderChunkRow(riff);
+}
+function riffRenderOrnRow() {
+    const row = document.getElementById('riff-orn-row');
+    if (!row) return;
+    row.innerHTML = `<span class="riff-ctrl-label">장식</span>` + RIFF_ORNAMENTS.map(([k, t, tip]) =>
+        `<button class="riff-bpm-btn${riffOrn[k] ? ' active' : ''}" onclick="riffToggleOrn('${k}')" title="${tip}">${t}</button>`).join('');
+}
+function riffToggleOrn(k) {
+    riffOrn[k] = !riffOrn[k];
+    const riff = RIFFS.find(x => x.id === riffCurrentId);
+    if (riff) riffApplyNotes(riff);
+    riffRenderOrnRow();
+}
+function riffApplyNotes(riff) {
+    const notes = riffBuildNotes(riff);
+    if (riffActive) { riffPendingNotes = notes; }
+    else { riffNotes = notes; riffRenderDots(riff); }
 }
 
 // ── 마이크 토글 (기존 toggleMic 재사용 + riff 전용 UI 동기화) ──
