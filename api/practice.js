@@ -3,6 +3,9 @@ import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmi
 import crypto from 'node:crypto';
 
 const SLOT_COUNT = 5;
+const CONCERNS = ['고음', '목이 쉬어요', '음정', '호흡', '발음', '음색', '성구 전환', '리듬·박자', '곡 연습', '오디션·공연'];
+const studentFiles = p => (p.voices || []).filter(v => v.kind !== 'coach');
+const coachFiles = p => (p.voices || []).filter(v => v.kind === 'coach');
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 
 function publicPost(p) {
@@ -21,6 +24,7 @@ function cleanPlan(plan) {
             top: str(s.top, 4),
             bpm: bpm >= 30 && bpm <= 200 ? bpm : null,
             vowel: str(s.vowel, 80),
+            reps: str(s.reps, 40),
             note: str(s.note, 300),
         };
     });
@@ -38,10 +42,17 @@ export default async function handler(req, res) {
             const keys = (await listKeys('practice/posts/')).filter(k => k.endsWith('.json'));
             const posts = (await Promise.all(keys.map(k => getJSON(k)))).filter(Boolean);
             posts.sort((x, y) => y.createdAt - x.createdAt);
-            return send(res, 200, { posts: posts.map(p => ({
-                id: p.id, nickname: p.nickname, title: p.title, createdAt: p.createdAt,
-                planned: !!p.plannedAt, voices: (p.voices || []).length,
-            })) });
+            const admin = isAdmin(b.password);
+            return send(res, 200, { admin, posts: posts.map(p => {
+                const sv = studentFiles(p);
+                return {
+                    id: p.id, nickname: p.nickname, createdAt: p.createdAt,
+                    title: admin ? p.title : null,          // 제목은 관리자에게만
+                    planned: !!p.plannedAt, seen: !!p.seenAt, voices: sv.length,
+                    newVoice: admin && sv.some(v => v.uploadedAt > (p.plannedAt || 0)) && !!p.plannedAt,
+                    newComment: admin && (p.comments || []).some(c => c.by === 'author' && c.at > (p.plannedAt || 0)),
+                };
+            }) });
         }
         case 'create': {
             const nickname = str(b.nickname, 20), title = str(b.title, 60), content = str(b.content, 2000);
@@ -51,7 +62,9 @@ export default async function handler(req, res) {
             if (!title) return send(res, 400, { error: '제목을 적어 주세요.' });
             const salt = crypto.randomBytes(8).toString('hex');
             const id = newId();
-            const post = { id, nickname, title, content, salt, pwHash: hashPw(password, salt),
+            const concerns = (Array.isArray(b.concerns) ? b.concerns : []).filter(c => CONCERNS.includes(c)).slice(0, CONCERNS.length);
+            const post = { id, nickname, title, content, concerns, song: str(b.song, 80), practiceTime: str(b.practiceTime, 20),
+                comments: [], salt, pwHash: hashPw(password, salt),
                 createdAt: Date.now(), plan: cleanPlan([]), plannedAt: null, voices: [] };
             await putJSON(postKey(id), post);
             return send(res, 200, { id });
@@ -66,6 +79,7 @@ export default async function handler(req, res) {
             if (!post) return send(res, 404, { error: '없는 글이에요.' });
             const r = role(post, b.password);
             if (!r) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
+            if (r === 'admin' && !post.seenAt) { post.seenAt = Date.now(); await putJSON(postKey(b.id), post); }
             return send(res, 200, { role: r, post: publicPost(post) });
         }
         case 'savePlan': {
@@ -75,6 +89,9 @@ export default async function handler(req, res) {
             if (!post) return send(res, 404, { error: '없는 글이에요.' });
             post.plan = cleanPlan(b.plan);
             post.coachNote = str(b.coachNote, 1000);
+            post.coachGood = str(b.coachGood, 1000);
+            post.coachFix = str(b.coachFix, 1000);
+            post.coachNext = str(b.coachNext, 1000);
             post.plannedAt = Date.now();
             await putJSON(postKey(b.id), post);
             return send(res, 200, { post: publicPost(post) });
@@ -87,6 +104,20 @@ export default async function handler(req, res) {
             await delKeys([...(post.voices || []).map(v => v.key), postKey(b.id)]);
             return send(res, 200, { ok: true });
         }
+        case 'comment': {
+            if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });
+            const text = str(b.text, 1000);
+            if (!text) return send(res, 400, { error: '내용을 적어 주세요.' });
+            const post = await getJSON(postKey(b.id));
+            if (!post) return send(res, 404, { error: '없는 글이에요.' });
+            const r = role(post, b.password);
+            if (!r) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
+            post.comments = post.comments || [];
+            if (post.comments.length >= 100) return send(res, 400, { error: '댓글이 너무 많아요. 새 글로 이어서 남겨 주세요.' });
+            post.comments.push({ by: r === 'admin' ? 'admin' : 'author', text, at: Date.now() });
+            await putJSON(postKey(b.id), post);
+            return send(res, 200, { post: publicPost(post) });
+        }
         case 'addVoice': {
             // 브라우저가 Blob에 직접 올린 파일을 글에 연결
             if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });
@@ -97,11 +128,13 @@ export default async function handler(req, res) {
             if (!key.startsWith(`practice/voices/${b.id}/`) || key.includes('..')) return send(res, 400, { error: '잘못된 파일이에요.' });
             post.voices = post.voices || [];
             if (!post.voices.some(v => v.key === key)) {
-                if (post.voices.length >= 5) return send(res, 400, { error: '파일은 글 하나에 5개까지 올릴 수 있어요.' });
+                const coach = b.kind === 'coach';
+                if (coach && role(post, b.password) !== 'admin') return send(res, 403, { error: '코치만 올릴 수 있어요.' });
+                if ((coach ? coachFiles(post) : studentFiles(post)).length >= 5) return send(res, 400, { error: '파일은 글 하나에 5개까지 올릴 수 있어요.' });
                 const h = await headKey(key);
                 if (!h) return send(res, 404, { error: '파일을 찾지 못했어요. 다시 올려 주세요.' });
                 post.voices.push({ key, name: str(b.name, 80) || '녹음', type: h.type || str(b.type, 60),
-                    size: h.size, kind: str(b.kind, 10) === 'rec' ? 'rec' : 'file', uploadedAt: Date.now() });
+                    size: h.size, kind: coach ? 'coach' : (b.kind === 'rec' ? 'rec' : 'file'), uploadedAt: Date.now() });
                 await putJSON(postKey(b.id), post);
             }
             return send(res, 200, { post: publicPost(post) });
@@ -123,6 +156,7 @@ export default async function handler(req, res) {
             if (!role(post, b.password)) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
             const v = (post.voices || []).find(x => x.key === b.key);
             if (!v) return send(res, 404, { error: '없는 파일이에요.' });
+            if (v.kind === 'coach' && role(post, b.password) !== 'admin') return send(res, 403, { error: '코치 녹음은 코치만 지울 수 있어요.' });
             post.voices = post.voices.filter(x => x.key !== b.key);
             await putJSON(postKey(b.id), post);
             await delKeys([v.key]);
