@@ -2,7 +2,8 @@
  * 보컬핏 앱 전용 화면 구성 (Capacitor)
  *
  * 웹앱(index.html)은 그대로 두고, 앱으로 빌드할 때만 이 파일이 붙는다.
- *  - 하단 탭 4개: 루틴 · 연습(발성/리프) · 음정(음정/분석) · 더보기 (미니게임은 뺌)
+ *  - 하단 탭 5개: 오늘 · 루틴 · 연습(발성/리프) · 음정(음정/녹음 비교/분석) · 더보기 (미니게임은 뺌)
+ *    초보가 배우는 순서대로. '오늘'에 목 상태와 처음 5단계 체크리스트, 각 화면 맨 위에 '이 화면은 뭐 하는 곳' 한 줄
  *  - 위쪽 앱 바: 화면 이름, 전환 버튼, 더보기 하위 화면의 뒤로 가기
  *  - 더보기, 설정, 앱 정보 화면과 첫 실행 안내 3장
  *  - 아이폰 오디오: 평소에는 재생 전용(무음 모드에서도 소리 남), 마이크를 쓸 때만 녹음 겸용
@@ -47,6 +48,8 @@
     // ───────────────────────── 아이콘 ─────────────────────────
     const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const ICON = {
+        today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>'),
+        feedback: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
         routine: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
         practice: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/>'),
         pitch: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
@@ -69,6 +72,7 @@
     // ───────────────────────── 화면 지도 ─────────────────────────
     // section: 기존 index.html의 화면 id 앞부분 / tab: 하단 탭 / seg: 위쪽 전환 버튼 묶음
     const SCREENS = {
+        today:       { tab: 'today',    title: '오늘', kicker: 'TODAY' },
         routine:     { tab: 'routine',  title: '보컬 루틴', kicker: 'DAILY ROUTINE' },
         exercise:    { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
         riff:        { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
@@ -86,9 +90,11 @@
     };
     const SEGS = {
         practice: [['exercise', '발성 연습'], ['riff', '리프']],
-        pitch: [['pitch', '음정 체크'], ['spectrogram', '분석'], ['record', '녹음 비교']],
+        // 분석(스펙트로그램)은 음정 체크에 익숙해진 뒤에 보는 화면이라 맨 뒤로
+        pitch: [['pitch', '음정 체크'], ['record', '녹음 비교'], ['spectrogram', '심화 분석']],
     };
     const TABS = [
+        ['today', '오늘', 'today'],
         ['routine', '루틴', 'routine'],
         ['practice', '연습', 'exercise'],
         ['pitch', '음정', 'pitch'],
@@ -96,7 +102,7 @@
     ];
     const lastInTab = { practice: 'exercise', pitch: 'pitch', more: 'more' };
 
-    let appbar, tabbar, current = 'routine';
+    let appbar, tabbar, current = 'today';
 
     function el(html) {
         const t = document.createElement('template');
@@ -139,6 +145,7 @@
         });
         document.body.appendChild(tabbar);
 
+        host.insertBefore(buildToday(), firstSection);
         host.insertBefore(buildMore(), firstSection);
         host.insertBefore(buildSettings(), firstSection);
         host.insertBefore(buildAbout(), firstSection);
@@ -187,6 +194,7 @@
         window.scrollTo(0, 0);
         if (screen === 'pitch' && window.VFPiano88) requestAnimationFrame(() => window.VFPiano88.refresh());
         if (screen === 'history') renderHistory();
+        if (screen === 'today') { renderTutorial(); renderTodaySummary(); }
     }
 
     // 기존 switchTab을 감싸서 앱 화면 구성을 함께 갱신
@@ -216,6 +224,10 @@
             <div class="vf-list">
                 ${listItem('history', '연습 기록', '최근 2주 연습한 날과 내 음역')}
                 ${listItem('selfcheck', '셀프 평가', '내 목소리 타입 알아보기')}
+                <a class="vf-li" href="${COACH_URL}" target="_blank" rel="noopener">
+                    <span class="vf-li-ic">${ICON.feedback}</span>
+                    <span class="vf-li-txt"><b>코치 피드백 신청</b><small>내 소리를 보내고 코치에게 피드백 받기 (웹에서 열려요)</small></span>
+                    <span class="vf-li-chev">${ICON.chevron}</span></a>
                 ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
                 ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
             </div>
@@ -382,6 +394,7 @@
                 takes[slot] = { url: URL.createObjectURL(blob), sec: Math.min(REC_MAX, (Date.now() - started) / 1000) };
             }
             if (rec && rec.recorder === recorder) { clearInterval(rec.timer); rec = null; }
+            if (takes.before && takes.after) tutDone('record');
             renderTakes();
         };
         recorder.start();
@@ -510,16 +523,16 @@
                 <div class="vf-intro-step" data-step="2" hidden>
                     <div class="vf-intro-kicker">3 / 4 · 마이크</div>
                     <h2>소리만 들을 때는 마이크가 필요 없어요</h2>
-                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크와 분석에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고 저장하지 않아요.</p>
+                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크, 녹음 비교, 분석에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고, 녹음은 앱을 닫으면 지워져요.</p>
                 </div>
                 <div class="vf-intro-step" data-step="3" hidden>
                     <div class="vf-intro-kicker">4 / 4 · 하루 연습</div>
-                    <h2>이렇게 써 보세요</h2>
+                    <h2>아래 탭 순서대로 따라가면 돼요</h2>
                     <ol class="vf-intro-flow">
-                        <li><b>목 상태 고르기</b><span>루틴 화면에서 고르면 오늘 해 볼 루틴을 표시해 줘요.</span></li>
-                        <li><b>루틴 재생</b><span>빠르기와 피아노 소리는 세 단계 중에 골라요.</span></li>
-                        <li><b>녹음 비교</b><span>연습 전과 후 같은 소절을 녹음해 들어 봐요.</span></li>
-                        <li><b>연습 기록</b><span>더보기에서 연습한 날과 시간을 볼 수 있어요.</span></li>
+                        <li><b>오늘</b><span>목 상태를 고르고, 처음 5단계를 하나씩 해 봐요.</span></li>
+                        <li><b>루틴</b><span>피아노를 따라 부르며 목을 풀어요. 워밍업 1부터요.</span></li>
+                        <li><b>연습</b><span>스케일로 발성을 연습하고, 익숙해지면 리프를 해요.</span></li>
+                        <li><b>음정</b><span>내 음이 맞는지 보고, 연습 전·후를 녹음해 비교해요.</span></li>
                     </ol>
                 </div>
                 <div class="vf-intro-dots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -684,6 +697,11 @@
     // ───────────────────────── 화면별 사용법 ─────────────────────────
     // 앱 바의 ? 버튼. 홈페이지의 01·02·03 단계 목록 형식으로 짧게.
     const HELP = {
+        today: { title: '오늘 화면 쓰는 법', steps: [
+            ['처음 5단계', '처음이면 위에서부터 하나씩 눌러 따라 해요. 해 본 것은 자동으로 체크돼요.'],
+            ['목 상태 고르기', '매일 목 상태를 고르면 루틴 화면에 오늘 해 볼 루틴이 표시돼요.'],
+            ['오늘 연습 보기', '오늘 한 루틴 수, 연습 시간, 연속 연습한 날이 보여요.'],
+        ], tip: '자세한 기록은 더보기 › 연습 기록에 있어요.' },
         routine: { title: '보컬 루틴 쓰는 법', steps: [
             ['빠르기와 소리 고르기', '빠르기는 느리게·보통·빠르게, 피아노 소리는 작게·보통·크게 중에서 골라요. 모든 루틴에 같이 적용돼요.'],
             ['루틴 펼치기', '번호 줄을 누르면 펼쳐져요. 남성·여성을 고르고, 필요하면 최저음·최고음을 정해요.'],
@@ -729,9 +747,12 @@
                 <h2>${h.title}</h2>
                 <ol class="vf-steps">${h.steps.map(([t, d], i) => `<li><span class="vf-steps-n">${String(i + 1).padStart(2, '0')}</span><div><b>${t}</b><p>${d}</p></div></li>`).join('')}</ol>
                 ${h.tip ? `<p class="vf-sheet-tip">${h.tip}</p>` : ''}
+                ${GO[screen] ? `<button type="button" class="btn btn-purple vf-sheet-go">${GO[screen][0]}</button>` : ''}
             </div>
         </div>`);
         const close = () => ov.remove();
+        const go = ov.querySelector('.vf-sheet-go');
+        if (go) go.addEventListener('click', () => { tap(); close(); GO[screen][1](); });
         ov.addEventListener('click', e => { if (e.target === ov) close(); });
         ov.querySelector('.vf-sheet-x').addEventListener('click', () => { tap(); close(); });
         document.body.appendChild(ov);
@@ -817,6 +838,7 @@
         store.set('practiceLog', JSON.stringify(practiceLog));
     }
     function markPracticed(id) {
+        tutDone('routine');
         store.set('lastRoutine', id);
         renderResume(id);
         const k = dayKey();
@@ -849,6 +871,7 @@
             const mins = typeof minutesOf === 'function' ? minutesOf() : 0;
             sum.innerHTML = `<b>오늘 ${done}/${ROUTINE_IDS.length}</b>${mins ? `<span class="vf-today-min">${mins}분</span>` : ''}${streak ? `<span>연속 ${streak}일째</span>` : ''}`;
         }
+        renderTodaySummary();
     }
     function trackPractice() {
         ['wu', 'wu2', 'hv', 'lv'].forEach(id => {
@@ -860,7 +883,7 @@
         const cool = document.getElementById('cooldown-body');
         if (cool) new MutationObserver(() => { if (cool.classList.contains('open')) markPracticed('cooldown'); })
             .observe(cool, { attributes: true, attributeFilter: ['class'] });
-        const head = document.querySelector('.vf-sec-head');
+        const head = document.querySelector('#routine-section .vf-sec-head');
         if (head) head.appendChild(el('<div class="vf-today" aria-live="polite"></div>'));
         renderPractice();
     }
@@ -961,6 +984,7 @@
     let condition = null;
     let condLog = {};
     function renderCondition() {
+        renderCondMini();
         const box = document.querySelector('.vf-cond');
         if (!box) return;
         box.querySelectorAll('[data-cond]').forEach(b => b.classList.toggle('active', b.dataset.cond === condition));
@@ -976,9 +1000,11 @@
     }
     async function setupCondition() {
         const list = document.querySelector('#routine-section .vf-rows');
-        if (!list) return;
+        const slot = document.querySelector('#today-section .vf-cond-slot');
+        if (!list || !slot) return;
         try { const saved = JSON.parse(await store.get('condition') || 'null'); if (saved && saved.day === dayKey()) condition = saved.c; } catch (e) {}
         try { condLog = JSON.parse(await store.get('condLog') || '{}') || {}; } catch (e) { condLog = {}; }
+        if (!tut.cond && Object.keys(condLog).length) tutDone('cond');
         const box = el(`<div class="vf-cond">
             <div class="vf-cond-q">오늘 목 상태는 어때요?</div>
             <div class="vf-cond-btns" role="radiogroup">
@@ -986,13 +1012,16 @@
             </div>
             <p class="vf-cond-note"></p>
         </div>`);
-        list.before(box);
+        slot.appendChild(box);
+        list.before(el(`<div class="vf-cond-mini"><span class="vf-cond-mini-txt"></span><button type="button" class="vf-text-btn vf-cond-mini-go"></button></div>`));
+        document.querySelector('.vf-cond-mini-go').addEventListener('click', () => { tap(); switchTab('today'); flash(document.querySelector('.vf-cond')); });
         box.querySelectorAll('[data-cond]').forEach(b => b.addEventListener('click', () => {
             tap();
             condition = condition === b.dataset.cond ? null : b.dataset.cond;
             store.set('condition', JSON.stringify({ day: dayKey(), c: condition }));
             if (condition) condLog[dayKey()] = condition; else delete condLog[dayKey()];
             store.set('condLog', JSON.stringify(condLog));
+            if (condition) tutDone('cond');
             renderCondition();
         }));
         renderCondition();
@@ -1056,7 +1085,7 @@
     // 스튜디오 첫 카드: 홈페이지 첫 화면처럼 왼쪽 정렬 큰 제목 + 파형 라벨
     // ───────────────────────── 리프 난이도 고르기 ─────────────────────────
     const RIFF_LEVELS = [['all', '전체'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['5', '최상급']];
-    let riffLevel = 'all';
+    let riffLevel = '1'; // 처음엔 입문만 펼쳐 둔다 (고른 값이 있으면 그 값)
     function applyRiffFilter() {
         const box = document.getElementById('riff-cards-container');
         if (!box) return;
@@ -1184,6 +1213,155 @@
         logo.closest('.card').classList.add('vf-studio-hero');
     }
 
+
+    // ───────────────────────── 오늘 화면 (첫 탭) ─────────────────────────
+    // 완전 처음인 사람도 따라갈 수 있게: 처음 5단계 체크리스트 → 오늘 목 상태 → 오늘 연습 요약.
+    // 체크리스트는 실제로 해 본 것만 체크한다 (기기에 저장, 서버 없음).
+    const TUT = [
+        ['cond',    '오늘 목 상태 고르기',      '바로 위에서 좋음·보통·피곤함 중 하나를 눌러요. 루틴 화면에 그날 해 볼 루틴이 표시돼요.', ''],
+        ['routine', '루틴 하나 따라 부르기',    '워밍업 1을 재생하고 피아노 소리를 따라 불러요. 잘 안 돼도 괜찮아요.',     '워밍업 1 하러 가기'],
+        ['pitch',   '내 음정 확인하기',          '마이크 시작을 누르고 편한 음을 길게 내 보세요. 초록 칸이면 정확해요.',     '음정 체크 하러 가기'],
+        ['exercise','스케일 하나 연습하기',      '발성 연습에서 스케일을 고르고 시작을 눌러요. 키가 자동으로 올라가요.',     '발성 연습 하러 가기'],
+        ['record',  '연습 전·후 녹음해 비교하기', '같은 소절을 연습 전과 후에 한 번씩 녹음하고 이어 들어 봐요.',             '녹음 비교 하러 가기'],
+    ];
+    let tut = {};
+    let tutOpen = null; // 다 한 뒤 펼쳐 볼 때만 true
+    let tutShowDone = false; // 진행 중에는 해 본 단계를 한 줄로 접어 지금 할 단계가 위에 보이게
+    function flash(node) {
+        if (!node) return;
+        const top = node.getBoundingClientRect().top + window.scrollY - ((document.querySelector('.vf-appbar') || {}).offsetHeight || 0) - 16;
+        window.scrollTo({ top, behavior: 'smooth' });
+        node.classList.remove('vf-flash'); void node.offsetWidth; node.classList.add('vf-flash');
+    }
+    function openRoutine(id) {
+        switchTab('routine');
+        const body = document.getElementById(id + '-body');
+        if (body && !body.classList.contains('open') && typeof window.toggleAccordion === 'function') window.toggleAccordion(id);
+        const item = document.getElementById(id + '-arrow')?.closest('.accordion-item');
+        if (item) setTimeout(() => flash(item), 60);
+    }
+    const TUT_GO = {
+        cond: () => flash(document.querySelector('.vf-cond')),
+        routine: () => openRoutine('wu'),
+        pitch: () => switchTab('pitch'),
+        exercise: () => switchTab('exercise'),
+        record: () => switchTab('record'),
+    };
+    function buildToday() {
+        const s = el(`<section id="today-section" class="section">
+            <div class="vf-cond-slot"></div>
+            <div class="vf-tut" aria-live="polite"></div>
+            <div class="vf-day">
+                <div class="vf-day-head"><span class="vf-kicker">${ICON.wave}<span>TODAY</span></span><b>오늘 연습</b></div>
+                <div class="vf-day-nums"></div>
+                <button type="button" class="btn btn-purple vf-day-go">루틴 시작하기</button>
+            </div>
+        </section>`);
+        s.querySelector('.vf-day-go').addEventListener('click', () => { tap(); switchTab('routine'); });
+        s.querySelector('.vf-tut').addEventListener('click', e => {
+            const b = e.target.closest('button');
+            if (!b) return;
+            tap();
+            if (b.classList.contains('vf-tut-showdone')) { tutShowDone = !tutShowDone; renderTutorial(); }
+            else if (b.dataset.go) TUT_GO[b.dataset.go]();
+            else if (b.classList.contains('vf-tut-toggle')) { tutOpen = !tutOpen; renderTutorial(); }
+        });
+        return s;
+    }
+    function tutCount() { return TUT.filter(([k]) => tut[k]).length; }
+    function renderTutorial() {
+        const box = document.querySelector('#today-section .vf-tut');
+        if (!box) return;
+        const n = tutCount(), all = n === TUT.length;
+        const nextKey = (TUT.find(([k]) => !tut[k]) || [])[0];
+        const open = all ? !!tutOpen : true;
+        box.classList.toggle('is-done', all);
+        box.innerHTML = `
+            <div class="vf-tut-head">
+                <div><span class="vf-tut-k">${all ? '기초 5단계 완료' : '처음이라면 여기부터'}</span>
+                <b>${all ? '다섯 가지를 모두 해 봤어요' : '하나씩 따라 하면 쓰는 법을 다 알게 돼요'}</b></div>
+                <span class="vf-tut-n">${n}/${TUT.length}</span>
+            </div>
+            <div class="vf-tut-bar" aria-hidden="true"><i style="width:${n / TUT.length * 100}%"></i></div>
+            ${open ? `<ol class="vf-tut-list">${!all && n ? `<li class="vf-tut-donesum">
+                    <span class="vf-tut-dot">${ICON.check}</span>
+                    <div class="vf-tut-txt"><b>해 본 단계 ${n}개</b></div>
+                    <button type="button" class="vf-tut-again vf-tut-showdone" aria-expanded="${tutShowDone}">${tutShowDone ? '접기' : '보기'}${ICON.chevron}</button>
+                </li>` : ''}${TUT.map(([k, t, d, go], i) => {
+                const done = !!tut[k], now = k === nextKey;
+                if (done && !all && !tutShowDone) return '';
+                return `<li class="${done ? 'done' : ''}${now ? ' now' : ''}">
+                    <span class="vf-tut-dot">${done ? ICON.check : i + 1}</span>
+                    <div class="vf-tut-txt"><b>${t}</b>${now ? `<p>${d}</p>${go ? `<button type="button" class="btn btn-purple vf-tut-go" data-go="${k}">${go}</button>` : ''}` : ''}</div>
+                    ${now ? '' : `<button type="button" class="vf-tut-again" data-go="${k}" aria-label="${t} ${done ? '다시 하기' : '바로 가기'}">${done ? '다시' : '가기'}${ICON.chevron}</button>`}
+                </li>`; }).join('')}</ol>` : ''}
+            ${all ? `<button type="button" class="vf-text-btn vf-tut-toggle">${open ? '접기' : '5단계 다시 보기'}</button>` : ''}`;
+    }
+    function tutDone(k) {
+        if (tut[k]) return;
+        tut[k] = 1;
+        store.set('tutorial', JSON.stringify(tut));
+        renderTutorial();
+    }
+    async function setupTutorial() {
+        try { tut = JSON.parse(await store.get('tutorial') || '{}') || {}; } catch (e) { tut = {}; }
+        // 앞 버전부터 쓰던 사람: 이미 해 본 것은 체크해 둔다
+        if (!tut.routine && Object.values(practiceLog).some(a => a && a.length)) tut.routine = 1;
+        window.addEventListener('vf:pitch', e => { if (e.detail && current === 'pitch') tutDone('pitch'); });
+        const ex = document.getElementById('play-btn');
+        if (ex) new MutationObserver(() => { if (ex.classList.contains('btn-red')) tutDone('exercise'); })
+            .observe(ex, { attributes: true, attributeFilter: ['class'] });
+        renderTutorial();
+    }
+    function renderTodaySummary() {
+        const box = document.querySelector('#today-section .vf-day-nums');
+        if (!box) return;
+        const today = practiceLog[dayKey()] || [];
+        const done = ROUTINE_IDS.filter(id => today.includes(id)).length;
+        const mins = minutesOf();
+        const streak = streakDays();
+        box.innerHTML = `<div><b>${done}<i>/${ROUTINE_IDS.length}</i></b><span>오늘 한 루틴</span></div>
+            <div><b>${mins}<i>분</i></b><span>오늘 연습 시간</span></div>
+            <div><b>${streak}<i>일</i></b><span>연속 연습</span></div>`;
+        const go = document.querySelector('#today-section .vf-day-go');
+        if (go) go.textContent = done ? '루틴 이어서 하기' : '루틴 시작하기';
+    }
+    function renderCondMini() {
+        const mini = document.querySelector('.vf-cond-mini');
+        if (!mini) return;
+        const c = CONDITIONS[condition];
+        mini.querySelector('.vf-cond-mini-txt').innerHTML = c
+            ? `오늘 목 상태 <b class="vf-hist-cond vf-cond-${condition}">${c.label}</b> · 추천 루틴에 표시했어요`
+            : '오늘 목 상태를 고르면 해 볼 루틴을 표시해 드려요';
+        mini.querySelector('.vf-cond-mini-go').textContent = c ? '바꾸기' : '고르러 가기';
+    }
+
+    // ───────────────────────── 화면마다 '이 화면은 뭐 하는 곳' 한 줄 ─────────────────────────
+    const GUIDE = {
+        routine: '피아노를 따라 부르며 목을 푸는 곳이에요. 처음이면 워밍업 1부터 해요.',
+        exercise: '스케일을 골라 피아노와 같이 음을 오르내리며 발성을 연습하는 곳이에요.',
+        riff: 'R&B·가스펠 리프를 드럼에 맞춰 따라 하는 곳이에요. 처음엔 입문만 보여 드려요.',
+        pitch: '지금 내는 음이 맞는지 바로 보는 곳이에요. 초록 칸 안이면 정확해요.',
+        record: '연습 전과 후에 같은 소절을 녹음해서 달라진 소리를 들어 보는 곳이에요.',
+        spectrogram: '내 소리를 그래프로 자세히 보는 곳이에요. 음정 체크에 익숙해진 뒤에 써 보세요.',
+        more: '연습 기록, 셀프 평가, 코치 피드백 신청, 설정이 모여 있어요.',
+    };
+    // ? 사용법 창 아래 '지금 해 보기' 버튼
+    const GO = {
+        routine: ['워밍업 1 펼치기', () => openRoutine('wu')],
+    };
+    function addGuides() {
+        Object.entries(GUIDE).forEach(([id, txt]) => {
+            const sec = document.getElementById(id + '-section');
+            if (!sec || sec.querySelector(':scope > .vf-guide')) return;
+            const g = el(`<div class="vf-guide"><p></p>${HELP[id] ? `<button type="button" class="vf-guide-btn">따라 하기</button>` : ''}</div>`);
+            g.querySelector('p').textContent = txt;
+            const b = g.querySelector('button');
+            if (b) b.addEventListener('click', () => { tap(); showHelp(id); });
+            sec.prepend(g);
+        });
+    }
+
     // ───────────────────────── 시작 ─────────────────────────
     let started = false;
     async function start() {
@@ -1205,13 +1383,15 @@
         await loadLog();
         await setupPracticeTime();
         trackPractice();
+        await setupTutorial();
         await setupCondition();
         { const last = await store.get('lastRoutine'); if (last) renderResume(last); }
         await setupRange();
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
-        window.switchTab('routine');
+        addGuides();
+        window.switchTab('today');
 
         applyFont(await store.get('fontSize'), false);
         const v = await store.get('voice');
@@ -1228,7 +1408,7 @@
                 const info = SCREENS[current] || {};
                 if (document.querySelector('.vf-intro')) return;
                 if (info.back) switchTab('more');
-                else if (current !== 'routine') switchTab('routine');
+                else if (current !== 'today') switchTab('today');
                 else App.exitApp();
             })).catch(() => {});
         }

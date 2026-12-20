@@ -644,3 +644,66 @@ html.vf-app .vf-coach-k { font-size: .72rem; font-weight: 700; letter-spacing: .
 html.vf-app .vf-coach b { display: block; font-size: 1.05rem; color: var(--text); margin-bottom: 6px; }
 html.vf-app .vf-coach p { font-size: .9rem; line-height: 1.6; color: var(--text2); margin: 0 0 12px; }
 html.vf-app .vf-coach-btn { width: 100%; text-decoration: none; }
+
+/* ── 32. 초보용 탭 구성: 오늘 화면, 처음 5단계, 화면 안내 한 줄 ── */
+#today-section { padding-top: 4px; }
+.vf-tut { margin: 4px 0 18px; padding: 18px 16px 14px; border-radius: 12px; background: var(--card); border: 1px solid #dbe3ee; box-shadow: 0 1px 2px rgba(11, 27, 51, .05); }
+.vf-tut-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.vf-tut-k { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .04em; color: var(--purple); margin-bottom: 4px; }
+.vf-tut-head b { display: block; font-size: 1rem; line-height: 1.45; color: var(--text); word-break: keep-all; }
+.vf-tut-n { flex-shrink: 0; font-size: .9rem; font-weight: 800; color: var(--purple); white-space: nowrap; }
+.vf-tut-bar { height: 6px; margin: 12px 0 6px; border-radius: 3px; background: #e6ecf3; overflow: hidden; }
+.vf-tut-bar i { display: block; height: 100%; border-radius: 3px; background: var(--purple); transition: width .3s; }
+.vf-tut-list { list-style: none; margin: 6px 0 0; padding: 0; }
+.vf-tut-list li { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid #edf1f6; }
+.vf-tut-list li:first-child { border-top: none; }
+.vf-tut-dot { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: .8rem; font-weight: 800; color: var(--muted); background: #eef2f7; }
+.vf-tut-dot svg { width: 16px; height: 16px; }
+.vf-tut-list li.now .vf-tut-dot { background: var(--purple); color: #ffffff; }
+.vf-tut-list li.done .vf-tut-dot { background: #e3f4ec; color: #0b6b48; }
+.vf-tut-txt { flex: 1; min-width: 0; }
+.vf-tut-txt b { display: block; font-size: .92rem; line-height: 1.5; color: var(--text); padding-top: 3px; word-break: keep-all; }
+.vf-tut-list li.done .vf-tut-txt b { color: var(--muted); }
+.vf-tut-txt p { margin: 4px 0 10px; font-size: .82rem; line-height: 1.6; color: var(--text2); word-break: keep-all; }
+html.vf-app .vf-tut-go { width: 100%; min-height: 46px; }
+.vf-tut-list li:not(.now) { align-items: center; }
+.vf-tut-list li:not(.now) .vf-tut-txt b { padding-top: 0; }
+.vf-tut-again { flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; min-width: 44px; padding: 0 2px 0 8px; border: none; background: none; color: var(--purple); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.vf-tut-again svg { width: 15px; height: 15px; }
+.vf-tut-list li.done .vf-tut-again { color: var(--muted); }
+.vf-cond-slot .vf-cond { margin-bottom: 14px; }
+.vf-tut.is-done { padding-bottom: 8px; }
+.vf-tut-toggle { display: block; margin: 6px 0 0; min-height: 40px; }
+.vf-cond-slot .vf-cond { padding: 16px; border-radius: 12px; background: var(--card); border: 1px solid #dbe3ee; }
+.vf-cond-mini { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 0 0 12px; padding: 10px 12px; border-radius: 10px; background: #eef2f7; font-size: .8rem; line-height: 1.5; color: var(--text2); }
+.vf-cond-mini-txt { min-width: 0; word-break: keep-all; }
+.vf-cond-mini-txt b { margin: 0 2px; }
+.vf-cond-mini-go { flex-shrink: 0; min-height: 36px; white-space: nowrap; }
+.vf-day { margin: 0 0 18px; padding: 16px; border-radius: 12px; background: var(--card); border: 1px solid #dbe3ee; }
+.vf-day-head { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
+.vf-day-head b { font-size: 1rem; color: var(--text); }
+.vf-day-nums { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 14px; }
+.vf-day-nums > div { padding: 10px 6px; border-radius: 8px; background: #f3f6fa; text-align: center; }
+.vf-day-nums b { display: block; font-size: 1.25rem; font-weight: 800; color: var(--purple); line-height: 1.2; }
+.vf-day-nums b i { font-style: normal; font-size: .72rem; font-weight: 700; margin-left: 1px; color: var(--text2); }
+.vf-day-nums span { display: block; margin-top: 2px; font-size: .7rem; color: var(--text2); word-break: keep-all; }
+html.vf-app .vf-day-go { width: 100%; min-height: 46px; }
+.vf-guide { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px; padding: 10px 12px; border-left: 3px solid var(--purple); border-radius: 0 8px 8px 0; background: #eef3f9; }
+.vf-guide p { flex: 1; min-width: 0; margin: 0; font-size: .82rem; line-height: 1.55; color: var(--text); word-break: keep-all; }
+.vf-guide-btn { flex-shrink: 0; min-height: 38px; padding: 6px 12px; border: 1px solid var(--purple); border-radius: 8px; background: #ffffff; color: var(--purple); font: inherit; font-size: .78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.vf-guide-btn:active { background: var(--purple); color: #ffffff; }
+html.vf-app .vf-sheet-go { width: 100%; margin-top: 14px; min-height: 46px; }
+a.vf-li { text-decoration: none; color: inherit; }
+.vf-flash { animation: vfFlash 1.4s ease-out 1; }
+@keyframes vfFlash { 0%, 30% { box-shadow: 0 0 0 3px rgba(15, 47, 87, .35); } 100% { box-shadow: 0 0 0 0 rgba(15, 47, 87, 0); } }
+html[data-font="xlarge"] .vf-guide { flex-wrap: wrap; }
+html[data-font="xlarge"] .vf-guide-btn { margin-left: auto; }
+.vf-tut-donesum { align-items: center; }
+.vf-tut-donesum .vf-tut-dot { background: #e3f4ec; color: #0b6b48; }
+.vf-tut-donesum .vf-tut-txt b { color: var(--muted); padding-top: 0; }
+.vf-tut-showdone[aria-expanded="true"] svg { transform: rotate(-90deg); }
+/* 큰 글씨: 빠르기·소리 줄은 이름을 위로, 스케일 이름은 단어 중간에서 끊기지 않게 */
+html[data-font="xlarge"] .vf-ps-row, html[data-font="large"] .vf-ps-row { flex-direction: column; align-items: stretch; gap: 6px; }
+html[data-font="xlarge"] .vf-ps-label, html[data-font="large"] .vf-ps-label { min-width: 0; }
+html.vf-app .scale-selector .sb-name { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
+html[data-font="xlarge"] .scale-selector .sb-name, html[data-font="large"] .scale-selector .sb-name { font-size: .82rem; letter-spacing: -.01em; }
