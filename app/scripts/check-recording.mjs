@@ -12,7 +12,9 @@ const appJS = process.env.VF_APP_JS ? readFileSync(process.env.VF_APP_JS, 'utf8'
 const turn = () => new Promise(resolve => setImmediate(resolve));
 const categoryError = 'AudioSession category is not compatible with audio capture.';
 
-async function fixture(t, { guide = false, ticks, sessionAPI = true, appEvents = {}, sessionConflict } = {}) {
+async function fixture(t, {
+    guide = false, ticks, sessionAPI = true, appEvents = {}, sessionConflict, freshDevices = false, readOnly = false,
+} = {}) {
     const errors = [];
     const virtualConsole = new VirtualConsole().on('jsdomError', e => errors.push(e.message));
     const dom = new JSDOM(html, {
@@ -91,6 +93,12 @@ async function fixture(t, { guide = false, ticks, sessionAPI = true, appEvents =
             });
         },
     };
+    // 전역 객체에 덧붙인 함수가 유지되지 않는 조건을 모의한다. 실제 iOS 동작을 가정하지 않는다.
+    if (freshDevices) {
+        const devices = w.navigator.mediaDevices;
+        Object.defineProperty(w.navigator, 'mediaDevices', { get: () => ({ ...devices }) });
+    }
+    if (readOnly) Object.freeze(w.navigator.mediaDevices);
     const faults = { start: false, bytes: 'test' };
     w.MediaRecorder = class extends w.EventTarget {
         static isTypeSupported(type) { return /^(audio\/mp4|audio\/webm)/.test(type); }
@@ -279,6 +287,129 @@ for (const [label, sessionConflict] of [['동기 예외', 'sync'], ['비동기 �
     });
 }
 
+test('마이크 객체가 달라져도 녹음용 모드로 요청하고 충돌 시 한 번만 복구', async t => {
+    const f = await fixture(t, { freshDevices: true, sessionConflict: 'async' });
+    f.button.click();
+    await settleMic();
+    const message = f.find('[data-slot="before"] .vf-meter-msg').textContent;
+    assert.deepEqual(f.requests.map(r => r.mode), ['play-and-record', 'auto'], message);
+    assert.equal(message, '');
+    f.requests[1].grant();
+    await turn();
+    assert.equal(f.recorders[0].state, 'recording');
+    f.button.click();
+    await turn();
+    f.play.click();
+    await turn();
+    assert.equal(f.urls.get(f.played.at(-1))?.size, 4);
+    f.idle();
+});
+
+test('마이크 객체가 달라져도 안내를 건너뛰지 않고 나중에를 누르면 요청하지 않음', async t => {
+    const f = await fixture(t, { guide: true, freshDevices: true });
+    f.button.click();
+    await turn();
+    assert.equal(f.requests.length, 0);
+    f.find('.vf-sheet-later').click();
+    await turn();
+    assert.equal(f.requests.length, 0);
+    f.idle();
+});
+
+test('전역 마이크 함수가 읽기 전용이어도 녹음 비교는 안내, 녹음, 정지 가능', async t => {
+    const f = await fixture(t, { guide: true, readOnly: true });
+    f.button.click();
+    await turn();
+    assert.equal(f.requests.length, 0);
+    f.find('.vf-sheet [data-act="ok"]').click();
+    await turn();
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.requests[0].mode, 'play-and-record');
+    f.requests[0].grant();
+    await turn();
+    assert.equal(f.recorders[0].state, 'recording');
+    f.button.click();
+    await turn();
+    f.idle();
+});
+
+for (const change of ['입력 조건 복제', '예외 재생성']) {
+    test('녹음은 초기화 후 추가된 전역 함수(' + change + ')에 의존하지 않고 기기 오류에서 복구', async t => {
+        const f = await fixture(t, { sessionConflict: 'sync' });
+        const md = f.w.navigator.mediaDevices;
+        const original = md.getUserMedia.bind(md);
+        let calls = 0;
+        md.getUserMedia = async c => {
+            calls++;
+            if (change === '입력 조건 복제') return original({ ...c });
+            try { return await original(c); }
+            catch (e) { throw new f.w.DOMException(e.message, e.name); }
+        };
+        f.button.click();
+        await settleMic();
+        assert.deepEqual(f.requests.map(r => r.mode), ['play-and-record', 'auto'],
+            f.find('[data-slot="before"] .vf-meter-msg').textContent);
+        assert.equal(calls, 0);
+        f.requests[1].grant();
+        await turn();
+        assert.equal(f.recorders[0].state, 'recording');
+        f.button.click();
+        await turn();
+        f.idle();
+    });
+}
+
+test('세션 상태 조회 실패가 실제 기기 오류를 덮지 않으며 불확실할 때 추가 요청을 하지 않음', async t => {
+    const f = await fixture(t);
+    Object.defineProperty(f.session, 'state', {
+        get() { throw new f.w.DOMException('state unavailable', 'InvalidStateError'); },
+    });
+    f.button.click();
+    await turn();
+    f.requests[0].deny('InvalidStateError', categoryError);
+    await settleMic();
+    assert.equal(f.requests.length, 1);
+    const detail = f.find('[data-slot="before"] .vf-meter-msg').textContent;
+    assert.match(detail, /InvalidStateError · 오디오 모드 · 기기 요청 1회/);
+    assert.doesNotMatch(detail, /미러링|요청 준비/);
+    f.idle();
+});
+
+test('첫 안내 표시 중 발생한 예외를 기기 오류로 분류하거나 미러링으로 단정하지 않음', async t => {
+    const f = await fixture(t, { guide: true });
+    const body = f.w.document.body;
+    const append = body.appendChild.bind(body);
+    body.appendChild = node => {
+        if (node.classList?.contains('vf-sheet')) throw new f.w.DOMException('sheet failed', 'InvalidStateError');
+        return append(node);
+    };
+    f.button.click();
+    await settleMic();
+    assert.equal(f.requests.length, 0);
+    const detail = f.find('[data-slot="before"] .vf-meter-msg').textContent;
+    assert.match(detail, /InvalidStateError · 마이크 안내/);
+    assert.doesNotMatch(detail, /미러링|기기 요청/);
+    f.idle();
+});
+
+test('음정용 일반 마이크도 첫 안내를 거치며 녹음 비교와 사용 여부를 공유', async t => {
+    const f = await fixture(t, { guide: true });
+    const first = f.w.navigator.mediaDevices.getUserMedia({ audio: true });
+    await turn();
+    assert.equal(f.requests.length, 0);
+    f.find('.vf-sheet [data-act="ok"]').click();
+    await turn();
+    assert.equal(f.requests[0].mode, 'play-and-record');
+    f.requests[0].grant();
+    const stream = await first;
+    stream.getTracks().forEach(t => t.stop());
+    await f.start();
+    assert.equal(f.find('.vf-sheet'), null);
+    f.button.click();
+    await turn();
+    f.idle();
+});
+
 test('문서가 활성 상태가 아니라는 InvalidStateError는 자동 재요청하지 않음', async t => {
     const f = await fixture(t);
     f.button.click();
@@ -287,13 +418,15 @@ test('문서가 활성 상태가 아니라는 InvalidStateError는 자동 재요
     await settleMic();
     assert.equal(f.requests.length, 1);
     assert.equal(f.recorders.length, 0);
-    assert.match(f.find('[data-slot="before"] .vf-meter-msg').textContent, /문서 비활성/);
+    const msg = f.find('[data-slot="before"] .vf-meter-msg').textContent;
+    assert.match(msg, /문서 비활성 · 기기 요청 1회/);
+    assert.doesNotMatch(msg, /미러링/);
     f.idle();
 });
 
 test('미리보기 버전과 두 번째 칸에 표시되는 세션 오류의 원인을 구분', async t => {
     const f = await fixture(t);
-    assert.match(f.find('#record-section .vf-rec-note').textContent, /녹음 미리보기 v2/);
+    assert.match(f.find('#record-section .vf-rec-note').textContent, /녹음 미리보기 v3/);
     f.other.click();
     await turn();
     f.requests[0].deny('InvalidStateError', categoryError);
@@ -302,7 +435,9 @@ test('미리보기 버전과 두 번째 칸에 표시되는 세션 오류의 원
     f.requests[1].deny('InvalidStateError', categoryError);
     await settleMic();
     assert.equal(f.requests.length, 2);
-    assert.match(f.find('[data-slot="after"] .vf-meter-msg').textContent, /InvalidStateError · 오디오 모드/);
+    const msg = f.find('[data-slot="after"] .vf-meter-msg').textContent;
+    assert.match(msg, /InvalidStateError · 오디오 모드 · 기기 요청 2회/);
+    assert.doesNotMatch(msg, /미러링/);
     assert.equal(f.find('[data-slot="before"] .vf-meter-msg').textContent, '');
     f.idle();
 });
@@ -370,7 +505,7 @@ test('문서가 보이더라도 앱이 백그라운드로 전환되면 늦은 �
     f.idle();
 });
 
-test('두 번의 InvalidStateError 후 아이폰 안내 표시, 기존 녹음 유지, 직접 재시도 가능', async t => {
+test('두 번의 InvalidStateError 후 원인 미확인 표시, 기존 녹음 유지, 직접 재시도 가능', async t => {
     const f = await fixture(t);
     await f.start();
     f.button.click();
@@ -392,8 +527,8 @@ test('두 번의 InvalidStateError 후 아이폰 안내 표시, 기존 녹음 �
     assert.match(f.find('.vf-toast.show')?.textContent || '', /InvalidStateError/);
     const message = f.find('[data-slot="before"] .vf-meter-msg')?.textContent || '';
     assert.match(message, /InvalidStateError/);
-    assert.match(message, /아이폰|iPhone/i);
-    assert.match(message, /상태 미확인/);
+    assert.doesNotMatch(message, /미러링|요청 준비/);
+    assert.match(message, /상태 미확인 · 기기 요청 2회/);
     f.idle();
     f.play.click();
     await turn();

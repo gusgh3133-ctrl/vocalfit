@@ -499,7 +499,7 @@
                 ${slot('after', '02', '연습 후', '루틴이나 발성 연습을 마치고 같은 소절을 다시 녹음해요.')}
             </div>
             <button type="button" class="btn btn-green vf-ab-btn" disabled>전·후 이어 듣기</button>
-            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.${LIVE ? ' · 녹음 미리보기 v2' : ''}</p>
+            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.${LIVE ? ' · 녹음 미리보기 v3' : ''}</p>
             <div class="card vf-ab-note">
                 <div class="card-label">이번에 바꾼 것 하나</div>
                 <p class="vf-p">막히는 소절은 한 번에 하나만 바꿔서 녹음해 비교해 보세요. 나아진 방법을 한 줄로 남겨 두면 다음에 바로 써먹을 수 있어요.</p>
@@ -543,7 +543,7 @@
     }
     const permissionError = e => ['NotAllowedError', 'SecurityError', 'PermissionDeniedError'].includes(e?.name);
     // WebKit은 문서 비활성과 오디오 세션 충돌 모두에 InvalidStateError를 쓴다.
-    // 메시지가 없는 경우 미러링이나 특정 원인으로 단정하지 않는다.
+    // 기기가 iPhone이라는 사실만으로는 미러링 여부나 원인을 알 수 없다.
     function micStateReason(e) {
         if (/document.*(?:not fully active|inactive|not active|focus)/i.test(e?.message)) return '문서 비활성';
         if (/audio\s*session.*(?:category|compatible|capture)/i.test(e?.message)) return '오디오 모드';
@@ -552,26 +552,30 @@
     function canRetryMic(job) {
         return job === rec && recordingViewActive() && !pendingMic && !anyLiveMic();
     }
+    function retrySessionType() {
+        try {
+            const session = navigator.audioSession;
+            return session?.state === 'interrupted' ? null : session?.type;
+        } catch { return null; }
+    }
     async function requestRecordMic(job) {
-        const md = navigator.mediaDevices;
         const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-        const ask = input => {
-            job.micRequest = { audio: input };
-            return md.getUserMedia(job.micRequest);
-        };
+        // 녹음은 전역 getUserMedia의 덮어쓰기 여부와 무관하게 안내와 모드 설정을 거친다.
+        const ask = input => requestMedia({ audio: input }, job);
         try { return await ask(audio); }
         catch (e) {
             // 기기 입력 요청 자체가 실패한 경우만 한 번 더 시도한다. 두 경로는 중첩하지 않는다.
-            if (job.micError !== e || !canRetryMic(job) || e?.cancelledByUser) throw e;
+            if (job.micStage !== '기기 요청' || !canRetryMic(job) || e?.cancelledByUser) throw e;
             if (e?.name === 'InvalidStateError') {
-                if (micStateReason(e) === '문서 비활성' || navigator.audioSession?.state === 'interrupted') throw e;
+                if (micStateReason(e) === '문서 비활성') throw e;
+                const type = retrySessionType();
                 // 녹음 조건은 유지하고 명시적 세션 지정만 풀어 WebKit이 모드를 선택하게 한다.
-                if (navigator.audioSession?.type === 'auto' || !setSession('auto')) throw e;
+                if (!type || type === 'auto' || !setSession('auto')) throw e;
                 job.autoSession = true;
                 job.retryPending = true;
                 await new Promise(resolve => setTimeout(resolve, 0));
                 job.retryPending = false;
-                if (!canRetryMic(job) || navigator.audioSession?.type !== 'auto' || navigator.audioSession.state === 'interrupted') throw e;
+                if (!canRetryMic(job) || retrySessionType() !== 'auto') throw e;
                 return ask(audio);
             }
             const retryable = ['OverconstrainedError', 'ConstraintNotSatisfiedError', 'NotReadableError',
@@ -602,10 +606,13 @@
         console.warn('[VF 앱] ' + stage + ' 실패', name, e?.message);
         if (stage === '녹음용 마이크' && permissionError(e)) return; // 권한 안내 창에서 처리
         if (stage === '녹음용 마이크' && name === 'InvalidStateError') {
-            const reason = job.micError === e ? micStateReason(e) : '요청 준비';
-            const hint = platform === 'ios' ? 'iPhone 미러링 중에는 마이크를 쓸 수 없어요. 미러링이 꺼진 상태에서 iPhone으로 직접 다시 눌러 주세요.'
-                : '이 화면을 열어 둔 상태에서 다시 눌러 주세요.';
-            const detail = '(' + name + ' · ' + reason + ')';
+            const reason = job.micStage === '기기 요청' ? micStateReason(e) : job.micStage;
+            const hint = reason === '문서 비활성' ? '녹음 화면이 활성화되면 다시 눌러 주세요.'
+                : reason === '오디오 모드' ? '오디오 모드가 녹음과 맞지 않아요. 재생을 멈추고 다시 눌러 주세요.'
+                : reason === '마이크 안내' ? '마이크 안내를 열지 못했어요. 다시 눌러 주세요.'
+                : '마이크를 열지 못했어요. 이 화면에서 잠시 후 다시 눌러 주세요.';
+            const count = job.micAttempts ? ' · 기기 요청 ' + job.micAttempts + '회' : '';
+            const detail = '(' + name + ' · ' + reason + count + ')';
             document.querySelector(`#record-section [data-slot="${job.slot}"] .vf-meter-msg`).textContent = hint + ' ' + detail;
             appToast('마이크를 열지 못했어요. ' + detail);
             return;
@@ -636,10 +643,10 @@
     async function startRecording(slot) {
         if (rec || document.hidden || current !== 'record') return;
         if (!recordingViewActive()) { appToast('앱이 활성화되면 녹음을 다시 눌러 주세요.'); return; }
-        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
+        if (!getDeviceMedia || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
         stopTakePlayback();
         document.querySelector(`#record-section [data-slot="${slot}"] .vf-meter-msg`).textContent = '';
-        const job = { slot, chunks: [] };
+        const job = { slot, chunks: [], micAttempts: 0 };
         rec = job;
         renderTakes();
         try { job.stream = await requestRecordMic(job); }
@@ -959,35 +966,6 @@
         }
         // 트랙을 직접 중지하는 기능도 처리한다. 요청 중에는 재생 모드로 돌리지 않는다.
         if (navigator.audioSession) setInterval(restorePlayback, 2000);
-    }
-    function trackStreams() {
-        const md = navigator.mediaDevices;
-        if (!md || !md.getUserMedia) return;
-        const get = md.getUserMedia.bind(md);
-        md.getUserMedia = async constraints => {
-            if (!constraints?.audio) return get(constraints);
-            // 녹음 비교만 요청 객체로 식별한다. 음정 체크와 분석 요청은 별도로 처리한다.
-            const job = rec?.micRequest === constraints ? rec : null;
-            pendingMic++;
-            const type = job?.autoSession ? 'auto' : 'play-and-record';
-            setSession(type);
-            try {
-                const stream = await get(constraints);
-                liveStreams.add(stream);
-                return stream;
-            } catch (e) {
-                if (job) {
-                    job.micError = e;
-                    console.warn('[VF 앱] 녹음 v2 getUserMedia', e?.name, e?.message,
-                        '요청=' + type, '현재=' + (navigator.audioSession?.type ?? '미지원'),
-                        '화면=' + document.visibilityState, '앱 활성=' + nativeActive);
-                }
-                throw e;
-            } finally {
-                pendingMic--;
-                restorePlayback();
-            }
-        };
     }
 
     // ───────────────────────── 웹 전용 안내 정리 ─────────────────────────
@@ -2036,35 +2014,54 @@
             if (!playing && typeof window.releaseWakeLock === 'function') window.releaseWakeLock();
         }, 3000);
     }
+    let getDeviceMedia = null;
+    async function requestMedia(constraints, job = null) {
+        if (!constraints?.audio) return getDeviceMedia(constraints);
+        if (!micAsked) {
+            if (job) job.micStage = '마이크 안내';
+            const ok = await micSheet('ask');
+            if (!ok || document.hidden || (job && (job !== rec || !recordingViewActive()))) {
+                const e = new Error('cancelled');
+                e.name = 'AbortError';
+                e.cancelledByUser = true;
+                throw e;
+            }
+            micAsked = true;
+            store.set('micIntro', '1');
+        }
+        pendingMic++;
+        const type = job?.autoSession ? 'auto' : 'play-and-record';
+        let stream;
+        try {
+            setSession(type);
+            if (job) {
+                job.micStage = '기기 요청';
+                job.micAttempts++;
+            }
+            stream = await getDeviceMedia(constraints);
+            liveStreams.add(stream);
+        } catch (e) {
+            if (job) console.warn('[VF 앱] 녹음 v3 getUserMedia', e?.name, e?.message,
+                '시도=' + job.micAttempts, '요청=' + type, '현재=' + (retrySessionType() ?? '확인 불가'),
+                '화면=' + document.visibilityState, '앱 활성=' + nativeActive);
+            if (permissionError(e)) micSheet('denied');
+            throw e;
+        } finally {
+            pendingMic--;
+            restorePlayback();
+        }
+        // 화면 켜기 실패가 마이크 요청 자체의 실패로 보고되지 않게 한다.
+        try { keepAwake(); } catch (e) { console.warn('[VF 앱] 화면 유지 실패', e.name); }
+        return stream;
+    }
     async function setupMicGuide() {
         micAsked = (await store.get('micIntro')) === '1';
         const md = navigator.mediaDevices;
-        if (md && md.getUserMedia) {
-            const g = md.getUserMedia.bind(md);
-            md.getUserMedia = async c => {
-                if (c && c.audio && !micAsked) {
-                    const owner = rec;
-                    const ok = await micSheet('ask');
-                    if (!ok || document.hidden || (owner && (owner !== rec || !recordingViewActive()))) {
-                        const e = new Error('cancelled');
-                        e.name = 'AbortError';
-                        e.cancelledByUser = true;
-                        throw e;
-                    }
-                    micAsked = true; store.set('micIntro', '1');
-                }
-                let stream;
-                try { stream = await g(c); }
-                catch (e) {
-                    if (permissionError(e)) micSheet('denied');
-                    throw e;
-                }
-                // 화면 켜기 실패가 마이크 요청 자체의 실패로 보고되지 않게 한다.
-                if (c?.audio) {
-                    try { keepAwake(); } catch (e) { console.warn('[VF 앱] 화면 유지 실패', e.name); }
-                }
-                return stream;
-            };
+        if (md?.getUserMedia) {
+            getDeviceMedia = md.getUserMedia.bind(md);
+            // 기존 웹앱의 음정·분석 호출도 같은 안내, 세션 설정, 스트림 추적을 거친다.
+            try { md.getUserMedia = constraints => requestMedia(constraints); }
+            catch (e) { console.warn('[VF 앱] 음정·분석 마이크 안내 연결 실패', e.name); }
         }
         // 웹앱의 '브라우저에서 허용' 알림은 앱에서는 위 안내로 대신한다
         if (typeof window.vfToast === 'function') {
@@ -2336,7 +2333,7 @@
     async function start() {
         if (started) return;
         started = true;
-        trackStreams();
+        await setupMicGuide();
         buildChrome();
         tidyWebNotes();
         cleanLabels();
@@ -2359,7 +2356,6 @@
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
-        await setupMicGuide();
         setupNextUp();
         await setupAbNotes();
         await setupLesson();
