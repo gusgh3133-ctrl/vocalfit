@@ -184,10 +184,14 @@
     function updateChrome(screen) {
         const info = SCREENS[screen] || { tab: 'more', title: '' };
         if (screen !== 'record') stopRecording();
+        const prevScreen = current;
         current = screen;
         lastInTab[info.tab] = info.tab === 'more' ? 'more' : screen;
         if (info.seg) lastInTab[info.tab] = screen;
-        appbar.querySelector('.vf-title').textContent = info.title;
+        const titleEl = appbar.querySelector('.vf-title');
+        titleEl.textContent = info.title;
+        // 47차: 화면이 바뀌면 화면 읽기(VoiceOver·TalkBack)가 새 화면 이름부터 읽게
+        if (started && screen !== prevScreen) { titleEl.setAttribute('tabindex', '-1'); try { titleEl.focus({ preventScroll: true }); } catch (e) {} }
         appbar.querySelector('.vf-kicker-txt').textContent = info.kicker || 'VOCAL FIT';
         appbar.classList.toggle('has-back', !!info.back);
         appbar.classList.toggle('has-help', !!HELP[screen]);
@@ -792,7 +796,10 @@
         if (go) go.addEventListener('click', () => { tap(); close(); GO[screen][1](); });
         ov.addEventListener('click', e => { if (e.target === ov) close(); });
         ov.querySelector('.vf-sheet-x').addEventListener('click', () => { tap(); close(); });
+        ov.addEventListener('keydown', e => { if (e.key === 'Escape') close(); });
         document.body.appendChild(ov);
+        ov.querySelector('h2').setAttribute('tabindex', '-1');
+        try { ov.querySelector('h2').focus({ preventScroll: true }); } catch (e) {}
     }
 
     // ───────────────────────── 내 음역 기록 ─────────────────────────
@@ -1063,7 +1070,7 @@
         renderTodaySummary();
         const box = document.querySelector('.vf-cond');
         if (!box) return;
-        box.querySelectorAll('[data-cond]').forEach(b => b.classList.toggle('active', b.dataset.cond === condition));
+        box.querySelectorAll('[data-cond]').forEach(b => { const on = b.dataset.cond === condition; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
         const c = CONDITIONS[condition];
         box.querySelector('.vf-cond-note').textContent = c ? c.note : '오늘 목 상태를 고르면 해 볼 루틴을 표시해 드려요.';
         ROUTINE_IDS.forEach(id => {
@@ -1495,7 +1502,10 @@
                 const b = e.target.closest('[data-act]');
                 if (b) { tap(); done(b.dataset.act === 'ok'); }
             });
+            ov.addEventListener('keydown', e => { if (e.key === 'Escape') done(false); });
             document.body.appendChild(ov);
+            const h = ov.querySelector('h2'); h.setAttribute('tabindex', '-1');
+            try { h.focus({ preventScroll: true }); } catch (e) {}
         });
     }
     async function setupMicGuide() {
@@ -1676,6 +1686,7 @@
             const did = d => (practiceLog[dayKey(d)] || []).length > 0 || minutesOf(d) > 0;
             const n = days.filter(did).length;
             wk.querySelector('.vf-week-n').textContent = n >= weekGoal ? `${n}일 · 목표 달성!` : `${n}/${weekGoal}일`;
+            wk.querySelector('.vf-week-n').setAttribute('aria-label', `이번 주 ${n}일 연습, 목표 주 ${weekGoal}일`);
             wk.classList.toggle('met', n >= weekGoal);
             wk.querySelector('.vf-week-days').innerHTML = days.map(d => `<i class="${did(d) ? 'on' : ''}${dayKey(d) === dayKey() ? ' today' : ''}"><small>${WEEKDAY[d.getDay()]}</small></i>`).join('');
             wk.querySelectorAll('[data-goal]').forEach(b => { const on = +b.dataset.goal === weekGoal; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
