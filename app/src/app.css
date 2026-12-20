@@ -789,3 +789,19 @@ html.vf-app .vf-week-goal .vf-chip { min-height: 40px; }
 .vf-hold b i { font-style: normal; font-size: .74rem; margin-left: 2px; color: var(--text2); }
 .vf-hold.on > div:first-child { background: #e3f4ec; }
 .vf-hold.on .vf-hold-now { color: #0b6b48; }
+/* 43. 최근 4주 / 44. 음역 변화 */
+.vf-weeks { margin: 14px 0 4px; padding: 14px; border-radius: 12px; background: var(--card); border: 1px solid #dbe3ee; }
+.vf-weeks-h { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.vf-weeks-h b { font-size: .9rem; color: var(--text); }
+.vf-weeks-h small { font-size: .74rem; color: var(--muted); }
+.vf-weeks-bars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; align-items: end; height: 150px; }
+.vf-weeks-col { display: flex; flex-direction: column; align-items: center; justify-content: flex-end; height: 100%; gap: 4px; }
+.vf-weeks-col i { display: block; width: 70%; max-width: 44px; border-radius: 4px 4px 0 0; background: #b8c7da; }
+.vf-weeks-col.cur i { background: var(--purple); }
+.vf-weeks-v { font-size: .78rem; font-weight: 700; color: var(--text); }
+.vf-weeks-col small { font-size: .72rem; color: var(--text2); white-space: nowrap; }
+.vf-weeks-col em { font-style: normal; font-size: .72rem; color: var(--muted); }
+.vf-weeks-col i { flex: 0 0 auto; max-height: 90px; }
+.vf-range-grow { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #e3f4ec; color: #0b6b48; font-size: .84rem; font-weight: 600; line-height: 1.55; word-break: keep-all; }
+.vf-range-grow[hidden] { display: none; }
+.vf-hist-grow { color: #0b6b48; font-weight: 600; }

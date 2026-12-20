@@ -791,7 +791,7 @@
     const NOTE_KO = ['도', '도#', '레', '레#', '미', '파', '파#', '솔', '솔#', '라', '라#', '시'];
     const noteName = m => NOTE_EN[m % 12] + (Math.floor(m / 12) - 1);
     const noteKo = m => NOTE_KO[m % 12];
-    let range = null, rangeCard = null;
+    let range = null, rangeCard = null, rangeStart = null; // 44차: 첫날 기록을 남겨 두고 얼마나 넓어졌는지 보여 줌
     function spanText(lo, hi) {
         const n = hi - lo, o = Math.floor(n / 12), r = n % 12;
         if (!n) return '한 음';
@@ -815,13 +815,26 @@
             <div class="vf-range-bar" aria-hidden="true">
                 <i style="left:${pct(range.lo)}%;width:${Math.max(1.5, pct(range.hi) - pct(range.lo))}%"></i>
                 <span style="left:0">C2</span><span style="left:25%">C3</span><span style="left:50%">C4</span><span style="left:75%">C5</span><span style="left:100%">C6</span>
-            </div>`;
+            </div>
+            <p class="vf-range-grow"></p>`;
+        const g = body.querySelector('.vf-range-grow');
+        g.textContent = rangeGrowText();
+        g.hidden = !g.textContent;
+    }
+    function rangeGrowText() {
+        if (!range || !rangeStart || rangeStart.d === dayKey()) return '';
+        const up = Math.max(0, range.hi - rangeStart.hi), down = Math.max(0, rangeStart.lo - range.lo);
+        const when = `${+rangeStart.d.slice(5, 7)}월 ${+rangeStart.d.slice(8, 10)}일`;
+        if (!up && !down) return `${when} 처음 기록(${noteName(rangeStart.lo)}–${noteName(rangeStart.hi)})과 같아요.`;
+        return `${when} 처음 기록보다 ${[up ? `높은 쪽 ${spanText(0, up)}` : '', down ? `낮은 쪽 ${spanText(0, down)}` : ''].filter(Boolean).join(', ')} 넓어졌어요.`;
     }
     async function setupRange() {
         const piano = document.getElementById('vf-p88');
         const anchor = piano ? piano.parentElement : document.querySelectorAll('#pitch-section > .card')[1];
         if (!anchor) return;
         try { range = JSON.parse(await store.get('vocalRange') || 'null'); } catch (e) { range = null; }
+        try { rangeStart = JSON.parse(await store.get('rangeStart') || 'null'); } catch (e) { rangeStart = null; }
+        if (range && !rangeStart) { rangeStart = { lo: range.lo, hi: range.hi, d: dayKey() }; store.set('rangeStart', JSON.stringify(rangeStart)); }
         rangeCard = el(`<div class="card vf-range">
             <div class="vf-range-head">
                 <div class="card-label">내 음역 기록</div>
@@ -844,6 +857,8 @@
             if (range && d.midi >= range.lo && d.midi <= range.hi) return;
             range = range ? { lo: Math.min(range.lo, d.midi), hi: Math.max(range.hi, d.midi) } : { lo: d.midi, hi: d.midi };
             store.set('vocalRange', JSON.stringify(range));
+            // 첫날에는 그날 낸 음까지 처음 기록에 넣고, 다음 날부터는 그대로 둔다
+            if (!rangeStart || rangeStart.d === dayKey()) { rangeStart = { lo: Math.min(range.lo, rangeStart ? rangeStart.lo : 999), hi: Math.max(range.hi, rangeStart ? rangeStart.hi : 0), d: rangeStart ? rangeStart.d : dayKey() }; store.set('rangeStart', JSON.stringify(rangeStart)); }
             reset.hidden = false;
             renderRange();
         });
@@ -983,6 +998,8 @@
                 <div><small>연속</small><b>${streak}<i>일</i></b><span>${weekMin ? `최근 7일 ${weekMin}분` : streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
                 <div><small>내 음역</small><b class="vf-hist-range">${range ? `${noteName(range.lo)}–${noteName(range.hi)}` : '–'}</b><span>${range ? spanText(range.lo, range.hi) : '음정 체크에서 기록'}</span></div>
             </div>
+            ${weeksChart()}
+            ${rangeGrowText() ? `<p class="vf-rec-note vf-hist-grow">${rangeGrowText()}</p>` : ''}
             <div class="vf-sec-head"><span class="vf-kicker">${ICON.wave}<span>LAST 14 DAYS</span></span><h2 class="vf-sec-title">최근 2주</h2></div>
             <div class="vf-cal" role="img" aria-label="최근 2주 연습한 날">
                 ${days.map(d => `<div class="vf-cal-day${dayKey(d) === dayKey() ? ' today' : ''}" data-n="${Math.min(cnt(d), 5)}"><small>${WEEKDAY[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('')}
@@ -998,6 +1015,27 @@
             if (!confirm('연습 기록을 모두 지울까요? 음역 기록은 그대로 남아요.')) return;
             practiceLog = {}; saveLog(); practiceTime = {}; store.set('practiceTime', '{}'); condLog = {}; store.set('condLog', '{}'); renderPractice(); renderHistory();
         });
+    }
+
+    // 43차: 최근 4주 주별 연습 시간 (월~일 묶음, 이번 주가 맨 오른쪽)
+    function weeksChart() {
+        const now = new Date(), mon = new Date(now);
+        mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+        const weeks = [3, 2, 1, 0].map(back => {
+            const start = new Date(mon); start.setDate(mon.getDate() - back * 7);
+            let min = 0, days = 0;
+            for (let i = 0; i < 7; i++) { const d = new Date(start); d.setDate(start.getDate() + i); const m = minutesOf(d); min += m; if (m || (practiceLog[dayKey(d)] || []).length) days++; }
+            return { start, min, days, cur: back === 0 };
+        });
+        const max = Math.max(10, ...weeks.map(w => w.min));
+        return `<div class="vf-weeks">
+            <div class="vf-weeks-h"><b>최근 4주 연습 시간</b><small>재생한 시간만 세요</small></div>
+            <div class="vf-weeks-bars">${weeks.map(w => `<div class="vf-weeks-col${w.cur ? ' cur' : ''}">
+                <span class="vf-weeks-v">${w.min}분</span>
+                <i style="height:${Math.max(4, Math.round(w.min / max * 100))}%"></i>
+                <small>${w.cur ? '이번 주' : `${w.start.getMonth() + 1}.${w.start.getDate()}~`}</small>
+                <em>${w.days}일</em></div>`).join('')}</div>
+        </div>`;
     }
 
     // ───────────────────────── 오늘 목 상태에 맞춘 추천 ─────────────────────────
