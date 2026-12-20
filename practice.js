@@ -94,7 +94,7 @@
         const tile = (act, icon, t, sub, cls = '') => `<button class="pr-tile ${cls}" data-act="${act}"><span class="pr-tile-ic">${icon}</span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
         return `<div class="pr-hero">
             <div class="pr-hero-t">🎯 개인 피드백</div>
-            <div class="pr-hero-s">녹음을 올리면 코치가 내 목소리에 맞는<br>연습 플랜 1~5를 짜 드려요.</div>
+            <div class="pr-hero-s"><b>레슨 없는 날에도</b> 코치 피드백을 받아요.<br>녹음을 올리면 내 목소리에 맞는<br>발성 연습 루틴 5가지를 짜 드려요.</div>
         </div>
         ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}
         <div class="pr-tiles">
@@ -115,8 +115,23 @@
                 <div><b>4</b><span>연습 후 다시 녹음</span></div>
             </div>
         </div>
-        ${BOOKING_URL ? `<div class="card pr-book"><div class="pr-help">보컬핏 레슨생이 아니신가요? 네이버 예약에서 피드백을 결제하신 뒤 글을 남겨 주세요.</div>
-            <a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버 예약으로 결제하기</a></div>` : ''}
+        <div class="card pr-class">
+            <div class="pr-class-tag">피드백 레슨반</div>
+            <div class="pr-class-t">바쁜 직장인, 레슨이 부담스러운 분도<br>내 시간에 맞춰 피드백 받으세요</div>
+            <ul class="pr-class-list">
+                <li><b>보컬핏 레슨생</b> — 레슨 외 시간에도 바로 신청할 수 있어요.</li>
+                <li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>
+            </ul>
+            <div class="pr-class-box">
+                <div class="pr-class-box-t">1회 결제 시 받는 것</div>
+                <div class="pr-class-items">
+                    <span>🎼 발성 연습 루틴 5가지</span>
+                    <span>🗣 내 녹음에 대한 코치 피드백</span>
+                </div>
+            </div>
+            <div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤, <b>예약자 이름에서 성을 뺀 이름</b>을 닉네임으로 글을 남겨 주세요.</div>
+            ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버 예약으로 결제하기</a>` : ''}
+        </div>
         <div class="pr-foot">${admin
             ? `<button class="pr-link" data-act="admin-out">관리자 모드 끄기</button>`
             : `<button class="pr-link" data-act="admin">관리자</button>`}</div>
