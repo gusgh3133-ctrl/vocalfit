@@ -322,7 +322,7 @@
         s.querySelector('.vf-wipe').addEventListener('click', async () => {
             tap();
             if (!confirm('연습 기록, 목 상태, 음역, 메모, 즐겨찾기, 설정을 모두 지울까요? 되돌릴 수 없어요.')) return;
-            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'lessonPast', 'myType', 'streakShown', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
+            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'lessonPast', 'myType', 'streakShown', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'lastRiff', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
             try { if (Prefs && Prefs.clear) await Prefs.clear(); } catch (e) {}
             for (const k of keys) { try { if (Prefs) await Prefs.remove({ key: k }); } catch (e) {} try { localStorage.removeItem('vf.' + k); } catch (e) {} }
             location.reload();
@@ -1317,6 +1317,27 @@
             window.riffRenderList.vfWrapped = true;
         }
         applyRiffFilter();
+        await setupRiffResume(bar);
+    }
+    // 59차: 지난번에 연습한 리프를 목록 위에 '이어서 하기'로
+    async function setupRiffResume(bar) {
+        const list = (() => { try { return Function('return RIFFS')(); } catch (e) { return null; } })();
+        if (!list || typeof window.riffSelectRiff !== 'function') return;
+        const btn = el(`<button type="button" class="vf-resume vf-riff-resume" hidden><span class="vf-resume-k">이어서 하기</span><b></b><span class="vf-resume-go">${ICON.chevron}</span></button>`);
+        bar.before(btn);
+        const show = id => {
+            const r = list.find(x => x.id === id);
+            btn.hidden = !r;
+            if (r) { btn.dataset.id = id; btn.querySelector('b').textContent = r.nameKo; }
+        };
+        btn.addEventListener('click', () => { tap(); window.riffSelectRiff(+btn.dataset.id); });
+        const orig = window.riffSelectRiff;
+        if (!orig.vfResume) {
+            window.riffSelectRiff = function (id) { const r = orig.apply(this, arguments); store.set('lastRiff', String(id)); show(+id); return r; };
+            window.riffSelectRiff.vfResume = true;
+        }
+        const last = parseInt(await store.get('lastRiff') || '', 10);
+        if (!isNaN(last)) show(last);
     }
 
     // ───────────────────────── 셀프 평가 정리 ─────────────────────────
