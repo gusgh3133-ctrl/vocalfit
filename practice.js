@@ -29,6 +29,13 @@
         filter: 'all', q: '',
         planDraft: null, coachDraft: null, dirty: false, cmtDraft: '', others: [],
     };
+    // 코치별 회당 가격: 정해지면 price에 숫자(원)를 넣으세요. 비워 두면 '오픈 전'으로 보여요.
+    const COACHES = [
+        { id: 'kei',    name: '케이 코치', sub: '발성 원리와 꾸준한 훈련', price: '' },
+        { id: 'ryueun', name: '류은 코치', sub: '재미있게, 곡에 바로 적용', price: '' },
+    ];
+    const coachName = id => (COACHES.find(c => c.id === id) || {}).name || '';
+    const priceTxt = c => c.price ? `회당 ${Number(c.price).toLocaleString('ko-KR')}원` : '가격 오픈 전';
     const CONCERNS = ['고음', '목이 쉬어요', '음정', '호흡', '발음', '음색', '성구 전환', '리듬·박자', '곡 연습', '오디션·공연'];
     const myPosts = () => { try { return JSON.parse(localStorage.getItem('vfMyPosts') || '{}'); } catch { return {}; } };
     const saveMyPost = (id, pw) => { try { const m = myPosts(); if (pw) m[id] = pw; else delete m[id]; localStorage.setItem('vfMyPosts', JSON.stringify(m)); } catch {} };
@@ -122,6 +129,7 @@
                 <li><b>보컬핏 레슨생</b> — 레슨 외 시간에도 바로 신청할 수 있어요.</li>
                 <li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>
             </ul>
+            <div class="pr-class-coaches">${COACHES.map(c => `<div class="pr-class-coach"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></div>`).join('')}</div>
             <div class="pr-class-box">
                 <div class="pr-class-box-t">1회 결제 시 받는 것</div>
                 <div class="pr-class-items">
@@ -153,7 +161,7 @@
             <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
                 <span class="pr-item-main">
                     <span class="pr-item-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname)}님의 피드백 요청`}</span>
-                    <span class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
+                    <span class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
                 </span>
                 <span class="pr-badges">
                     ${status}
@@ -172,6 +180,7 @@
         if (admin && S.filter === 'wait') list = list.filter(p => !p.planned);
         if (admin && S.filter === 'done') list = list.filter(p => p.planned);
         if (admin && S.filter === 'new') list = list.filter(p => p.newVoice || p.newComment || !p.seen);
+        if (admin && S.coachF) list = list.filter(p => p.coach === S.coachF);
         if (S.q) list = list.filter(p => (p.nickname + ' ' + (p.title || '')).toLowerCase().includes(S.q.toLowerCase()));
         const items = list.length ? list.map(itemHtml).join('')
             : `<div class="pr-empty">${S.busy ? '불러오는 중…' : (S.posts.length ? '찾는 글이 없어요.' : '아직 글이 없어요.')}</div>`;
@@ -181,6 +190,10 @@
             ${admin ? `<div class="pr-filter">
                 ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료']].map(([k, t]) =>
                     `<button class="pr-chip${(S.filter || 'all') === k ? ' on' : ''}" data-filter="${k}">${t}</button>`).join('')}
+            </div>
+            <div class="pr-filter" style="margin-top:0;">
+                ${[['', '모든 코치'], ...COACHES.map(c => [c.id, c.name])].map(([k, t]) =>
+                    `<button class="pr-chip${(S.coachF || '') === k ? ' on' : ''}" data-coachf="${k}">${t}</button>`).join('')}
             </div>` : `<div class="pr-help" style="margin-bottom:8px;">${S.mineOnly ? '이 기기에서 기억한 내 글이에요.' : '내 닉네임을 찾아 누르고, 글 비밀번호를 입력하세요.'}</div>`}
             ${S.mineOnly ? '' : `<input class="pr-input pr-search" id="pr-q" placeholder="${admin ? '닉네임·제목 검색' : '닉네임 검색'}" value="${esc(S.q || '')}">`}
             ${S.msg ? `<div class="pr-msg">${esc(S.msg)}</div>` : ''}
@@ -208,6 +221,10 @@
                 레슨생은 <b>성을 빼고 이름만</b> 써 주시면 쌤이 알아볼 수 있어요. 예) 김민지 → <b>민지</b><br>
                 네이버 예약으로 결제하셨다면 <b>예약자 이름에서 성을 뺀 이름</b>으로 써 주세요.<br>
                 전화번호 같은 개인 정보는 쓰지 마세요.</div>
+
+            <div class="pr-field-label">피드백 받을 코치</div>
+            <div class="pr-coach-pick">${COACHES.map(c => `<button type="button" class="pr-coach-opt${d.coach === c.id ? ' on' : ''}" data-coach="${c.id}"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></button>`).join('')}</div>
+            <div class="pr-help">레슨생은 레슨받는 코치를 골라 주세요. 레슨생이 아닌 분은 결제하신 코치를 골라 주세요.</div>
 
             <div class="pr-field-label">비밀번호 설정</div>
             <input class="pr-input" id="pr-pw" data-d="pw" type="password" maxlength="20" autocomplete="new-password" placeholder="4자 이상" value="${esc(d.pw)}">
@@ -342,7 +359,7 @@
         <div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>${admin ? '요청 보기' : '내 피드백'}</b></div>
         <div class="card pr-post">
             <div class="pr-post-title" style="margin-top:0;">${esc(p.title)}</div>
-            <div class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${admin ? ' · <b class="pr-admin-tag">관리자</b>' : ''}</div>
+            <div class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${admin ? ' · <b class="pr-admin-tag">관리자</b>' : ''}</div>
             ${statusBar(p)}
             ${(p.concerns || []).length ? `<div class="pr-chips static">${p.concerns.map(c => `<span class="pr-chip on">${esc(c)}</span>`).join('')}</div>` : ''}
             ${p.song || p.practiceTime ? `<div class="pr-slot-grid" style="margin-top:8px;">${p.song ? `<span><em>곡</em>${esc(p.song)}</span>` : ''}${p.practiceTime ? `<span><em>하루 연습</em>${esc(p.practiceTime)}</span>` : ''}</div>` : ''}
@@ -662,7 +679,12 @@
             const k = cs.indexOf(c); if (k < 0) cs.push(c); else cs.splice(k, 1);
             b.classList.toggle('on', k < 0); saveDraft();
         });
+        el.querySelectorAll('[data-coach]').forEach(b => b.onclick = () => {
+            S.draft.coach = b.dataset.coach; saveDraft();
+            el.querySelectorAll('[data-coach]').forEach(x => x.classList.toggle('on', x === b));
+        });
         el.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { S.filter = b.dataset.filter; render(); });
+        el.querySelectorAll('[data-coachf]').forEach(b => b.onclick = () => { S.coachF = b.dataset.coachf; render(); });
         const q = document.getElementById('pr-q');
         if (q) q.oninput = () => { S.q = q.value; const pos = q.selectionStart; render(); const q2 = document.getElementById('pr-q'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
         const planInput = () => { S.planDraft = collectPlan(); S.coachDraft = collectCoach(); if (!S.dirty) { S.dirty = true; const sb = el.querySelector('[data-act=save-plan]'); if (sb) sb.textContent = '플랜 저장 (저장 안 된 변경 있음)'; } };
@@ -731,11 +753,12 @@
         case 'submit': {
             const d = S.draft;
             const nickname = (d.nick || '').trim(), pw = d.pw || '', pw2 = d.pw2 || '', title = (d.title || '').trim(), content = (d.content || '').trim();
-            const extra = { concerns: d.concerns || [], song: (d.song || '').trim(), practiceTime: d.practiceTime || '' };
+            const extra = { coach: d.coach || '', concerns: d.concerns || [], song: (d.song || '').trim(), practiceTime: d.practiceTime || '' };
             const fail = m => { S.msg = m; render(); };
             if (!nickname) return fail('닉네임을 적어 주세요.');
             if (pw.length < 4) return fail('비밀번호는 4자 이상으로 정해 주세요.');
             if (pw !== pw2) return fail('비밀번호 두 개가 서로 달라요.');
+            if (!d.coach) return fail('피드백 받을 코치를 골라 주세요.');
             if (!title) return fail('제목을 적어 주세요.');
             if (S.rec) return fail('녹음을 먼저 멈춰 주세요.');
             if (!d.consent) return fail('아래 안내에 동의 체크를 해 주세요.');
