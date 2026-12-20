@@ -270,6 +270,8 @@
             </div>` : ''}
             <div class="card">
                 <button type="button" class="btn btn-ghost" id="vf-replay-intro">첫 실행 안내 다시 보기</button>
+                <button type="button" class="btn btn-ghost" id="vf-reset-tut">처음 5단계 체크 처음부터</button>
+                <p class="vf-p vf-reset-note">학생에게 폰을 건네 처음부터 따라 하게 할 때 써요. 연습 기록은 그대로예요.</p>
             </div>
         </section>`);
         s.querySelectorAll('[data-voice]').forEach(b => b.addEventListener('click', () => {
@@ -277,6 +279,13 @@
             applyVoice(b.dataset.voice, true);
         }));
         s.querySelector('#vf-replay-intro').addEventListener('click', () => { tap(); showIntro(); });
+        s.querySelector('#vf-reset-tut').addEventListener('click', () => {
+            tap();
+            tut = condition ? { cond: 1 } : {}; tutOpen = null; tutShowDone = false; // 오늘 목 상태를 이미 골랐으면 1단계는 체크해 둔다
+            store.set('tutorial', JSON.stringify(tut));
+            renderTutorial();
+            switchTab('today');
+        });
         s.querySelectorAll('[data-font]').forEach(b => b.addEventListener('click', () => { tap(); applyFont(b.dataset.font, true); }));
         const reload = s.querySelector('#vf-reload');
         if (reload) reload.addEventListener('click', () => location.reload());

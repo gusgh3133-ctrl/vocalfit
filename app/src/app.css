@@ -707,3 +707,5 @@ html[data-font="xlarge"] .vf-ps-row, html[data-font="large"] .vf-ps-row { flex-d
 html[data-font="xlarge"] .vf-ps-label, html[data-font="large"] .vf-ps-label { min-width: 0; }
 html.vf-app .scale-selector .sb-name { overflow-wrap: normal; word-break: keep-all; hyphens: none; }
 html[data-font="xlarge"] .scale-selector .sb-name, html[data-font="large"] .scale-selector .sb-name { font-size: .82rem; letter-spacing: -.01em; }
+#vf-reset-tut { margin-top: 10px; }
+.vf-reset-note { margin: 8px 2px 0; font-size: .74rem; color: var(--muted); }
