@@ -466,7 +466,8 @@
     const REC_MAX = 30;
     const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice'; // 웹 개인 피드백 (앱 안에서는 결제·가격 안내 없음)
     const takes = { before: null, after: null };
-    let rec = null; // { slot, recorder, stream, chunks, timer, started }
+    // 권한 안내를 기다리는 동안에도 하나의 요청만 소유한다. 화면을 나가면 이 객체를 무효화한다.
+    let rec = null;
     function pickMime() {
         if (!window.MediaRecorder || !MediaRecorder.isTypeSupported) return '';
         return ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm'].find(t => MediaRecorder.isTypeSupported(t)) || '';
@@ -522,61 +523,109 @@
         document.querySelectorAll('#record-section .vf-take').forEach(t => {
             const id = t.dataset.slot, take = takes[id], on = rec && rec.slot === id;
             const rb = t.querySelector('.vf-rec-btn');
-            rb.textContent = on ? '녹음 멈추기' : take ? '다시 녹음' : '녹음';
-            rb.classList.toggle('btn-red', !!on);
-            rb.classList.toggle('btn-outline', !on);
-            rb.disabled = !!rec && !on;
+            const active = !!(on && rec.recorder && !rec.stopping);
+            let label = take ? '다시 녹음' : '녹음';
+            if (on) label = rec.stopping ? '마치는 중…' : active ? '녹음 멈추기' : '준비 중…';
+            rb.textContent = label;
+            rb.classList.toggle('btn-red', active);
+            rb.classList.toggle('btn-outline', !active);
+            rb.disabled = !!rec && !active;
             t.querySelector('.vf-play-btn').disabled = !take || !!rec;
-            t.querySelector('.vf-take-time').textContent = on ? `녹음 중 ${fmt((Date.now() - rec.started) / 1000)}` : take ? fmt(take.sec) : '녹음 없음';
-            t.classList.toggle('is-rec', !!on);
+            t.querySelector('.vf-take-time').textContent = active ? `녹음 중 ${fmt((Date.now() - rec.started) / 1000)}` : take ? fmt(take.sec) : '녹음 없음';
+            t.classList.toggle('is-rec', active);
         });
         const ab = document.querySelector('#record-section .vf-ab-btn');
         if (ab) ab.disabled = !(takes.before && takes.after) || !!rec;
     }
-    async function startRecording(slot) {
-        if (rec) return;
-        if (!navigator.mediaDevices || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
-        let stream;
-        try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
+    const permissionError = e => ['NotAllowedError', 'SecurityError', 'PermissionDeniedError'].includes(e?.name);
+    async function requestRecordMic(job) {
+        const md = navigator.mediaDevices;
+        const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
+        try { return await md.getUserMedia({ audio }); }
         catch (e) {
-            console.warn('[VF 앱] 녹음용 마이크 실패', e && e.name, e && e.message);
-            if (!(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'))) appToast('녹음을 시작하지 못했어요. 앱을 닫았다가 다시 열어 주세요.');
-            return; // 권한 거부 안내 창은 마이크 안내(31·32차)에서 띄움
+            // 첫 사용 안내 취소·권한 거부·화면 이탈에는 두 번째 요청을 보내지 않는다.
+            const retryable = ['OverconstrainedError', 'ConstraintNotSatisfiedError', 'NotReadableError',
+                'TrackStartError', 'AbortError', 'NotSupportedError', 'TypeError'];
+            if (rec !== job || document.hidden || e?.cancelledByUser || !retryable.includes(e?.name)) throw e;
+            console.warn('[VF 앱] 녹음용 마이크 기본 설정으로 한 번 재시도', e.name);
+            return md.getUserMedia({ audio: true });
         }
-        const mime = pickMime();
-        let recorder;
-        try { recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
-        catch (e) {
-            console.warn('[VF 앱] 녹음기 만들기 실패', mime, e && e.name, e && e.message);
-            stream.getTracks().forEach(t => t.stop());
-            appToast('이 기기에서 녹음을 시작하지 못했어요.');
+    }
+    function releaseRecording(job) {
+        clearInterval(job.timer);
+        if (job.recorder) {
+            for (const event of ['onstop', 'onstart', 'onerror', 'ondataavailable']) job.recorder[event] = null;
+        }
+        if (job.stream) job.stream.getTracks().forEach(t => t.stop());
+        if (rec === job) {
+            rec = null;
+            stopMeter();
+            renderTakes();
+        }
+        restorePlayback();
+    }
+    function recordingFailed(job, stage, e) {
+        if (job !== rec) return;
+        releaseRecording(job);
+        if (e?.cancelledByUser || document.hidden) return;
+        const name = e?.name || 'UnknownError';
+        console.warn('[VF 앱] ' + stage + ' 실패', name, e?.message);
+        if (stage === '녹음용 마이크' && permissionError(e)) return; // 권한 안내 창에서 처리
+        const msg = stage === '녹음용 마이크' ? '마이크를 열지 못했어요. 잠시 후 다시 눌러 주세요.'
+            : '녹음을 완료하지 못했어요. 다시 시도해 주세요.';
+        appToast(msg + ' (' + name + ')');
+    }
+    function finishRecording(job) {
+        if (rec !== job) return;
+        const { slot, chunks, recorder, started } = job;
+        const bytes = chunks.reduce((sum, c) => sum + c.size, 0);
+        const sec = Math.min(REC_MAX, (Date.now() - started) / 1000);
+        console.log('[VF 앱] 녹음 끝', slot, '조각=' + chunks.length, '크기=' + bytes + 'B', '길이=' + sec.toFixed(1) + '초');
+        if (bytes) {
+            // 새 URL을 만드는 단계까지 성공한 뒤에만 직전 녹음을 교체한다.
+            const previous = takes[slot];
+            try {
+                const type = recorder.mimeType || chunks[0].type || 'audio/mp4';
+                const url = URL.createObjectURL(new Blob(chunks, { type }));
+                takes[slot] = { url, sec };
+            } catch (e) { recordingFailed(job, '녹음 데이터 생성', e); return; }
+            if (previous) URL.revokeObjectURL(previous.url);
+        } else appToast('녹음된 소리가 없어요. 다시 녹음해 주세요.');
+        releaseRecording(job);
+        if (takes.before && takes.after) tutDone('record');
+    }
+    async function startRecording(slot) {
+        if (rec || document.hidden) return;
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
+        stopTakePlayback();
+        const job = { slot, chunks: [] };
+        rec = job;
+        renderTakes();
+        try { job.stream = await requestRecordMic(job); }
+        catch (e) { recordingFailed(job, '녹음용 마이크', e); return; }
+        if (rec !== job || document.hidden) { releaseRecording(job); return; }
+        const tracks = job.stream.getAudioTracks();
+        if (!tracks.some(t => t.readyState === 'live')) {
+            recordingFailed(job, '녹음용 마이크', new DOMException('No live audio track', 'NotReadableError'));
             return;
         }
-        console.log('[VF 앱] 녹음 시작', slot, '형식=' + (recorder.mimeType || mime || '기본'), '마이크=' + stream.getAudioTracks().map(t => t.readyState + (t.muted ? '(음소거)' : '')).join(','));
-        const chunks = [];
-        recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-        const started = Date.now();
-        rec = { slot, recorder, stream, chunks, started };
-        recorder.onstop = () => {
-            stopMeter();
-            stream.getTracks().forEach(t => t.stop());
-            const bytes = chunks.reduce((a, c) => a + c.size, 0);
-            console.log('[VF 앱] 녹음 끝', slot, '조각=' + chunks.length, '크기=' + bytes + 'B', '길이=' + ((Date.now() - started) / 1000).toFixed(1) + '초');
-            if (!bytes) appToast('녹음된 소리가 없어요. 마이크를 가리지 않았는지 보고 다시 녹음해 주세요.');
-            if (chunks.length) {
-                if (takes[slot]) URL.revokeObjectURL(takes[slot].url);
-                const blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/mp4' });
-                takes[slot] = { url: URL.createObjectURL(blob), sec: Math.min(REC_MAX, (Date.now() - started) / 1000) };
-            }
-            if (rec && rec.recorder === recorder) { clearInterval(rec.timer); rec = null; }
-            if (takes.before && takes.after) tutDone('record');
-            renderTakes();
-        };
-        recorder.start();
-        startMeter(stream, slot);
-        rec.timer = setInterval(() => {
-            if (!rec) return;
-            if ((Date.now() - rec.started) / 1000 >= REC_MAX) stopRecording(); else renderTakes();
+        try {
+            const mime = pickMime();
+            const recorder = new MediaRecorder(job.stream, mime ? { mimeType: mime } : undefined);
+            job.recorder = recorder;
+            recorder.ondataavailable = e => { if (rec === job && e.data?.size) job.chunks.push(e.data); };
+            recorder.onerror = e => recordingFailed(job, '녹음 중', e.error || e);
+            recorder.onstop = () => finishRecording(job);
+            recorder.onstart = () => console.log('[VF 앱] 녹음 시작', slot, '형식=' + (recorder.mimeType || mime || '기본'),
+                '마이크=' + tracks.map(t => t.readyState + (t.muted ? '(음소거)' : '')).join(','));
+            job.started = Date.now();
+            recorder.start();
+        } catch (e) { recordingFailed(job, job.recorder ? '녹음 시작' : '녹음기 만들기', e); return; }
+        if (rec !== job) return;
+        startMeter(job.stream, slot);
+        job.timer = setInterval(() => {
+            if (rec !== job) return;
+            if (Date.now() - job.started >= REC_MAX * 1000) stopRecording(); else renderTakes();
         }, 250);
         renderTakes();
     }
@@ -587,8 +636,9 @@
         const card = document.querySelector(`#record-section .vf-take[data-slot="${slot}"]`);
         const AC = window.AudioContext || window.webkitAudioContext;
         if (!card || !AC) return;
+        let ctx;
         try {
-            const ctx = new AC();
+            ctx = new AC();
             if (ctx.state === 'suspended') ctx.resume().catch(() => {});
             const an = ctx.createAnalyser();
             an.fftSize = 1024;
@@ -615,7 +665,10 @@
                 meter.raf = requestAnimationFrame(loop);
             };
             meter = { ctx, card, raf: requestAnimationFrame(loop) };
-        } catch (e) { stopMeter(); }
+        } catch (e) {
+            card.classList.remove('metering');
+            try { ctx?.close().catch(() => {}); } catch (_) {}
+        }
     }
     function stopMeter() {
         if (!meter) return;
@@ -626,30 +679,44 @@
         card.dataset.level = '';
         card.querySelector('.vf-meter i').style.width = '0';
         card.querySelector('.vf-meter-msg').textContent = '';
-        try { ctx.close(); } catch (e) {}
+        try { ctx.close().catch(() => {}); } catch (e) {}
     }
     function stopRecording() {
+        const job = rec;
+        if (!job || job.stopping) return;
+        if (!job.recorder) { releaseRecording(job); return; }
+        job.stopping = true;
+        clearInterval(job.timer);
         stopMeter();
-        if (!rec || rec.stopping) return;
-        rec.stopping = true;
-        clearInterval(rec.timer);
-        try { if (rec.recorder.state !== 'inactive') rec.recorder.stop(); else { rec.stream.getTracks().forEach(t => t.stop()); rec = null; renderTakes(); } }
-        catch (e) { rec.stream.getTracks().forEach(t => t.stop()); rec = null; renderTakes(); }
+        renderTakes();
+        // inactive로 바뀐 직후에도 마지막 dataavailable과 stop 이벤트가 도착한다.
+        try { if (job.recorder.state !== 'inactive') job.recorder.stop(); }
+        catch (e) { recordingFailed(job, '녹음 종료', e); }
     }
-    let player = null;
+    let player = null, nextTakeTimer = 0;
+    function stopTakePlayback() {
+        clearTimeout(nextTakeTimer);
+        if (player) { player.onended = null; player.pause(); player = null; }
+    }
     function playTakes(ids) {
-        if (player) { player.pause(); player = null; }
+        if (rec) return;
+        stopTakePlayback();
         const list = ids.map(id => takes[id]).filter(Boolean);
         const next = () => {
             const t = list.shift();
             if (!t) { player = null; return; }
             // 녹음 겸용 모드로 남아 있으면 아이폰이 수화기(작은 스피커)로 재생해서 안 들리는 것처럼 된다
-            try { if (navigator.audioSession && !anyLiveMic()) navigator.audioSession.type = 'playback'; } catch (e) {}
-            player = new Audio(t.url);
-            player.onended = () => setTimeout(next, 600);
-            player.onerror = () => console.warn('[VF 앱] 녹음 재생 오류', player && player.error && player.error.code);
-            player.play().then(() => console.log('[VF 앱] 녹음 재생 시작, ' + audioState()))
-                .catch(e => { console.warn('[VF 앱] 녹음 재생 실패', e && e.name); appToast('녹음을 재생하지 못했어요. 다시 눌러 주세요.'); player = null; });
+            restorePlayback();
+            const audio = player = new Audio(t.url);
+            audio.onended = () => { if (player === audio) nextTakeTimer = setTimeout(next, 600); };
+            audio.onerror = () => console.warn('[VF 앱] 녹음 재생 오류', audio.error?.code);
+            audio.play().then(() => console.log('[VF 앱] 녹음 재생 시작, ' + audioState()))
+                .catch(e => {
+                    if (player !== audio) return;
+                    console.warn('[VF 앱] 녹음 재생 실패', e?.name);
+                    appToast('녹음을 재생하지 못했어요. 다시 눌러 주세요.');
+                    player = null;
+                });
         };
         next();
     }
@@ -781,7 +848,7 @@
     }
     function audioState() {
         const as = navigator.audioSession;
-        const ctx = (window.VF && VF.ctx) || (window.Tone && Tone.context && Tone.context.rawContext);
+        const ctx = (typeof VF !== 'undefined' && VF.ctx) || window.Tone?.getContext?.()?.rawContext || window.Tone?.context?.rawContext;
         return `audioSession=${as ? as.type : '지원 안 함'}, ctx=${ctx ? ctx.state : '아직 없음'}, keepAlive=${window.__vfKeepAlive ? (window.__vfKeepAlive.paused ? '멈춤' : '재생 중') : '없음'}`;
     }
     function setupAudioDiag() {
@@ -803,46 +870,66 @@
         document.addEventListener('touchend', once, true);
         document.addEventListener('click', once, true);
     }
-    function setupAudioSession() {
-        setupAudioDiag();
-        const as = navigator.audioSession;
-        if (!as) return;
-        const playback = () => { try { if (!(window.VF && VF.micStream && VF.micStream.active)) as.type = 'playback'; } catch (e) {} };
-        playback();
-        if (typeof window.vfReleaseMic === 'function') {
-            const origRelease = window.vfReleaseMic;
-            window.vfReleaseMic = function () { const r = origRelease.apply(this, arguments); playback(); return r; };
-        }
-        // 기존 코드 중 getUserMedia를 직접 부르는 곳(분석 등)도 녹음 겸용 모드로 바꾼 뒤 요청
-        const md = navigator.mediaDevices;
-        if (md && md.getUserMedia) {
-            const origGUM = md.getUserMedia.bind(md);
-            md.getUserMedia = function (constraints) {
-                if (constraints && constraints.audio) { try { as.type = 'play-and-record'; } catch (e) {} }
-                return origGUM(constraints).catch(err => { playback(); throw err; });
-            };
-        }
-        // 마이크 트랙이 모두 끝나면 재생 전용으로 돌려놓기 (직접 stop()하는 기능 대비)
-        setInterval(() => {
-            try {
-                if (as.type === 'play-and-record' && !(window.VF && VF.micStream && VF.micStream.active)
-                    && !anyLiveMic()) playback();
-            } catch (e) {}
-        }, 2000);
-    }
+    let pendingMic = 0;
     const liveStreams = new Set();
-    function trackStreams() {
-        const md = navigator.mediaDevices;
-        if (!md || !md.getUserMedia) return;
-        const g = md.getUserMedia.bind(md);
-        md.getUserMedia = c => g(c).then(s => { liveStreams.add(s); return s; });
-    }
     function anyLiveMic() {
         for (const s of liveStreams) {
             if (s.getAudioTracks().some(t => t.readyState === 'live')) return true;
             liveStreams.delete(s);
         }
         return false;
+    }
+    function micBusy() {
+        return !!rec || pendingMic > 0 || anyLiveMic();
+    }
+    function setSession(type) {
+        try {
+            const as = navigator.audioSession;
+            if (as && as.type !== type) as.type = type;
+        } catch (e) { console.warn('[VF 앱] 오디오 모드 변경 실패', type, e.name); }
+    }
+    function restorePlayback() {
+        if (!micBusy()) setSession('playback');
+    }
+    function setupAudioSession() {
+        setupAudioDiag();
+        restorePlayback();
+        // index.html의 문서 전체 터치 처리기는 음정 체크용 스트림만 안다.
+        // 앱에서 마이크를 여는 중이거나 쓰고 있으면 재생 전용 전환과 무음 재생을 건너뛴다.
+        const unmute = window.vfUnmuteIOS;
+        if (typeof unmute === 'function') {
+            window.vfUnmuteIOS = function () {
+                if (!micBusy()) return unmute.apply(this, arguments);
+            };
+        }
+        const release = window.vfReleaseMic;
+        if (typeof release === 'function') {
+            window.vfReleaseMic = function () {
+                const result = release.apply(this, arguments);
+                if (micBusy()) setSession('play-and-record');
+                return result;
+            };
+        }
+        // 트랙을 직접 중지하는 기능도 처리한다. 요청 중에는 재생 모드로 돌리지 않는다.
+        if (navigator.audioSession) setInterval(restorePlayback, 2000);
+    }
+    function trackStreams() {
+        const md = navigator.mediaDevices;
+        if (!md || !md.getUserMedia) return;
+        const get = md.getUserMedia.bind(md);
+        md.getUserMedia = async constraints => {
+            if (!constraints?.audio) return get(constraints);
+            pendingMic++;
+            setSession('play-and-record');
+            try {
+                const stream = await get(constraints);
+                liveStreams.add(stream);
+                return stream;
+            } finally {
+                pendingMic--;
+                restorePlayback();
+            }
+        };
     }
 
     // ───────────────────────── 웹 전용 안내 정리 ─────────────────────────
@@ -1835,7 +1922,7 @@
     // 31: 권한이 꺼져 있을 때 '브라우저에서 허용' 대신 휴대폰 설정에서 켜는 법을 보여 준다.
     // 32: 처음 마이크를 쓰기 직전에 한 번, 왜 쓰는지와 저장하지 않는다는 점을 먼저 알려 준다.
     // 33: 앱이 뒤로 가면(홈 화면, 다른 앱) 켜져 있던 마이크와 녹음을 끈다.
-    let micAsked = false, micCancelAt = 0;
+    let micAsked = false;
     function micSheet(kind) {
         const old = document.querySelector('.vf-sheet');
         if (old) old.remove();
@@ -1882,7 +1969,7 @@
         window.acquireWakeLock(); awakeByMic = true;
         clearInterval(awakeTimer);
         awakeTimer = setInterval(() => {
-            if (anyLiveMic() || (window.VF && VF.micStream && VF.micStream.active)) return;
+            if (micBusy()) return;
             clearInterval(awakeTimer);
             if (!awakeByMic) return;
             awakeByMic = false;
@@ -1898,15 +1985,27 @@
             const g = md.getUserMedia.bind(md);
             md.getUserMedia = async c => {
                 if (c && c.audio && !micAsked) {
+                    const owner = rec;
                     const ok = await micSheet('ask');
-                    if (!ok) { micCancelAt = Date.now(); const e = new Error('cancelled'); e.name = 'AbortError'; throw e; }
+                    if (!ok || document.hidden || (owner && owner !== rec)) {
+                        const e = new Error('cancelled');
+                        e.name = 'AbortError';
+                        e.cancelledByUser = true;
+                        throw e;
+                    }
                     micAsked = true; store.set('micIntro', '1');
                 }
-                try { const st = await g(c); if (c && c.audio) keepAwake(); return st; }
+                let stream;
+                try { stream = await g(c); }
                 catch (e) {
-                    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'PermissionDeniedError')) micSheet('denied');
+                    if (permissionError(e)) micSheet('denied');
                     throw e;
                 }
+                // 화면 켜기 실패가 마이크 요청 자체의 실패로 보고되지 않게 한다.
+                if (c?.audio) {
+                    try { keepAwake(); } catch (e) { console.warn('[VF 앱] 화면 유지 실패', e.name); }
+                }
+                return stream;
             };
         }
         // 웹앱의 '브라우저에서 허용' 알림은 앱에서는 위 안내로 대신한다
@@ -2231,12 +2330,12 @@
                 else App.exitApp();
             })).catch(() => {});
         }
-        // 미리보기 모드: 30초 넘게 나가 있다 돌아오면 최신 내용을 다시 불러옴 (마이크를 쓰는 중이면 그대로)
+        // 미리보기 자동 갱신으로 메모리에 남은 비교 녹음을 잃지 않게 한다.
         if (App && LIVE) {
             let leftAt = 0;
             Promise.resolve(App.addListener('appStateChange', st => {
                 if (!st.isActive) { leftAt = Date.now(); return; }
-                if (leftAt && Date.now() - leftAt > 30000 && !anyLiveMic()) location.reload();
+                if (leftAt && Date.now() - leftAt > 30000 && !micBusy() && !takes.before && !takes.after) location.reload();
             })).catch(() => {});
         }
         if (Splash) setTimeout(() => Splash.hide().catch(() => {}), 150);
