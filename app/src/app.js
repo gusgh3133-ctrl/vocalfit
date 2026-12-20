@@ -595,10 +595,21 @@
             if (!a) return;
             const href = a.getAttribute('href');
             if (!/^https?:\/\//i.test(href)) return;
+            // 46차: 인터넷이 없으면 빈 페이지 대신 짧게 알려 준다 (연습 기능은 인터넷 없이 됨)
+            if (navigator.onLine === false) { e.preventDefault(); e.stopPropagation(); appToast('인터넷에 연결되어 있지 않아요. 연결된 뒤 다시 눌러 주세요. 루틴과 연습은 인터넷 없이도 돼요.'); return; }
             if (!isNative || !Browser) return; // 웹 미리보기에서는 브라우저 기본 동작
             e.preventDefault();
             Browser.open({ url: href }).catch(() => { window.open(href, '_blank'); });
         }, true);
+    }
+
+    function appToast(msg) {
+        let t = document.querySelector('.vf-toast');
+        if (!t) { t = el('<div class="vf-toast" role="status" aria-live="polite"></div>'); document.body.appendChild(t); }
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(appToast.t);
+        appToast.t = setTimeout(() => t.classList.remove('show'), 3200);
     }
 
     // ───────────────────────── 아이폰 오디오 세션 ─────────────────────────
