@@ -1,66 +1,91 @@
-"""임시 앱 아이콘·시작 화면 만들기 (남색 바탕 + 하늘색 소리 파형).
-정식 로고가 정해지면 resources/icon.png를 바꾸고 다시 실행하면 됨."""
+"""앱 아이콘과 시작 화면 만들기 (흰 바탕 앱에 맞춘 버전).
+
+  python3 scripts/make-icons.py A|B|C   아이콘(고른 시안)과 시작 화면을 모두 다시 만듦
+  python3 scripts/make-icons.py --splash  시작 화면만 다시 만듦 (아이콘은 그대로)
+
+시안: A 흰 바탕+남색 파형 / B 남색 바탕+흰 파형 / C 연한 바탕+남색 원 안 흰 파형
+시작 화면은 앱 바탕색(#f4f6f9) 가운데에 남색 파형.
+"""
 import os, sys
 from PIL import Image, ImageDraw
 
 APP = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-NAVY = (7, 22, 43, 255)
-SKY = (169, 209, 247, 255)
+NAVY = (15, 47, 87); NAVY2 = (18, 54, 99); SKY = (169, 209, 247); MID = (70, 140, 214)
+WHITE = (255, 255, 255); APPBG = (244, 246, 249)
 BARS = [0.18, 0.36, 0.62, 0.30, 0.82, 0.52, 0.30]  # 홈페이지 머리글의 파형 모양을 단순화
 
-def mark(size, scale=1.0, bg=NAVY):
-    ss = 4
-    S = size * ss
-    im = Image.new('RGBA', (S, S), bg)
-    d = ImageDraw.Draw(im)
-    n = len(BARS)
-    area = S * 0.56 * scale
-    bw = area / (n * 1.9)
-    gap = (area - n * bw) / (n - 1)
-    x0 = (S - area) / 2
+def draw_bars(d, S, color, scale=0.56, accent=None, accent_i=4):
+    n = len(BARS); area = S * scale; bw = area / (n * 1.9); gap = (area - n * bw) / (n - 1); x0 = (S - area) / 2
     for i, h in enumerate(BARS):
-        bh = area * h
-        x = x0 + i * (bw + gap)
-        y = (S - bh) / 2
-        d.rounded_rectangle([x, y, x + bw, y + bh], radius=bw / 2, fill=SKY)
+        bh = area * h; x = x0 + i * (bw + gap); y = (S - bh) / 2
+        d.rounded_rectangle([x, y, x + bw, y + bh], radius=bw / 2, fill=accent if (accent and i == accent_i) else color)
+
+def background(style, S):
+    if style == 'A': return Image.new('RGBA', (S, S), WHITE + (255,))
+    if style == 'B':
+        g = Image.new('RGB', (1, 2)); g.putpixel((0, 0), NAVY2); g.putpixel((0, 1), NAVY)
+        return g.resize((S, S), Image.BILINEAR).convert('RGBA')
+    return Image.new('RGBA', (S, S), APPBG + (255,))
+
+def icon(style, size, transparent=False, inner=1.0):
+    """transparent=True: 안드로이드 적응형 아이콘 전경 (바탕 없이 가운데 그림만)"""
+    ss = 4; S = size * ss
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0)) if transparent else background(style, S)
+    d = ImageDraw.Draw(im)
+    if style == 'A':
+        draw_bars(d, S, NAVY, 0.56 * inner, accent=MID)
+    elif style == 'B':
+        draw_bars(d, S, WHITE, 0.56 * inner, accent=SKY)
+    else:
+        r = S * 0.40 * inner; d.ellipse([S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r], fill=NAVY)
+        draw_bars(d, S, WHITE, 0.44 * inner, accent=SKY)
+    return im.resize((size, size), Image.LANCZOS)
+
+def splash_mark(size):
+    ss = 4; S = size * ss
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); draw_bars(ImageDraw.Draw(im), S, NAVY, 0.9, accent=MID)
     return im.resize((size, size), Image.LANCZOS)
 
 def save(im, rel):
-    p = os.path.join(APP, rel)
-    os.makedirs(os.path.dirname(p), exist_ok=True)
-    im.save(p)
+    p = os.path.join(APP, rel); os.makedirs(os.path.dirname(p), exist_ok=True); im.save(p)
 
-icon = mark(1024)
-save(icon, 'resources/icon.png')
-save(icon.convert('RGB'), 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png')
+def make_splash():
+    def splash(w, h):
+        im = Image.new('RGB', (w, h), APPBG)
+        m = splash_mark(min(w, h) // 4)
+        im.paste(m, ((w - m.width) // 2, (h - m.height) // 2), m)
+        return im
+    for root, _, files in os.walk(os.path.join(APP, 'android/app/src/main/res')):
+        for fn in files:
+            if fn == 'splash.png':
+                p = os.path.join(root, fn); w, h = Image.open(p).size; splash(w, h).save(p)
+    d = os.path.join(APP, 'ios/App/App/Assets.xcassets/Splash.imageset')
+    for fn in os.listdir(d):
+        if fn.endswith('.png'): splash(2732, 2732).save(os.path.join(d, fn))
 
-dens = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
-for d, f in dens.items():
-    s = round(48 * f)
-    save(mark(s), f'android/app/src/main/res/mipmap-{d}/ic_launcher.png')
-    rnd = mark(s)
-    m = Image.new('L', (s * 4, s * 4), 0); ImageDraw.Draw(m).ellipse([0, 0, s * 4 - 1, s * 4 - 1], fill=255)
-    rnd.putalpha(m.resize((s, s), Image.LANCZOS))
-    save(rnd, f'android/app/src/main/res/mipmap-{d}/ic_launcher_round.png')
-    fg = round(108 * f)  # 적응형 아이콘 전경: 가운데 66%만 보임
-    save(mark(fg, scale=0.62, bg=(0, 0, 0, 0)), f'android/app/src/main/res/mipmap-{d}/ic_launcher_foreground.png')
+def make_icons(style):
+    big = icon(style, 1024)
+    save(big, 'resources/icon.png')
+    save(big.convert('RGB'), 'ios/App/App/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png')  # iOS는 투명 금지
+    dens = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
+    for dn, f in dens.items():
+        s = round(48 * f)
+        save(icon(style, s), f'android/app/src/main/res/mipmap-{dn}/ic_launcher.png')
+        rnd = icon(style, s)
+        m = Image.new('L', (s * 4, s * 4), 0); ImageDraw.Draw(m).ellipse([0, 0, s * 4 - 1, s * 4 - 1], fill=255)
+        rnd.putalpha(m.resize((s, s), Image.LANCZOS))
+        save(rnd, f'android/app/src/main/res/mipmap-{dn}/ic_launcher_round.png')
+        fg = round(108 * f)  # 적응형 아이콘 전경: 가운데 66%만 보임
+        save(icon(style, fg, transparent=True, inner=0.66), f'android/app/src/main/res/mipmap-{dn}/ic_launcher_foreground.png')
+    bg = {'A': '#FFFFFF', 'B': '#0F2F57', 'C': '#F4F6F9'}[style]
+    open(os.path.join(APP, 'android/app/src/main/res/values/ic_launcher_background.xml'), 'w').write(
+        '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">' + bg + '</color>\n</resources>\n')
 
-def splash(w, h):
-    im = Image.new('RGB', (w, h), NAVY[:3])
-    m = mark(min(w, h) // 3, bg=(0, 0, 0, 0))
-    im.paste(m, ((w - m.width) // 2, (h - m.height) // 2), m)
-    return im
-
-for root, _, files in os.walk(os.path.join(APP, 'android/app/src/main/res')):
-    for fn in files:
-        if fn == 'splash.png':
-            p = os.path.join(root, fn)
-            w, h = Image.open(p).size
-            splash(w, h).save(p)
-for fn in os.listdir(os.path.join(APP, 'ios/App/App/Assets.xcassets/Splash.imageset')):
-    if fn.endswith('.png'):
-        splash(2732, 2732).save(os.path.join(APP, 'ios/App/App/Assets.xcassets/Splash.imageset', fn))
-
-bgxml = os.path.join(APP, 'android/app/src/main/res/values/ic_launcher_background.xml')
-open(bgxml, 'w').write('<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">#07162B</color>\n</resources>\n')
-print('icons ok')
+if __name__ == '__main__':
+    arg = (sys.argv[1] if len(sys.argv) > 1 else '').strip()
+    if arg == '--splash':
+        make_splash(); print('splash ok')
+    elif arg in ('A', 'B', 'C'):
+        make_icons(arg); make_splash(); print('icons ok:', arg)
+    else:
+        print(__doc__); sys.exit(1)

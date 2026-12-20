@@ -2,13 +2,13 @@
   "appId": "com.vocalfitstudio.pro",
   "appName": "보컬핏",
   "webDir": "www",
-  "backgroundColor": "#07162b",
+  "backgroundColor": "#f4f6f9",
   "ios": {
     "contentInset": "never",
-    "backgroundColor": "#07162b"
+    "backgroundColor": "#f4f6f9"
   },
   "android": {
-    "backgroundColor": "#07162b"
+    "backgroundColor": "#f4f6f9"
   },
   "plugins": {
     "SystemBars": {
@@ -18,7 +18,7 @@
     },
     "SplashScreen": {
       "launchAutoHide": false,
-      "backgroundColor": "#07162b",
+      "backgroundColor": "#f4f6f9",
       "showSpinner": false
     }
   }
