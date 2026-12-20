@@ -28,6 +28,7 @@
         progress: '',
     };
     const MAX_MEDIA = 5, MAX_BYTES = 200 * 1024 * 1024, MAX_REC_SEC = 300;
+    const LIMIT_TXT = `📌 글 하나에 ${MAX_MEDIA}개까지 · 파일 하나 200MB까지 · 바로 녹음은 최대 ${MAX_REC_SEC / 60}분`;
     const adminPw = () => { try { return sessionStorage.getItem('vfPracticeAdmin') || ''; } catch { return ''; } };
     const setAdminPw = v => { try { v ? sessionStorage.setItem('vfPracticeAdmin', v) : sessionStorage.removeItem('vfPracticeAdmin'); } catch {} };
 
@@ -141,6 +142,7 @@
 
             <div class="pr-field-label">녹음본 올리기 <span class="pr-opt">(선택)</span></div>
             <div class="pr-help">지금 바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 골라 주세요. 글을 올릴 때 같이 올라가요.</div>
+            <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox()}</div>
 
             ${S.msg ? `<div class="pr-msg err">${esc(S.msg)}</div>` : ''}
@@ -246,7 +248,8 @@
 
         <div class="card">
             <div class="card-label">🎤 내 목소리 업로드하기</div>
-            <div class="pr-help">바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 올려 주세요. 글 하나에 ${MAX_MEDIA}개까지 올릴 수 있어요.</div>
+            <div class="pr-help">바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 올려 주세요.</div>
+            <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox(true)}</div>
             <div class="pr-voices">${voices || '<div class="pr-muted" style="margin-top:8px;">아직 올린 녹음이 없어요.</div>'}</div>
         </div>
