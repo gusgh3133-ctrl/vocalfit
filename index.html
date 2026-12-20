@@ -715,6 +715,7 @@
     <link rel="stylesheet" href="vf-plus.css">
     <link rel="stylesheet" href="practice.css">
     <link rel="stylesheet" href="app-grid.css">
+    <link rel="stylesheet" href="first-warmup.css">
 </head>
 <body>
 <div id="app">
@@ -1184,6 +1185,20 @@
                 <strong style="color:var(--text);">현재 필요한 방향에 맞게 접근하는 것</strong>이 중요합니다.
             </div>
         </div>
+
+        <section class="vf-first-warmup" id="vf-first-warmup" aria-labelledby="vf-fw-title">
+            <p class="vf-fw-kicker">첫 발성 연습</p>
+            <h2 id="vf-fw-title">처음이라면, 한 번만 따라 해보세요.</h2>
+            <p>피아노 한 음을 듣고, 같은 음을 ‘우(Woo)’로 편하게 길게 내보세요.</p>
+            <div class="vf-fw-actions">
+                <button type="button" class="vf-fw-play" data-fw-play="g3" aria-label="남성 G3 예시 듣기">남성 G3 듣기</button>
+                <button type="button" class="vf-fw-play" data-fw-play="d4" aria-label="여성 D4 예시 듣기">여성 D4 듣기</button>
+                <button type="button" class="vf-fw-more" data-fw-more>워밍업 1 전체 보기</button>
+            </div>
+            <p class="vf-fw-status" data-fw-status role="status">높거나 불편하면 억지로 따라 하지 않아도 돼요.</p>
+            <audio data-fw-audio="g3" src="assets/first-warmup-g3.mp3" preload="none"></audio>
+            <audio data-fw-audio="d4" src="assets/first-warmup-d4.mp3" preload="none"></audio>
+        </section>
 
         <!-- 🎚 전역 빠르기 컨트롤 -->
         <div class="card routine-bpm-card">
@@ -1879,7 +1894,8 @@
             <a href="mailto:vocalfit@naver.com">vocalfit@naver.com</a>
         </div>
         <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.11-20261220</div>
-    </footer>
+        <p class="vf-piano-credit">피아노 음원: <a href="https://sfzinstruments.github.io/pianos/salamander/" target="_blank" rel="noopener">Salamander Grand Piano v3 · Alexander Holm</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> (길이·음량·페이드 편집, 첫 예시는 음높이도 조정)</p>
+</footer>
 
 </div>
 
@@ -2003,7 +2019,7 @@ async function vfEnsureCtx() {
     // ── STEP 4: Tone.setContext(VF.ctx) ─────────────────────────────
     // AudioContext 생성 직후에 한 번만 호출.
     // 이미 연결돼 있으면 건너뜀 (piano 재초기화 방지).
-    const toneRaw = Tone.context?.rawContext ?? Tone.context?._context;
+    const toneRaw = Tone.getContext().rawContext;
     if (toneRaw !== VF.ctx) {
         try {
             Tone.setContext(VF.ctx);
@@ -2013,6 +2029,9 @@ async function vfEnsureCtx() {
                 try { piano.dispose(); } catch(_) {}
                 piano = null;
                 pianoReady = false;
+                pianoLoadFailed = false;
+                try { pianoOutput?.dispose(); } catch(_) {}
+                pianoOutput = null;
                 console.log('[VF] ⚠️ Piano 리셋 — 올바른 context로 재초기화 예정');
             }
         } catch(e) {
@@ -2444,80 +2463,72 @@ const FEMALE_KEYS_DESC = (function(){
 // ════════════════════════════════════════════════
 // PIANO INIT
 // ════════════════════════════════════════════════
-function initPiano() {
-    document.getElementById('piano-prog').style.width = '25%';
-
-    // ── 모바일/웹 볼륨 분리 ──────────────────────────────────────────────
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-
-    // ── 마스터링 체인: EQ → 컴프레서 → 리미터 → 출력 ─────────────────
-    // EQ: 피아노 중역대(존재감) + 고역(공기감) 약간 부스트
-    const pianoEQ = new Tone.EQ3({
-        low:           2,    // 저역 +2dB (두께감)
-        mid:           4,    // 중역 +4dB (피아노 존재감 핵심 대역)
-        high:          2,    // 고역 +2dB (공기감·선명도)
-        lowFrequency:  300,
-        highFrequency: 3500,
-    });
-    // 컴프레서: 다이나믹 정리 (makeup gain 역할)
-    const pianoComp = new Tone.Compressor({
-        threshold: -18,  // 낮게 잡아서 압축 후 전체 레벨 끌어올림
-        ratio:      4,
-        attack:     0.003,
-        release:    0.15,
-        knee:       8,
-    });
-    // 리미터: 브릭월(-1dB) — 클리핑 없이 최대 음압
-    const pianoLimiter = new Tone.Limiter(-1);
-
-    // 리미터 앞 게인 부스트: 평균 음압 극대화
-    const pianoPreGain = new Tone.Volume(12); // +12dB 밀어넣기
-    // 체인: EQ → 컴프 → PreGain(+12dB) → 리미터(-1dB) → 출력(+10dB)
-    pianoEQ.connect(pianoComp);
-    pianoComp.connect(pianoPreGain);
-    pianoPreGain.connect(pianoLimiter);
-    pianoLimiter.toDestination();
-    // 마스터 출력 +10dB
-    try { Tone.Destination.volume.value = 10; } catch(e) {}
-
-    try {
-        piano = new Tone.Sampler({
-            urls: {
+// Same local Yamaha C5 bank for every existing piano mode. See the audio
+// credit in the footer and assets/grand-piano/NOTICE.txt.
+let pianoOutput = null;
+let pianoLoadFailed = false;
+const pianoGainFor = dial => dial - 29;
+const pianoFiles = {
                 A0:'A0.mp3',  A1:'A1.mp3',  A2:'A2.mp3',  A3:'A3.mp3',
                 A4:'A4.mp3',  A5:'A5.mp3',  A6:'A6.mp3',  A7:'A7.mp3',
                 C1:'C1.mp3',  C2:'C2.mp3',  C3:'C3.mp3',  C4:'C4.mp3',
                 C5:'C5.mp3',  C6:'C6.mp3',  C7:'C7.mp3',  C8:'C8.mp3',
-                Ds1:'Ds1.mp3',Ds2:'Ds2.mp3',Ds3:'Ds3.mp3',Ds4:'Ds4.mp3',
-                Ds5:'Ds5.mp3',Ds6:'Ds6.mp3',Ds7:'Ds7.mp3',
-                Fs1:'Fs1.mp3',Fs2:'Fs2.mp3',Fs3:'Fs3.mp3',Fs4:'Fs4.mp3',
-                Fs5:'Fs5.mp3',Fs6:'Fs6.mp3',Fs7:'Fs7.mp3',
-            },
-            volume: 20,
-            release: 1.2,
-            baseUrl: 'https://tonejs.github.io/audio/salamander/',
-            onload: () => {
-                pianoReady = true;
-                document.getElementById('piano-prog').style.width = '100%';
-                document.getElementById('piano-msg').textContent = '✅ 피아노 로딩 완료!';
-                document.getElementById('ex-status').textContent = '발성 연습을 시작하세요';
-                setTimeout(() => {
-                    document.getElementById('piano-msg').style.display = 'none';
-                    document.querySelector('.progress-bar').style.display = 'none';
-                }, 1800);
-            }
-        }).connect(pianoEQ);
+                'D#1':'Ds1.mp3','D#2':'Ds2.mp3','D#3':'Ds3.mp3','D#4':'Ds4.mp3',
+                'D#5':'Ds5.mp3','D#6':'Ds6.mp3','D#7':'Ds7.mp3',
+                'F#1':'Fs1.mp3','F#2':'Fs2.mp3','F#3':'Fs3.mp3','F#4':'Fs4.mp3',
+                'F#5':'Fs5.mp3','F#6':'Fs6.mp3','F#7':'Fs7.mp3',
+};
+function pianoShowReady(sampled) {
+    pianoReady = true;
+    document.getElementById('piano-prog').style.width = '100%';
+    const msg = document.getElementById('piano-msg');
+    msg.textContent = sampled ? '그랜드피아노 준비 완료' : '피아노 음원을 불러오지 못해 기본 음색으로 재생합니다.';
+    document.getElementById('ex-status').textContent = '발성 연습을 시작하세요';
+    if (sampled) setTimeout(() => {
+        if (pianoReady && !pianoLoadFailed) {
+            msg.style.display = 'none';
+            document.querySelector('.progress-bar').style.display = 'none';
+        }
+    }, 1800);
+}
+function initPiano() {
+    const msg = document.getElementById('piano-msg');
+    msg.textContent = '그랜드피아노 소리를 불러오는 중…';
+    msg.style.display = '';
+    document.querySelector('.progress-bar').style.display = '';
+    document.getElementById('piano-prog').style.width = '25%';
+    pianoLoadFailed = false;
+
+    // Preserve the existing global mixer level for click/drums and iOS
+    // compensation. Only the piano gets this separate limiter and gain mapping.
+    try { Tone.Destination.volume.value = 10; } catch(e) {}
+    pianoOutput = new Tone.Limiter(-13).toDestination();
+    try {
+        const sampled = new Tone.Sampler({
+            urls: pianoFiles,
+            baseUrl: new URL('./assets/grand-piano/', document.baseURI).href,
+            volume: pianoGainFor(pianoVolume),
+            release: 0.38,
+            onload: () => { if (piano === sampled && !pianoLoadFailed) pianoShowReady(true); },
+            onerror: () => { if (piano === sampled) pianoLoadFailed = true; },
+        });
+        piano = sampled;
+        sampled.connect(pianoOutput);
         document.getElementById('piano-prog').style.width = '55%';
-    } catch(e) {
-        piano = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type:'triangle8' },
-            envelope: { attack:.02, decay:.6, sustain:.3, release:1.8 },
-            volume: 20
-        }).connect(pianoEQ);
-        pianoReady = true;
-        document.getElementById('piano-msg').textContent = '✅ 피아노 로딩 완료!';
-        document.getElementById('piano-prog').style.width = '100%';
-        document.getElementById('ex-status').textContent = '발성 연습을 시작하세요';
+    } catch(e) { console.warn('Grand piano could not initialize:', e.message);
+        pianoLoadFailed = true;
     }
+}
+function usePianoFallback() {
+    const old = piano;
+    piano = null;
+    try { old?.dispose(); } catch(e) {}
+    piano = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'triangle8' },
+        envelope: { attack: .02, decay: .6, sustain: .35, release: .45 },
+        volume: pianoGainFor(pianoVolume),
+    }).connect(pianoOutput);
+    pianoShowReady(false);
 }
 
 // ════════════════════════════════════════════════
@@ -3171,7 +3182,7 @@ function setPianoVolume(val) {
     const display = document.getElementById('piano-vol-display');
     if (slider)  slider.value        = pianoVolume;
     if (display) display.textContent = pianoVolume + ' dB';
-    try { if (piano) piano.volume.value = pianoVolume; } catch(e) {}
+    try { if (piano) piano.volume.value = pianoGainFor(pianoVolume); } catch(e) {}
     console.log('[VOL] pianoVolume →', pianoVolume);
 }
 
@@ -4589,34 +4600,12 @@ function renderNoteGrid() {
 // ── Ensure piano is ready (init silently if needed) ──
 async function ensurePianoReady() {
     if (piano && pianoReady) return true;
-    if (!piano) {
-        // init piano (will also update exercise-tab UI elements, fine since invisible)
-        initPiano();
+    if (!piano && !pianoLoadFailed) initPiano();
+    const deadline = Date.now() + 8000;
+    while (!pianoReady && !pianoLoadFailed && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 75));
     }
-    // Wait up to 8 s for sampler, then give up and use synth
-    let waited = 0;
-    while (!pianoReady && waited < 8000) {
-        await new Promise(r => setTimeout(r, 250));
-        waited += 250;
-    }
-    if (!pianoReady) {
-        // Last-resort fallback: replace with instant PolySynth
-        try { piano.dispose(); } catch(e){}
-        const fbEQ      = new Tone.EQ3({ low:2, mid:4, high:2, lowFrequency:300, highFrequency:3500 });
-        const fbComp    = new Tone.Compressor({ threshold:-18, ratio:4, attack:0.003, release:0.15, knee:8 });
-        const fbLimiter = new Tone.Limiter(-1);
-        const fbPreGain = new Tone.Volume(12);
-        fbEQ.connect(fbComp);
-        fbComp.connect(fbPreGain);
-        fbPreGain.connect(fbLimiter);
-        fbLimiter.toDestination();
-        piano = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type:'triangle8' },
-            envelope: { attack:.02, decay:.6, sustain:.4, release:1.8 },
-            volume: 20
-        }).connect(fbEQ);
-        pianoReady = true;
-    }
+    if (!pianoReady) usePianoFallback();
     return true;
 }
 
@@ -6086,5 +6075,6 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 <script src="vf-plus.js"></script>
 <script src="practice.js"></script>
+<script src="first-warmup.js"></script>
 </body>
 </html>
