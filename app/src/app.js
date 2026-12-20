@@ -322,7 +322,7 @@
         s.querySelector('.vf-wipe').addEventListener('click', async () => {
             tap();
             if (!confirm('연습 기록, 목 상태, 음역, 메모, 즐겨찾기, 설정을 모두 지울까요? 되돌릴 수 없어요.')) return;
-            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'myType', 'streakShown', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
+            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'lessonPast', 'myType', 'streakShown', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
             try { if (Prefs && Prefs.clear) await Prefs.clear(); } catch (e) {}
             for (const k of keys) { try { if (Prefs) await Prefs.remove({ key: k }); } catch (e) {} try { localStorage.removeItem('vf.' + k); } catch (e) {} }
             location.reload();
@@ -1523,7 +1523,7 @@
 
     // ───────────────────────── 38차: 레슨 과제 메모 ─────────────────────────
     // 코치가 내준 과제를 적어 두면 오늘 화면 맨 위에 보인다. 기기에만 저장.
-    let lessonMemo = { t: '', d: '' };
+    let lessonMemo = { t: '', d: '' }, lessonPast = [];
     function buildLesson() {
         const s = el(`<section id="lesson-section" class="section">
             <div class="card">
@@ -1532,10 +1532,13 @@
                 <textarea class="vf-input vf-lesson-text" rows="6" maxlength="400" placeholder="예: 워밍업 2를 느리게로 매일, 고음에서 턱 힘 빼기"></textarea>
                 <div class="vf-lesson-foot"><span class="vf-lesson-date"></span><button type="button" class="btn btn-purple vf-lesson-save">저장</button></div>
             </div>
+            <div class="vf-lesson-past"></div>
         </section>`);
         s.querySelector('.vf-lesson-save').addEventListener('click', () => {
             tap();
             const t = s.querySelector('.vf-lesson-text').value.trim().slice(0, 400);
+            // 58차: 과제를 새로 적으면 예전 과제는 '지난 과제'로 남긴다 (최근 10개)
+            if (lessonMemo.t && lessonMemo.t !== t) { lessonPast.unshift({ t: lessonMemo.t, d: lessonMemo.d }); lessonPast = lessonPast.slice(0, 10); store.set('lessonPast', JSON.stringify(lessonPast)); }
             lessonMemo = { t, d: t ? dayKey() : '' };
             store.set('lessonMemo', JSON.stringify(lessonMemo));
             renderLesson();
@@ -1545,6 +1548,12 @@
     }
     async function setupLesson() {
         try { lessonMemo = JSON.parse(await store.get('lessonMemo') || 'null') || { t: '', d: '' }; } catch (e) { lessonMemo = { t: '', d: '' }; }
+        try { lessonPast = JSON.parse(await store.get('lessonPast') || '[]') || []; } catch (e) { lessonPast = []; }
+        const past = document.querySelector('.vf-lesson-past');
+        if (past) past.addEventListener('click', e => {
+            const b = e.target.closest('[data-del]'); if (!b) return;
+            tap(); lessonPast.splice(+b.dataset.del, 1); store.set('lessonPast', JSON.stringify(lessonPast)); renderLesson();
+        });
         const ta = document.querySelector('.vf-lesson-text');
         if (ta) ta.value = lessonMemo.t || '';
         const slot = document.querySelector('#today-section .vf-cond-slot');
@@ -1560,6 +1569,11 @@
         if (card) {
             card.hidden = !lessonMemo.t;
             card.querySelector('.vf-lesson-t').textContent = lessonMemo.t;
+        }
+        const past = document.querySelector('.vf-lesson-past');
+        if (past) {
+            past.innerHTML = lessonPast.length ? `<div class="vf-ab-h">지난 과제</div>` + lessonPast.map((p, i) => `<div class="vf-ab-row"><span class="vf-ab-date">${+p.d.slice(5, 7)}.${+p.d.slice(8, 10)}</span><span class="vf-ab-t vf-past-t"></span><button type="button" class="vf-ab-del" data-del="${i}" aria-label="이 과제 지우기">${ICON.close}</button></div>`).join('') : '';
+            past.querySelectorAll('.vf-past-t').forEach((n, i) => { n.textContent = lessonPast[i].t; });
         }
         const d = document.querySelector('.vf-lesson-date');
         if (d) d.textContent = lessonMemo.d ? `${+lessonMemo.d.slice(5, 7)}월 ${+lessonMemo.d.slice(8, 10)}일에 적음` : '';

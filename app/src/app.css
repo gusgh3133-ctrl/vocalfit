@@ -838,3 +838,6 @@ html.vf-app .vf-mytype-btn { width: 100%; margin-top: 12px; min-height: 44px; fo
 html.vf-app .vf-mytype-btn.on { background: var(--purple); color: #ffffff; border-color: var(--purple); }
 html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 .vf-mytype { margin-bottom: 12px; }
+/* 58. 지난 과제 */
+.vf-lesson-past { margin: 0 2px; }
+.vf-past-t { white-space: pre-line; }
