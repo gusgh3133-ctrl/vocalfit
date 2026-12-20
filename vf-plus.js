@@ -863,6 +863,14 @@
         addSections();
         wrapSwitchTab();
         addHelpButtons();
+        openTabFromLink();
+    }
+    // 주소에 ?tab=practice 처럼 탭 이름이 있으면 그 탭을 바로 연다 (앱의 '코치에게 봐달라고 하기' 버튼용)
+    function openTabFromLink() {
+        let tab = null;
+        try { tab = new URLSearchParams(location.search).get('tab'); } catch (e) {}
+        if (!tab || !/^[a-z]+$/.test(tab) || !document.getElementById(tab + '-section')) return;
+        setTimeout(() => { if (typeof window.switchTab === 'function') window.switchTab(tab); }, 0);
     }
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
     else start();
