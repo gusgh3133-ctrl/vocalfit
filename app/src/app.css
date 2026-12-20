@@ -649,7 +649,7 @@ html.vf-app .vf-coach-btn { width: 100%; text-decoration: none; }
 #today-section { padding-top: 4px; }
 .vf-tut { margin: 4px 0 18px; padding: 18px 16px 14px; border-radius: 12px; background: var(--card); border: 1px solid #dbe3ee; box-shadow: 0 1px 2px rgba(11, 27, 51, .05); }
 .vf-tut-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
-.vf-tut-k { display: block; font-size: .7rem; font-weight: 700; letter-spacing: .04em; color: var(--purple); margin-bottom: 4px; }
+.vf-tut-k { display: block; font-size: .76rem; font-weight: 700; letter-spacing: .04em; color: var(--purple); margin-bottom: 4px; }
 .vf-tut-head b { display: block; font-size: 1rem; line-height: 1.45; color: var(--text); word-break: keep-all; }
 .vf-tut-n { flex-shrink: 0; font-size: .9rem; font-weight: 800; color: var(--purple); white-space: nowrap; }
 .vf-tut-bar { height: 6px; margin: 12px 0 6px; border-radius: 3px; background: #e6ecf3; overflow: hidden; }
@@ -668,7 +668,7 @@ html.vf-app .vf-coach-btn { width: 100%; text-decoration: none; }
 html.vf-app .vf-tut-go { width: 100%; min-height: 46px; }
 .vf-tut-list li:not(.now) { align-items: center; }
 .vf-tut-list li:not(.now) .vf-tut-txt b { padding-top: 0; }
-.vf-tut-again { flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; min-height: 40px; min-width: 44px; padding: 0 2px 0 8px; border: none; background: none; color: var(--purple); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.vf-tut-again { flex-shrink: 0; display: inline-flex; align-items: center; gap: 2px; min-height: 44px; min-width: 44px; padding: 0 2px 0 8px; border: none; background: none; color: var(--purple); font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
 .vf-tut-again svg { width: 15px; height: 15px; }
 .vf-tut-list li.done .vf-tut-again { color: var(--muted); }
 .vf-cond-slot .vf-cond { margin-bottom: 14px; }
@@ -686,11 +686,11 @@ html.vf-app .vf-tut-go { width: 100%; min-height: 46px; }
 .vf-day-nums > div { padding: 10px 6px; border-radius: 8px; background: #f3f6fa; text-align: center; }
 .vf-day-nums b { display: block; font-size: 1.25rem; font-weight: 800; color: var(--purple); line-height: 1.2; }
 .vf-day-nums b i { font-style: normal; font-size: .72rem; font-weight: 700; margin-left: 1px; color: var(--text2); }
-.vf-day-nums span { display: block; margin-top: 2px; font-size: .7rem; color: var(--text2); word-break: keep-all; }
+.vf-day-nums span { display: block; margin-top: 2px; font-size: .74rem; color: var(--text2); word-break: keep-all; }
 html.vf-app .vf-day-go { width: 100%; min-height: 46px; }
 .vf-guide { display: flex; align-items: center; gap: 10px; margin: 2px 0 14px; padding: 10px 12px; border-left: 3px solid var(--purple); border-radius: 0 8px 8px 0; background: #eef3f9; }
 .vf-guide p { flex: 1; min-width: 0; margin: 0; font-size: .82rem; line-height: 1.55; color: var(--text); word-break: keep-all; }
-.vf-guide-btn { flex-shrink: 0; min-height: 38px; padding: 6px 12px; border: 1px solid var(--purple); border-radius: 8px; background: #ffffff; color: var(--purple); font: inherit; font-size: .78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
+.vf-guide-btn { flex-shrink: 0; min-height: 44px; padding: 6px 12px; border: 1px solid var(--purple); border-radius: 8px; background: #ffffff; color: var(--purple); font: inherit; font-size: .78rem; font-weight: 700; white-space: nowrap; cursor: pointer; }
 .vf-guide-btn:active { background: var(--purple); color: #ffffff; }
 html.vf-app .vf-sheet-go { width: 100%; margin-top: 14px; min-height: 46px; }
 a.vf-li { text-decoration: none; color: inherit; }
