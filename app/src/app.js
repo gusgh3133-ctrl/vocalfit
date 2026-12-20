@@ -924,6 +924,16 @@
         while (keys.length > 90) delete practiceLog[keys.shift()];
         store.set('practiceLog', JSON.stringify(practiceLog));
     }
+    // 55차: 연속 연습 3·7·14·30·50·100일째에 한 번씩 축하
+    const STREAK_MARKS = [3, 7, 14, 30, 50, 100];
+    async function celebrateStreak() {
+        const n = streakDays();
+        if (!STREAK_MARKS.includes(n)) return;
+        const key = `${n}:${dayKey()}`;
+        if ((await store.get('streakShown')) === key) return;
+        store.set('streakShown', key);
+        appToast(`연속 ${n}일째 연습했어요! 오늘도 목 상태를 보며 무리하지 않게 해요.`);
+    }
     function markPracticed(id) {
         tutDone('routine');
         store.set('lastRoutine', id);
@@ -934,6 +944,7 @@
         today.push(id);
         saveLog();
         renderPractice();
+        celebrateStreak();
     }
     function streakDays() {
         let n = 0;
@@ -1815,11 +1826,13 @@
         const c = CONDITIONS[condition];
         if (go) {
             go.dataset.next = next || '';
-            go.textContent = next ? `${ROUTINE_NAMES[next]} 시작하기` : c ? '추천 루틴을 다 했어요 · 루틴 보기' : done ? '루틴 이어서 하기' : '루틴 시작하기';
+            if (!c && done > 0 && !today.includes('cooldown')) go.dataset.next = 'cooldown';
+            go.textContent = go.dataset.next === 'cooldown' && !next ? '웜다운으로 마무리하기' : next ? `${ROUTINE_NAMES[next]} 시작하기` : c ? '추천 루틴을 다 했어요 · 루틴 보기' : done ? '루틴 이어서 하기' : '루틴 시작하기';
         }
         renderWeekAndYesterday();
         const hint = document.querySelector('#today-section .vf-day-hint');
-        if (hint) hint.textContent = c ? (next ? `오늘 '${c.label}' 추천 ${c.rec.length}개 중 ${c.rec.filter(id => today.includes(id)).length}개 했어요` : `오늘 '${c.label}' 추천 루틴을 모두 했어요. 수고했어요!`) : '위에서 목 상태를 고르면 오늘 할 루틴을 골라 드려요';
+        const coolLeft = !c && done > 0 && !today.includes('cooldown');
+        if (hint) hint.textContent = coolLeft ? '오늘 연습을 마칠 때는 웜다운으로 3~5분 정리해 주세요.' : c ? (next ? `오늘 '${c.label}' 추천 ${c.rec.length}개 중 ${c.rec.filter(id => today.includes(id)).length}개 했어요` : `오늘 '${c.label}' 추천 루틴을 모두 했어요. 수고했어요!`) : '위에서 목 상태를 고르면 오늘 할 루틴을 골라 드려요';
     }
     // 40차: 어제 한 것과 그날 목 상태 한 줄 (오늘 강도를 정하는 데 참고), 피곤함이 잦으면 쉬어 가기 안내
     // 41차: 이번 주(월~일) 연습한 날과 주간 목표
@@ -1889,7 +1902,8 @@
             <button type="button" class="vf-nextup-x" aria-label="닫기">${ICON.close}</button>
         </div>`);
         box.querySelector('b').textContent = `${ROUTINE_NAMES[doneId] || '루틴'} 끝!`;
-        box.querySelector('span').textContent = next ? `다음 추천: ${ROUTINE_NAMES[next]}` : condition ? '오늘 추천 루틴을 모두 했어요' : '목이 편하면 다음 루틴도 해 보세요';
+        const coolDone = (practiceLog[dayKey()] || []).includes('cooldown');
+        box.querySelector('span').textContent = next ? `다음 추천: ${ROUTINE_NAMES[next]}` : condition ? '오늘 추천 루틴을 모두 했어요' : coolDone ? '목이 편하면 다음 루틴도 해 보세요' : '마칠 때는 웜다운으로 정리해 주세요';
         const close = () => box.remove();
         box.querySelector('.vf-nextup-x').addEventListener('click', () => { tap(); close(); });
         const go = box.querySelector('.vf-nextup-go');
