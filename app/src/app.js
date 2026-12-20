@@ -49,6 +49,7 @@
     const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const ICON = {
         today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>'),
+        lesson: svg('<path d="M12 20h9M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>'),
         glossary: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/>'),
         feedback: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
         routine: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
@@ -84,6 +85,7 @@
         selfcheck:   { tab: 'more',     title: '셀프 평가', back: true, kicker: 'SELF CHECK' },
         notes:       { tab: 'more',     title: '참고사항', back: true, kicker: 'NOTES' },
         glossary:    { tab: 'more',     title: '용어 풀이', back: true, kicker: 'WORDS' },
+        lesson:      { tab: 'more',     title: '레슨 과제', back: true, kicker: 'LESSON NOTE' },
         studio:      { tab: 'more',     title: '스튜디오', back: true, kicker: 'STUDIO' },
         changelog:   { tab: 'more',     title: '업데이트 공지', back: true, kicker: 'UPDATES' },
         settings:    { tab: 'more',     title: '설정', back: true, kicker: 'SETTINGS' },
@@ -154,6 +156,7 @@
         host.insertBefore(buildRecord(), firstSection);
         host.insertBefore(el('<section id="history-section" class="section"></section>'), firstSection);
         host.insertBefore(buildGlossary(), firstSection);
+        host.insertBefore(buildLesson(), firstSection);
 
         // 88건반은 음이름·센트 카드 바로 아래
         const pitchCards = document.querySelectorAll('#pitch-section > .card');
@@ -226,6 +229,7 @@
         const s = el(`<section id="more-section" class="section">
             <div class="vf-list">
                 ${listItem('history', '연습 기록', '최근 2주 연습한 날과 내 음역')}
+                ${listItem('lesson', '레슨 과제', '코치가 내준 과제 적어 두기')}
                 ${listItem('selfcheck', '셀프 평가', '내 목소리 타입 알아보기')}
                 <a class="vf-li" href="${COACH_URL}" target="_blank" rel="noopener">
                     <span class="vf-li-ic">${ICON.feedback}</span>
@@ -301,7 +305,7 @@
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
-                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 써요. 녹음 비교에서 직접 녹음할 때만 녹음하고, 그 녹음은 앱을 닫으면 지워지며 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정과 연습 기록, 음역 기록(가장 낮은 음과 높은 음)뿐이에요.</p>
+                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 써요. 녹음 비교에서 직접 녹음할 때만 녹음하고, 그 녹음은 앱을 닫으면 지워지며 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정, 연습 기록, 음역 기록(가장 낮은 음과 높은 음), 직접 적은 메모(레슨 과제, 녹음 비교 메모)뿐이에요.</p>
             </div>
             <div class="card">
                 <div class="card-label">오픈소스와 소리 출처</div>
@@ -356,6 +360,14 @@
             </div>
             <button type="button" class="btn btn-green vf-ab-btn" disabled>전·후 이어 듣기</button>
             <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.</p>
+            <div class="card vf-ab-note">
+                <div class="card-label">이번에 바꾼 것 하나</div>
+                <p class="vf-p">막히는 소절은 한 번에 하나만 바꿔서 녹음해 비교해 보세요. 나아진 방법을 한 줄로 남겨 두면 다음에 바로 써먹을 수 있어요.</p>
+                <div class="vf-ab-chips" role="radiogroup" aria-label="바꾼 것">${AB_VARS.map(v => `<button type="button" class="vf-chip" role="radio" data-v="${v}">${v}</button>`).join('')}</div>
+                <input type="text" class="vf-input vf-ab-text" maxlength="80" placeholder="예: '아'를 '어'로 바꾸니 덜 조였어요">
+                <button type="button" class="btn btn-purple vf-ab-save" disabled>찾은 방법 남기기</button>
+                <div class="vf-ab-list"></div>
+            </div>
             <div class="card vf-coach">
                 <div class="vf-coach-k">COACH FEEDBACK</div>
                 <b>코치에게 봐달라고 하기</b>
@@ -1270,6 +1282,94 @@
         return s;
     }
 
+
+    // ───────────────────────── 37차: 녹음 비교 메모 ─────────────────────────
+    // 소절 하나에서 변수 하나만 바꿔 A/B로 비교하고, 나아진 조합을 한 줄로 기기에 남긴다. (녹음 파일은 저장하지 않음)
+    const AB_VARS = ['모음', '소리 크기', '턱·혀 힘', '호흡', '높이(키)', '기타'];
+    let abNotes = [];
+    async function setupAbNotes() {
+        try { abNotes = JSON.parse(await store.get('abNotes') || '[]') || []; } catch (e) { abNotes = []; }
+        const box = document.querySelector('.vf-ab-note');
+        if (!box) return;
+        let pick = '';
+        const text = box.querySelector('.vf-ab-text'), save = box.querySelector('.vf-ab-save');
+        const sync = () => { save.disabled = !(pick || text.value.trim()); };
+        box.querySelectorAll('.vf-ab-chips .vf-chip').forEach(b => b.addEventListener('click', () => {
+            tap(); pick = pick === b.dataset.v ? '' : b.dataset.v;
+            box.querySelectorAll('.vf-ab-chips .vf-chip').forEach(x => { const on = x.dataset.v === pick; x.classList.toggle('active', on); x.setAttribute('aria-checked', on); });
+            sync();
+        }));
+        text.addEventListener('input', sync);
+        save.addEventListener('click', () => {
+            tap();
+            abNotes.unshift({ d: dayKey(), v: pick, t: text.value.trim().slice(0, 80) });
+            abNotes = abNotes.slice(0, 30);
+            store.set('abNotes', JSON.stringify(abNotes));
+            pick = ''; text.value = '';
+            box.querySelectorAll('.vf-ab-chips .vf-chip').forEach(x => x.classList.remove('active'));
+            sync(); renderAbNotes();
+        });
+        box.querySelector('.vf-ab-list').addEventListener('click', e => {
+            const b = e.target.closest('[data-del]');
+            if (!b) return;
+            tap(); abNotes.splice(+b.dataset.del, 1); store.set('abNotes', JSON.stringify(abNotes)); renderAbNotes();
+        });
+        renderAbNotes();
+    }
+    function renderAbNotes() {
+        const list = document.querySelector('.vf-ab-list');
+        if (!list) return;
+        list.innerHTML = abNotes.length ? `<div class="vf-ab-h">내가 찾은 방법</div>` + abNotes.map((n, i) => `<div class="vf-ab-row">
+            <span class="vf-ab-date">${+n.d.slice(5, 7)}.${+n.d.slice(8, 10)}</span>
+            <span class="vf-ab-t">${n.v ? `<em>${n.v}</em>` : ''}<span></span></span>
+            <button type="button" class="vf-ab-del" data-del="${i}" aria-label="이 메모 지우기">${ICON.close}</button></div>`).join('') : '';
+        list.querySelectorAll('.vf-ab-row').forEach((r, i) => { r.querySelector('.vf-ab-t > span').textContent = abNotes[i].t; });
+    }
+
+    // ───────────────────────── 38차: 레슨 과제 메모 ─────────────────────────
+    // 코치가 내준 과제를 적어 두면 오늘 화면 맨 위에 보인다. 기기에만 저장.
+    let lessonMemo = { t: '', d: '' };
+    function buildLesson() {
+        const s = el(`<section id="lesson-section" class="section">
+            <div class="card">
+                <div class="card-label">코치가 내준 과제</div>
+                <p class="vf-p">레슨에서 들은 과제나 주의할 점을 적어 두세요. 오늘 화면 맨 위에 보여요.</p>
+                <textarea class="vf-input vf-lesson-text" rows="6" maxlength="400" placeholder="예: 워밍업 2를 느리게로 매일, 고음에서 턱 힘 빼기"></textarea>
+                <div class="vf-lesson-foot"><span class="vf-lesson-date"></span><button type="button" class="btn btn-purple vf-lesson-save">저장</button></div>
+            </div>
+        </section>`);
+        s.querySelector('.vf-lesson-save').addEventListener('click', () => {
+            tap();
+            const t = s.querySelector('.vf-lesson-text').value.trim().slice(0, 400);
+            lessonMemo = { t, d: t ? dayKey() : '' };
+            store.set('lessonMemo', JSON.stringify(lessonMemo));
+            renderLesson();
+            const b = s.querySelector('.vf-lesson-save'); b.textContent = '저장했어요'; setTimeout(() => { b.textContent = '저장'; }, 1500);
+        });
+        return s;
+    }
+    async function setupLesson() {
+        try { lessonMemo = JSON.parse(await store.get('lessonMemo') || 'null') || { t: '', d: '' }; } catch (e) { lessonMemo = { t: '', d: '' }; }
+        const ta = document.querySelector('.vf-lesson-text');
+        if (ta) ta.value = lessonMemo.t || '';
+        const slot = document.querySelector('#today-section .vf-cond-slot');
+        if (slot && !document.querySelector('.vf-lesson-card')) {
+            const card = el(`<button type="button" class="vf-lesson-card"><span class="vf-lesson-k">레슨 과제</span><span class="vf-lesson-t"></span><span class="vf-lesson-go">${ICON.chevron}</span></button>`);
+            card.addEventListener('click', () => { tap(); switchTab('lesson'); });
+            slot.before(card);
+        }
+        renderLesson();
+    }
+    function renderLesson() {
+        const card = document.querySelector('.vf-lesson-card');
+        if (card) {
+            card.hidden = !lessonMemo.t;
+            card.querySelector('.vf-lesson-t').textContent = lessonMemo.t;
+        }
+        const d = document.querySelector('.vf-lesson-date');
+        if (d) d.textContent = lessonMemo.d ? `${+lessonMemo.d.slice(5, 7)}월 ${+lessonMemo.d.slice(8, 10)}일에 적음` : '';
+    }
+
     // ───────────────────────── 31~33차: 마이크 안내 ─────────────────────────
     // 31: 권한이 꺼져 있을 때 '브라우저에서 허용' 대신 휴대폰 설정에서 켜는 법을 보여 준다.
     // 32: 처음 마이크를 쓰기 직전에 한 번, 왜 쓰는지와 저장하지 않는다는 점을 먼저 알려 준다.
@@ -1573,6 +1673,8 @@
         setupAudioSession();
         await setupMicGuide();
         setupNextUp();
+        await setupAbNotes();
+        await setupLesson();
         addGuides();
         window.switchTab('today');
 

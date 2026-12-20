@@ -732,3 +732,33 @@ html.vf-app .vf-nextup-go { min-height: 44px; padding: 0 18px; width: auto; }
 .vf-gl-item summary::after { content: '+'; font-size: 1.2rem; font-weight: 400; color: var(--muted); }
 .vf-gl-item[open] summary::after { content: '−'; }
 .vf-gl-item p { margin: 0; padding: 0 16px 14px; font-size: .86rem; line-height: 1.7; color: var(--text2); word-break: keep-all; }
+/* 37. 녹음 비교 메모 / 38. 레슨 과제 */
+.vf-input { display: block; width: 100%; box-sizing: border-box; margin: 10px 0; padding: 12px 14px; border: 1px solid #cfd9e6; border-radius: 10px; background: #ffffff; color: var(--text); font: inherit; font-size: 1rem; line-height: 1.5; }
+.vf-input:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(15, 47, 87, .12); }
+textarea.vf-input { resize: vertical; min-height: 120px; }
+.vf-ab-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+.vf-ab-chips .vf-chip { flex: 0 0 auto; padding: 6px 12px; }
+html.vf-app .vf-ab-save { width: 100%; min-height: 46px; }
+.vf-ab-h { margin: 16px 0 6px; font-size: .78rem; font-weight: 800; color: var(--purple); }
+.vf-ab-row { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid #edf1f6; }
+.vf-ab-date { flex-shrink: 0; width: 3.2em; font-size: .78rem; color: var(--muted); }
+.vf-ab-t { flex: 1; min-width: 0; font-size: .86rem; line-height: 1.55; color: var(--text); word-break: keep-all; }
+.vf-ab-t em { font-style: normal; margin-right: 6px; padding: 1px 6px; border-radius: 4px; background: #eef2f7; color: var(--purple); font-size: .74rem; font-weight: 700; }
+.vf-ab-del { flex-shrink: 0; width: 44px; height: 44px; border: none; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; }
+.vf-ab-del svg { width: 16px; height: 16px; }
+.vf-lesson-foot { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.vf-lesson-date { font-size: .78rem; color: var(--muted); }
+html.vf-app .vf-lesson-save { width: auto; min-width: 110px; min-height: 46px; }
+.vf-lesson-card { display: flex; align-items: center; gap: 12px; width: 100%; margin: 4px 0 14px; padding: 14px 16px; border: 1px solid #dbe3ee; border-left: 4px solid var(--purple); border-radius: 10px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.vf-lesson-card[hidden] { display: none; }
+.vf-lesson-k { flex-shrink: 0; font-size: .74rem; font-weight: 800; color: var(--purple); }
+.vf-lesson-t { flex: 1; min-width: 0; font-size: .88rem; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; white-space: pre-line; }
+.vf-lesson-go svg { width: 18px; height: 18px; display: block; color: var(--muted); }
+/* 39. 버튼을 누른 뒤 하얗게 비어 보이던 문제 (아이폰은 누른 뒤에도 :hover가 남음) */
+html.vf-app .btn-purple:hover { background: var(--light-btn); transform: none; box-shadow: none; }
+html.vf-app .btn:hover { transform: none; }
+html.vf-app .btn-outline:hover { background: transparent; }
+html.vf-app .btn-outline.toggled:hover { background: var(--purple); }
+@media (hover: hover) and (pointer: fine) {
+    html.vf-app .btn-purple:hover { background: #12386a; }
+}
