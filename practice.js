@@ -1,5 +1,5 @@
 /* ════════════════════════════════════════════════════════════════
-   🎯 개인 피드백 — 요청 글 · 쌤 연습 처방(1~5) · 내 목소리 업로드
+   🎯 개인 피드백 — 요청 글 · 쌤 연습 플랜(1~5) · 내 목소리 업로드
    글 내용은 서버(/api/practice, /api/voice)에 비공개로 저장
    ════════════════════════════════════════════════════════════════ */
 (function () {
@@ -94,7 +94,7 @@
         if (admin && S.filter === 'done') list = list.filter(p => p.planned);
         if (admin && S.filter === 'new') list = list.filter(p => p.newVoice || p.newComment || !p.seen);
         if (admin && S.q) list = list.filter(p => (p.nickname + ' ' + (p.title || '')).toLowerCase().includes(S.q.toLowerCase()));
-        const status = p => p.planned ? '<span class="pr-badge done">처방 완료</span>'
+        const status = p => p.planned ? '<span class="pr-badge done">플랜 완료</span>'
             : p.seen ? '<span class="pr-badge seen">코치 확인</span>' : '<span class="pr-badge">접수</span>';
         const items = list.length ? list.map(p => `
             <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
@@ -117,7 +117,7 @@
             <div class="pr-steps">
                 <div><b>1</b><span>요청 글 쓰기</span></div>
                 <div><b>2</b><span>녹음·영상 올리기</span></div>
-                <div><b>3</b><span>코치가 1~5번 처방</span></div>
+                <div><b>3</b><span>코치가 1~5번 연습 플랜</span></div>
                 <div><b>4</b><span>연습 후 다시 녹음</span></div>
             </div>
         </div>
@@ -130,7 +130,7 @@
             </div>
             ${admin ? `<div class="pr-admin-on">관리자 모드 — 모든 글을 비밀번호 없이 열 수 있어요.</div>
             <div class="pr-filter">
-                ${[['all', '전체'], ['new', '새 소식'], ['wait', '처방 전'], ['done', '처방 완료']].map(([k, t]) =>
+                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료']].map(([k, t]) =>
                     `<button class="pr-chip${(S.filter || 'all') === k ? ' on' : ''}" data-filter="${k}">${t}</button>`).join('')}
             </div>
             <input class="pr-input pr-search" id="pr-q" placeholder="닉네임·제목 검색" value="${esc(S.q || '')}">` : ''}
@@ -282,7 +282,7 @@
 
     function statusBar(p) {
         const st = p.plannedAt ? 3 : p.seenAt ? 2 : 1;
-        return `<div class="pr-status">${['접수', '코치 확인', '처방 완료'].map((t, i) =>
+        return `<div class="pr-status">${['접수', '코치 확인', '플랜 완료'].map((t, i) =>
             `<span class="${i + 1 <= st ? 'on' : ''}">${i + 1 <= st ? '●' : '○'} ${t}</span>`).join('<i></i>')}</div>`;
     }
 
@@ -319,14 +319,14 @@
         </div>
 
         <div class="card">
-            <div class="card-label">🎼 연습 처방 1~5</div>
+            <div class="card-label">🎼 연습 플랜 1~5</div>
             ${admin
                 ? `<div class="pr-help" style="margin-bottom:8px;">학생에게 맞춰 1~5번을 채우고 저장하세요. 빈 칸은 학생에게 "비어 있음"으로 보여요.</div>
-                   ${S.others && S.others.length ? `<div class="pr-row" style="margin-bottom:6px;"><select class="pr-input" id="pr-copy-from"><option value="">다른 글 처방 불러오기…</option>${S.others.map(o => `<option value="${esc(o.id)}">${esc(o.nickname)} · ${esc(o.title || '')} (${fmtDate(o.createdAt)})</option>`).join('')}</select><button class="btn pr-mini" data-act="copy-plan">불러오기</button></div>` : ''}
+                   ${S.others && S.others.length ? `<div class="pr-row" style="margin-bottom:6px;"><select class="pr-input" id="pr-copy-from"><option value="">다른 글 플랜 불러오기…</option>${S.others.map(o => `<option value="${esc(o.id)}">${esc(o.nickname)} · ${esc(o.title || '')} (${fmtDate(o.createdAt)})</option>`).join('')}</select><button class="btn pr-mini" data-act="copy-plan">불러오기</button></div>` : ''}
                    ${Array.from({ length: SLOTS }, (_, i) => slotEdit(pd[i] || {}, i)).join('')}
                    <div class="pr-coach-edit">${coachText.map(([k, t]) => `<label class="pr-l">${t}</label>
                        <textarea class="pr-input pr-text sm" data-c="${k}" maxlength="1000">${esc(cd[k] || '')}</textarea>`).join('')}</div>
-                   <button class="btn btn-green" data-act="save-plan" style="margin-top:10px;" ${S.busy ? 'disabled' : ''}>${S.busy ? '저장 중…' : (S.dirty ? '처방 저장 (저장 안 된 변경 있음)' : '처방 저장')}</button>`
+                   <button class="btn btn-green" data-act="save-plan" style="margin-top:10px;" ${S.busy ? 'disabled' : ''}>${S.busy ? '저장 중…' : (S.dirty ? '플랜 저장 (저장 안 된 변경 있음)' : '플랜 저장')}</button>`
                 : (p.plannedAt
                     ? Array.from({ length: SLOTS }, (_, i) => slotView(plan[i] || {}, i)).join('') +
                       coachText.filter(([k]) => p[k]).map(([k, t]) => `<div class="pr-coach"><b>${t}</b><br>${esc(p[k])}</div>`).join('')
@@ -344,7 +344,7 @@
 
         <div class="card">
             <div class="card-label">💬 질문·답변</div>
-            <div class="pr-cmts">${comments || '<div class="pr-muted">처방을 보고 궁금한 점을 남겨 주세요.</div>'}</div>
+            <div class="pr-cmts">${comments || '<div class="pr-muted">플랜을 보고 궁금한 점을 남겨 주세요.</div>'}</div>
             <textarea class="pr-input pr-text sm" id="pr-cmt" maxlength="1000" placeholder="${admin ? '학생에게 답변 남기기' : '예: 3번에서 목이 따가운데 속도를 낮춰도 될까요?'}">${esc(S.cmtDraft || '')}</textarea>
             <button class="btn btn-purple" data-act="comment" ${S.busy ? 'disabled' : ''}>남기기</button>
         </div>
@@ -402,7 +402,7 @@
     function saveDraft() { try { const { pw, pw2, ...rest } = S.draft; sessionStorage.setItem('vfPracticeDraft', JSON.stringify(rest)); } catch {} }
     function loadDraft() { try { return JSON.parse(sessionStorage.getItem('vfPracticeDraft') || '{}'); } catch { return {}; } }
 
-    // 처방 칸 → 발성/리프 탭으로 바로 연습
+    // 플랜 칸 → 발성/리프 탭으로 바로 연습
     function goPractice(s) {
         try {
             if (s.scale === 'riff') { switchTab('riff'); return; }
@@ -623,7 +623,7 @@
         el.querySelectorAll('[data-filter]').forEach(b => b.onclick = () => { S.filter = b.dataset.filter; render(); });
         const q = document.getElementById('pr-q');
         if (q) q.oninput = () => { S.q = q.value; const pos = q.selectionStart; render(); const q2 = document.getElementById('pr-q'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
-        const planInput = () => { S.planDraft = collectPlan(); S.coachDraft = collectCoach(); if (!S.dirty) { S.dirty = true; const sb = el.querySelector('[data-act=save-plan]'); if (sb) sb.textContent = '처방 저장 (저장 안 된 변경 있음)'; } };
+        const planInput = () => { S.planDraft = collectPlan(); S.coachDraft = collectCoach(); if (!S.dirty) { S.dirty = true; const sb = el.querySelector('[data-act=save-plan]'); if (sb) sb.textContent = '플랜 저장 (저장 안 된 변경 있음)'; } };
         el.querySelectorAll('.pr-slot.edit [data-f], [data-c]').forEach(i => i.oninput = i.onchange = planInput);
         const cm = document.getElementById('pr-cmt');
         if (cm) cm.oninput = () => { S.cmtDraft = cm.value; };
@@ -636,7 +636,7 @@
         case 'write': S.view = 'write'; S.msg = ''; if (!Object.keys(S.draft).length) S.draft = loadDraft(); render(); break;
         case 'back':
             if (S.rec || S.busy) return;
-            if (S.dirty && !confirm('저장하지 않은 처방이 있어요. 그래도 나갈까요?')) return;
+            if (S.dirty && !confirm('저장하지 않은 플랜이 있어요. 그래도 나갈까요?')) return;
             if (S.pending.length && !confirm('아직 안 올린 녹음이 있어요. 그래도 나갈까요?')) return;
             S.adminAsk = false; loadList(); break;
         case 'go-practice': goPractice((S.post.plan || [])[+btn.dataset.slot] || {}); break;
@@ -712,7 +712,7 @@
             setBusy(true, '');
             try {
                 S.post = (await call({ action: 'savePlan', id: S.post.id, password: S.pw, plan, ...coach })).post;
-                S.planDraft = null; S.coachDraft = null; S.dirty = false; S.msg = '처방을 저장했어요.';
+                S.planDraft = null; S.coachDraft = null; S.dirty = false; S.msg = '플랜을 저장했어요.';
             } catch (e) { S.planDraft = plan; S.coachDraft = coach; S.msg = e.message; }
             setBusy(false);
             break;
@@ -737,7 +737,7 @@
         }
     }
 
-    // 업로드·녹음·저장 안 된 처방이 있을 때 페이지 이탈 경고
+    // 업로드·녹음·저장 안 된 플랜이 있을 때 페이지 이탈 경고
     window.addEventListener('beforeunload', e => {
         if (S.rec || (S.busy && S.progress) || S.dirty || (S.pending.length && S.view === 'post')) { e.preventDefault(); e.returnValue = ''; }
     });
