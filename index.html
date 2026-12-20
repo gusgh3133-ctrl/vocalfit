@@ -713,6 +713,7 @@
         }
     </style>
     <link rel="stylesheet" href="vf-plus.css">
+    <link rel="stylesheet" href="practice.css">
 </head>
 <body>
 <div id="app">
@@ -729,6 +730,7 @@
         <button class="tab"        onclick="switchTab('exercise')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성 연습</button>
         <button class="tab"        onclick="switchTab('riff')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
         <button class="tab"        onclick="switchTab('pitch')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정 체크</button>
+        <button class="tab"        onclick="switchTab('practice')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
         <button class="tab"        onclick="switchTab('selfcheck')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
         <button class="tab"        onclick="switchTab('notes')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
         <button class="tab"        onclick="switchTab('spectrogram')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>스펙트로그램</button>
@@ -769,6 +771,7 @@
     <div class="mob-more-overlay" id="mob-more-overlay" onclick="closeMobMore()"></div>
     <div class="mob-more-sheet" id="mob-more-sheet">
         <div class="mob-more-header">메뉴<button class="mob-more-close" onclick="closeMobMore()">✕</button></div>
+        <button class="mob-more-item" onclick="switchTab('practice');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
         <button class="mob-more-item" onclick="switchTab('spectrogram');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>분석</button>
         <button class="mob-more-item" onclick="switchTab('selfcheck');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
         <button class="mob-more-item" onclick="switchTab('notes');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
@@ -781,6 +784,18 @@
         <div class="card" style="padding:14px 16px 6px;">
             <div style="font-size:1rem;font-weight:800;color:var(--text);margin-bottom:2px;">📢 업데이트 공지</div>
             <div style="font-size:.75rem;color:var(--muted);">앱 개선 기록을 확인하세요</div>
+        </div>
+
+        <!-- v0.11 -->
+        <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.11</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--text);">개인 피드백</span>
+                <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.12.20</span>
+            </div>
+            <div class="cl-item">✏️ <strong>피드백 요청 글쓰기</strong> — 닉네임과 비밀번호로 비밀글 남기기</div>
+            <div class="cl-item">🎼 <strong>연습 처방 1~5</strong> — 코치가 스케일·음역·속도·발음을 짜 드려요</div>
+            <div class="cl-item">🎤 <strong>녹음본 올리기</strong> — 바로 녹음하거나 폰의 녹음·동영상 파일을 올리면 코치가 들어 봐요</div>
         </div>
 
         <!-- v0.10 -->
@@ -1834,6 +1849,9 @@
 
     </section>
 
+    <!-- ══════════════ 개인 피드백 TAB ══════════════ -->
+    <section id="practice-section" class="section"></section>
+
     <footer class="app-footer">
         <a class="ft-logo" href="https://www.vocalfitstudio.com/" target="_blank" rel="noopener">VOCAL FIT STUDIO</a>
         <div class="ft-links">
@@ -1847,7 +1865,7 @@
             보컬핏 스튜디오 · 대표 강현호 · 102-22-62997<br>
             <a href="mailto:vocalfit@naver.com">vocalfit@naver.com</a>
         </div>
-        <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.10-20261220</div>
+        <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.11-20261220</div>
     </footer>
 
 </div>
@@ -2492,7 +2510,7 @@ function initPiano() {
 // ════════════════════════════════════════════════
 // TAB SWITCH
 // ════════════════════════════════════════════════
-const TAB_ORDER = ['routine', 'exercise', 'riff', 'pitch', 'selfcheck', 'notes', 'spectrogram', 'studio', 'changelog'];
+const TAB_ORDER = ['routine', 'exercise', 'riff', 'pitch', 'practice', 'selfcheck', 'notes', 'spectrogram', 'studio', 'changelog'];
 function switchTab(tab) {
     currentTab = tab;
     // Desktop tabs
@@ -2505,7 +2523,7 @@ function switchTab(tab) {
         b.classList.toggle('active', t === tab);
     });
     // If tab is in the "more" group, highlight the more button
-    const moreGroup = ['selfcheck', 'notes', 'studio', 'spectrogram', 'changelog'];
+    const moreGroup = ['practice', 'selfcheck', 'notes', 'studio', 'spectrogram', 'changelog'];
     const moreBtn = document.querySelector('.mob-tab[data-tab="more"]');
     if (moreBtn) moreBtn.classList.toggle('active', moreGroup.includes(tab));
 
@@ -2521,6 +2539,7 @@ function switchTab(tab) {
     if (tab !== 'routine' && lvActive)  lvStop();
     if (tab !== 'riff' && riffActive) riffStop();
     if (tab === 'riff') setTimeout(riffInit, 50);
+    if (tab === 'practice' && window.practiceInit) setTimeout(window.practiceInit, 30);
     if (tab !== 'spectrogram' && specRunning) stopSpecMic();
     if (tab !== 'pitch' && isMicOn) stopMic();
 }
@@ -6049,5 +6068,6 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="scale-sheet-desc" id="scale-sheet-desc"></div>
 </div>
 <script src="vf-plus.js"></script>
+<script src="practice.js"></script>
 </body>
 </html>
