@@ -1,0 +1,20 @@
+/* 전체 메뉴: 네모 칸 그리드 */
+.mob-more-sheet { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; padding: env(safe-area-inset-top, 0) 16px 18px; max-height: 88vh; overflow-y: auto; }
+.mob-more-header { grid-column: 1 / -1; padding: 16px 4px 4px; }
+.mob-more-sheet .mob-more-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; aspect-ratio: 1 / 1; padding: 8px 4px; text-align: center; border: 1px solid var(--border); border-radius: 16px; background: var(--card2); font-size: .82rem; font-weight: 700; line-height: 1.25; word-break: keep-all; }
+.mob-more-sheet .mob-more-item .nav-ic { margin: 0; width: 28px; height: 28px; }
+.mob-more-sheet .mob-more-item.active { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+.mob-more-sheet .mob-more-item:active { transform: scale(.96); }
+/* 칸 순서 */
+.mob-more-item[onclick*="'routine'"] { order: 1; }
+.mob-more-item[onclick*="'exercise'"] { order: 2; }
+.mob-more-item[onclick*="'riff'"] { order: 3; }
+.mob-more-item[onclick*="'pitch'"] { order: 4; }
+.mob-more-item[data-vf-tab="record"] { order: 5; }
+.mob-more-item[onclick*="'practice'"] { order: 6; }
+.mob-more-item[data-vf-tab="history"] { order: 7; }
+.mob-more-item[onclick*="'spectrogram'"] { order: 8; }
+.mob-more-item[onclick*="'selfcheck'"] { order: 9; }
+.mob-more-item[onclick*="'notes'"] { order: 10; }
+.mob-more-item[onclick*="'studio'"] { order: 11; }
+.mob-more-item[onclick*="'changelog'"] { order: 12; }
