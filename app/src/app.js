@@ -746,6 +746,7 @@
             ['마이크 시작', '마이크 시작을 누르고 한 음을 길게 내 보세요. 음 이름과 차이(센트)가 나와요.'],
             ['기준 음과 비교', '음 이름 칸을 누르면 피아노가 3초 들려주고, 이어서 내 소리를 재요.'],
             ['건반으로 확인', '88건반을 누르면 그 음이 나요. 옆으로 밀어서 음역을 옮겨요.'],
+            ['길게 유지하기', '초록 칸 안에 머문 시간이 아래에 나와요. 오늘 최고 기록을 조금씩 늘려 보세요.'],
         ], tip: '비브라토가 있으면 표시가 조금씩 흔들리는 게 자연스러워요. 흔들림의 가운데가 맞는지 보세요.' },
         record: { title: '녹음 비교 쓰는 법', steps: [
             ['연습 전 녹음', '같은 소절을 정해 연습 전에 한 번 녹음해요. 최대 30초예요.'],
@@ -1370,6 +1371,43 @@
         if (d) d.textContent = lessonMemo.d ? `${+lessonMemo.d.slice(5, 7)}월 ${+lessonMemo.d.slice(8, 10)}일에 적음` : '';
     }
 
+
+    // ───────────────────────── 42차: 음 유지 시간 ─────────────────────────
+    // 음정 체크에서 같은 음을 초록 칸(±10센트) 안에 유지한 시간과 오늘 최고 기록. 기기에만 저장.
+    let holdBest = { d: '', s: 0 };
+    async function setupHold() {
+        try { holdBest = JSON.parse(await store.get('holdBest') || 'null') || { d: '', s: 0 }; } catch (e) { holdBest = { d: '', s: 0 }; }
+        if (holdBest.d !== dayKey()) holdBest = { d: dayKey(), s: 0 };
+        const card = document.getElementById('note-big')?.closest('.card');
+        if (!card || card.querySelector('.vf-hold')) return;
+        const box = el(`<div class="vf-hold" aria-live="off">
+            <div><small>초록 칸 유지</small><b class="vf-hold-now">0.0<i>초</i></b></div>
+            <div><small>오늘 최고</small><b class="vf-hold-best">0.0<i>초</i></b></div>
+        </div>`);
+        card.appendChild(box);
+        const now = box.querySelector('.vf-hold-now'), best = box.querySelector('.vf-hold-best');
+        const show = (n, sec) => { n.innerHTML = `${sec.toFixed(1)}<i>초</i>`; };
+        show(best, holdBest.s);
+        let start = 0, midi = null, lastSeen = 0, saveT = 0;
+        window.addEventListener('vf:pitch', e => {
+            const d = e.detail, t = performance.now();
+            const good = d && Math.abs(d.cents) <= 10;
+            // 비브라토 등으로 아주 잠깐(0.25초 이하) 벗어난 건 끊지 않는다
+            if (good && (d.midi === midi) && start) lastSeen = t;
+            else if (good) { midi = d.midi; start = t; lastSeen = t; }
+            else if (start && t - lastSeen > 250) { start = 0; midi = null; box.classList.remove('on'); show(now, 0); return; }
+            if (!start) return;
+            const sec = (lastSeen - start) / 1000;
+            box.classList.add('on');
+            show(now, sec);
+            if (holdBest.d !== dayKey()) holdBest = { d: dayKey(), s: 0 };
+            if (sec > holdBest.s) {
+                holdBest.s = sec; show(best, sec);
+                clearTimeout(saveT); saveT = setTimeout(() => store.set('holdBest', JSON.stringify(holdBest)), 800);
+            }
+        });
+    }
+
     // ───────────────────────── 31~33차: 마이크 안내 ─────────────────────────
     // 31: 권한이 꺼져 있을 때 '브라우저에서 허용' 대신 휴대폰 설정에서 켜는 법을 보여 준다.
     // 32: 처음 마이크를 쓰기 직전에 한 번, 왜 쓰는지와 저장하지 않는다는 점을 먼저 알려 준다.
@@ -1720,6 +1758,7 @@
         setupNextUp();
         await setupAbNotes();
         await setupLesson();
+        await setupHold();
         addGuides();
         window.switchTab('today');
 

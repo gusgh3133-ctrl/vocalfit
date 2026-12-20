@@ -781,3 +781,11 @@ html.vf-app .vf-week-goal .vf-chip { min-height: 40px; }
 .vf-day-yest { margin: 0 0 6px; font-size: .8rem; line-height: 1.55; color: var(--text2); word-break: keep-all; }
 .vf-day-warn { margin: 0 0 10px; }
 .vf-week-goal .vf-chip.active { background: var(--purple); border-color: var(--purple); color: #ffffff; }
+/* 42. 음 유지 시간 */
+.vf-hold { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 14px; }
+.vf-hold > div { padding: 10px 8px; border-radius: 8px; background: #f3f6fa; text-align: center; transition: background .2s; }
+.vf-hold small { display: block; font-size: .74rem; color: var(--text2); }
+.vf-hold b { display: block; margin-top: 2px; font-size: 1.3rem; font-weight: 800; color: var(--purple); font-variant-numeric: tabular-nums; }
+.vf-hold b i { font-style: normal; font-size: .74rem; margin-left: 2px; color: var(--text2); }
+.vf-hold.on > div:first-child { background: #e3f4ec; }
+.vf-hold.on .vf-hold-now { color: #0b6b48; }
