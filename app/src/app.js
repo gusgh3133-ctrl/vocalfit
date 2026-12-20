@@ -1485,10 +1485,19 @@
             <div class="vf-day">
                 <div class="vf-day-head"><span class="vf-kicker">${ICON.wave}<span>TODAY</span></span><b>오늘 연습</b></div>
                 <div class="vf-day-nums"></div>
+                <div class="vf-week">
+                    <div class="vf-week-top"><b>이번 주</b><span class="vf-week-n"></span></div>
+                    <div class="vf-week-days" aria-hidden="true"></div>
+                    <div class="vf-week-goal"><span>목표</span>${[3, 4, 5, 6].map(n => `<button type="button" class="vf-chip" data-goal="${n}">주 ${n}일</button>`).join('')}</div>
+                </div>
+                <p class="vf-day-yest"></p>
                 <p class="vf-day-hint"></p>
                 <button type="button" class="btn btn-purple vf-day-go">루틴 시작하기</button>
             </div>
         </section>`);
+        s.querySelectorAll('[data-goal]').forEach(b => b.addEventListener('click', () => {
+            tap(); weekGoal = +b.dataset.goal; store.set('weekGoal', String(weekGoal)); renderTodaySummary();
+        }));
         s.querySelector('.vf-day-go').addEventListener('click', e => { tap(); const n = e.currentTarget.dataset.next; if (n) openRoutine(n); else switchTab('routine'); });
         s.querySelector('.vf-tut').addEventListener('click', e => {
             const b = e.target.closest('button');
@@ -1537,6 +1546,7 @@
     }
     async function setupTutorial() {
         try { tut = JSON.parse(await store.get('tutorial') || '{}') || {}; } catch (e) { tut = {}; }
+        { const g = parseInt(await store.get('weekGoal') || '', 10); if (g >= 1 && g <= 7) weekGoal = g; }
         // 앞 버전부터 쓰던 사람: 이미 해 본 것은 체크해 둔다
         if (!tut.routine && Object.values(practiceLog).some(a => a && a.length)) tut.routine = 1;
         window.addEventListener('vf:pitch', e => { if (e.detail && current === 'pitch') tutDone('pitch'); });
@@ -1563,8 +1573,43 @@
             go.dataset.next = next || '';
             go.textContent = next ? `${ROUTINE_NAMES[next]} 시작하기` : c ? '추천 루틴을 다 했어요 · 루틴 보기' : done ? '루틴 이어서 하기' : '루틴 시작하기';
         }
+        renderWeekAndYesterday();
         const hint = document.querySelector('#today-section .vf-day-hint');
         if (hint) hint.textContent = c ? (next ? `오늘 '${c.label}' 추천 ${c.rec.length}개 중 ${c.rec.filter(id => today.includes(id)).length}개 했어요` : `오늘 '${c.label}' 추천 루틴을 모두 했어요. 수고했어요!`) : '위에서 목 상태를 고르면 오늘 할 루틴을 골라 드려요';
+    }
+    // 40차: 어제 한 것과 그날 목 상태 한 줄 (오늘 강도를 정하는 데 참고), 피곤함이 잦으면 쉬어 가기 안내
+    // 41차: 이번 주(월~일) 연습한 날과 주간 목표
+    let weekGoal = 4;
+    function renderWeekAndYesterday() {
+        const wk = document.querySelector('#today-section .vf-week');
+        if (wk) {
+            const now = new Date(), mon = new Date(now);
+            mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+            const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
+            const did = d => (practiceLog[dayKey(d)] || []).length > 0 || minutesOf(d) > 0;
+            const n = days.filter(did).length;
+            wk.querySelector('.vf-week-n').textContent = n >= weekGoal ? `${n}일 · 목표 달성!` : `${n}/${weekGoal}일`;
+            wk.classList.toggle('met', n >= weekGoal);
+            wk.querySelector('.vf-week-days').innerHTML = days.map(d => `<i class="${did(d) ? 'on' : ''}${dayKey(d) === dayKey() ? ' today' : ''}"><small>${WEEKDAY[d.getDay()]}</small></i>`).join('');
+            wk.querySelectorAll('[data-goal]').forEach(b => { const on = +b.dataset.goal === weekGoal; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
+        }
+        const y = document.querySelector('#today-section .vf-day-yest');
+        if (y) {
+            const d = new Date(); d.setDate(d.getDate() - 1);
+            const k = dayKey(d), ids = practiceLog[k] || [], m = minutesOf(d), c = condLog[k];
+            const tired = [...Array(7)].map((_, i) => { const x = new Date(); x.setDate(x.getDate() - i); return condLog[dayKey(x)]; }).filter(v => v === 'tired').length;
+            const parts = [];
+            if (ids.length) parts.push(ids.map(id => ROUTINE_NAMES[id] || id).join('·'));
+            if (m) parts.push(`${m}분`);
+            if (c && CONDITIONS[c]) parts.push(`목 상태 ${CONDITIONS[c].label}`);
+            y.textContent = parts.length ? `어제: ${parts.join(', ')}` : '';
+            y.hidden = !parts.length;
+            let warn = document.querySelector('#today-section .vf-day-warn');
+            if (tired >= 3) {
+                if (!warn) { warn = el('<p class="vf-hist-warn vf-day-warn"></p>'); y.after(warn); }
+                warn.textContent = `최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 오늘은 짧게 하거나 쉬어 가세요. 쉰 목소리가 2주 넘게 이어지면 이비인후과에 가 보세요.`;
+            } else if (warn) warn.remove();
+        }
     }
     function nextRecommended() {
         const c = CONDITIONS[condition];

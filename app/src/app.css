@@ -762,3 +762,22 @@ html.vf-app .btn-outline.toggled:hover { background: var(--purple); }
 @media (hover: hover) and (pointer: fine) {
     html.vf-app .btn-purple:hover { background: #12386a; }
 }
+/* 40. 어제 한 줄 / 41. 이번 주 목표 */
+.vf-week { margin: 0 0 12px; padding: 12px; border-radius: 10px; background: #f3f6fa; }
+.vf-week-top { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: 8px; }
+.vf-week-top b { font-size: .86rem; color: var(--text); }
+.vf-week-n { font-size: .86rem; font-weight: 800; color: var(--purple); }
+.vf-week.met .vf-week-n { color: #0b6b48; }
+.vf-week-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 10px; }
+.vf-week-days i { display: flex; align-items: center; justify-content: center; height: 30px; border-radius: 6px; background: #e3e9f1; font-style: normal; }
+.vf-week-days i small { font-size: .72rem; color: var(--text2); }
+.vf-week-days i.on { background: var(--purple); }
+.vf-week-days i.on small { color: #ffffff; font-weight: 700; }
+.vf-week-days i.today { box-shadow: inset 0 0 0 2px #0b7a52; }
+.vf-week-goal { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.vf-week-goal span { font-size: .78rem; color: var(--text2); margin-right: 2px; }
+.vf-week-goal .vf-chip { flex: 0 0 auto; min-height: 36px; padding: 4px 10px; font-size: .78rem; background: #ffffff; }
+html.vf-app .vf-week-goal .vf-chip { min-height: 40px; }
+.vf-day-yest { margin: 0 0 6px; font-size: .8rem; line-height: 1.55; color: var(--text2); word-break: keep-all; }
+.vf-day-warn { margin: 0 0 10px; }
+.vf-week-goal .vf-chip.active { background: var(--purple); border-color: var(--purple); color: #ffffff; }
