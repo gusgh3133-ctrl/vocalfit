@@ -387,7 +387,7 @@
         if (!navigator.mediaDevices || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
         let stream;
         try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-        catch (e) { alert('마이크를 쓸 수 없어요. 기기 설정에서 보컬핏의 마이크 권한을 확인해 주세요.'); return; }
+        catch (e) { return; } // 안내 창은 마이크 안내(31·32차)에서 띄움
         const mime = pickMime();
         const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
         const chunks = [];
@@ -1223,6 +1223,82 @@
     }
 
 
+
+    // ───────────────────────── 31~33차: 마이크 안내 ─────────────────────────
+    // 31: 권한이 꺼져 있을 때 '브라우저에서 허용' 대신 휴대폰 설정에서 켜는 법을 보여 준다.
+    // 32: 처음 마이크를 쓰기 직전에 한 번, 왜 쓰는지와 저장하지 않는다는 점을 먼저 알려 준다.
+    // 33: 앱이 뒤로 가면(홈 화면, 다른 앱) 켜져 있던 마이크와 녹음을 끈다.
+    let micAsked = false, micCancelAt = 0;
+    function micSheet(kind) {
+        const old = document.querySelector('.vf-sheet');
+        if (old) old.remove();
+        const ios = platform === 'ios', android = platform === 'android';
+        const how = ios ? '설정 앱 › 보컬핏 › 마이크를 켜 주세요.'
+            : android ? '설정 앱 › 애플리케이션 › 보컬핏 › 권한 › 마이크를 허용해 주세요.'
+            : '브라우저 주소창의 마이크 표시를 눌러 허용해 주세요.';
+        const body = kind === 'ask'
+            ? `<h2>마이크를 쓸게요</h2>
+               <ol class="vf-steps">
+                 <li><span class="vf-steps-n">01</span><div><b>쓰는 곳</b><p>음정 체크, 녹음 비교, 심화 분석에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 돼요.</p></div></li>
+                 <li><span class="vf-steps-n">02</span><div><b>저장하지 않아요</b><p>소리는 이 기기 안에서만 분석해요. 녹음 비교의 녹음은 앱을 닫으면 지워지고, 밖으로 보내지 않아요.</p></div></li>
+                 <li><span class="vf-steps-n">03</span><div><b>다음 화면</b><p>휴대폰이 마이크를 허용할지 물어보면 '허용'을 눌러 주세요.</p></div></li>
+               </ol>
+               <button type="button" class="btn btn-purple vf-sheet-go" data-act="ok">계속</button>
+               <button type="button" class="vf-text-btn vf-sheet-later" data-act="no">나중에</button>`
+            : `<h2>마이크가 꺼져 있어요</h2>
+               <p class="vf-sheet-p">음정 체크와 녹음 비교를 쓰려면 마이크 권한이 필요해요. ${how}</p>
+               <p class="vf-sheet-tip">켠 뒤 앱으로 돌아와 시작 버튼을 다시 누르면 돼요. 루틴과 발성·리프 연습은 마이크 없이도 쓸 수 있어요.</p>
+               <button type="button" class="btn btn-purple vf-sheet-go" data-act="ok">확인</button>`;
+        return new Promise(resolve => {
+            const ov = el(`<div class="vf-sheet" role="dialog" aria-modal="true" aria-label="마이크 안내">
+                <div class="vf-sheet-card">
+                    <div class="vf-sheet-top"><span class="vf-kicker">${ICON.pitch}<span>MICROPHONE</span></span>
+                    <button type="button" class="vf-sheet-x" aria-label="닫기" data-act="no">${ICON.close}</button></div>
+                    ${body}
+                </div></div>`);
+            const done = ok => { ov.remove(); resolve(ok); };
+            ov.addEventListener('click', e => {
+                if (e.target === ov) return done(false);
+                const b = e.target.closest('[data-act]');
+                if (b) { tap(); done(b.dataset.act === 'ok'); }
+            });
+            document.body.appendChild(ov);
+        });
+    }
+    async function setupMicGuide() {
+        micAsked = (await store.get('micIntro')) === '1';
+        const md = navigator.mediaDevices;
+        if (md && md.getUserMedia) {
+            const g = md.getUserMedia.bind(md);
+            md.getUserMedia = async c => {
+                if (c && c.audio && !micAsked) {
+                    const ok = await micSheet('ask');
+                    if (!ok) { micCancelAt = Date.now(); const e = new Error('cancelled'); e.name = 'AbortError'; throw e; }
+                    micAsked = true; store.set('micIntro', '1');
+                }
+                try { return await g(c); }
+                catch (e) {
+                    if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'PermissionDeniedError')) micSheet('denied');
+                    throw e;
+                }
+            };
+        }
+        // 웹앱의 '브라우저에서 허용' 알림은 앱에서는 위 안내로 대신한다
+        if (typeof window.vfToast === 'function') {
+            const t = window.vfToast;
+            window.vfToast = function (msg) {
+                if (/마이크 권한이 필요/.test(String(msg))) return; // 안내 창이 이미 떴거나, '나중에'를 고른 경우
+                return t.apply(this, arguments);
+            };
+        }
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) return;
+            try { if (typeof isMicOn !== 'undefined' && isMicOn && typeof stopMic === 'function') stopMic(); } catch (e) {}
+            try { if (typeof specRunning !== 'undefined' && specRunning && typeof stopSpecMic === 'function') stopSpecMic(); } catch (e) {}
+            stopRecording();
+        });
+    }
+
     // ───────────────────────── 오늘 화면 (첫 탭) ─────────────────────────
     // 완전 처음인 사람도 따라갈 수 있게: 처음 5단계 체크리스트 → 오늘 목 상태 → 오늘 연습 요약.
     // 체크리스트는 실제로 해 본 것만 체크한다 (기기에 저장, 서버 없음).
@@ -1399,6 +1475,7 @@
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
+        await setupMicGuide();
         addGuides();
         window.switchTab('today');
 

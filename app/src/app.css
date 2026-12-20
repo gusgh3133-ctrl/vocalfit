@@ -709,3 +709,6 @@ html.vf-app .scale-selector .sb-name { overflow-wrap: normal; word-break: keep-a
 html[data-font="xlarge"] .scale-selector .sb-name, html[data-font="large"] .scale-selector .sb-name { font-size: .82rem; letter-spacing: -.01em; }
 #vf-reset-tut { margin-top: 10px; }
 .vf-reset-note { margin: 8px 2px 0; font-size: .74rem; color: var(--muted); }
+/* 31~33. 마이크 안내 */
+.vf-sheet-p { margin: 10px 0 0; font-size: .9rem; line-height: 1.7; color: var(--text); word-break: keep-all; }
+.vf-sheet-later { display: block; width: 100%; margin-top: 6px; min-height: 44px; }
