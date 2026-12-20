@@ -1216,16 +1216,42 @@
 
     // 스튜디오 첫 카드: 홈페이지 첫 화면처럼 왼쪽 정렬 큰 제목 + 파형 라벨
     // ───────────────────────── 리프 난이도 고르기 ─────────────────────────
-    const RIFF_LEVELS = [['all', '전체'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['5', '최상급']];
+    const RIFF_LEVELS = [['all', '전체'], ['fav', '★ 즐겨찾기'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['5', '최상급']];
+    let riffFavs = []; // 51차: 리프 즐겨찾기 (기기 저장)
+    const riffIdOf = c => { const m = (c.getAttribute('onclick') || '').match(/riffSelectRiff\((\d+)\)/); return m ? +m[1] : null; };
+    function decorateRiffStars(box) {
+        box.querySelectorAll('.riff-card').forEach(c => {
+            const id = riffIdOf(c);
+            if (id == null) return;
+            let st = c.querySelector('.vf-riff-star');
+            if (!st) {
+                st = el(`<button type="button" class="vf-riff-star" aria-label="즐겨찾기"></button>`);
+                st.addEventListener('click', e => {
+                    e.stopPropagation(); tap();
+                    const i = riffFavs.indexOf(id);
+                    if (i >= 0) riffFavs.splice(i, 1); else riffFavs.push(id);
+                    store.set('riffFavs', JSON.stringify(riffFavs));
+                    applyRiffFilter();
+                });
+                c.querySelector('.riff-go-btn')?.before(st);
+            }
+            const on = riffFavs.includes(id);
+            st.textContent = on ? '★' : '☆';
+            st.classList.toggle('on', on);
+            st.setAttribute('aria-pressed', on);
+            st.setAttribute('aria-label', on ? '즐겨찾기에서 빼기' : '즐겨찾기에 넣기');
+        });
+    }
     let riffLevel = '1'; // 처음엔 입문만 펼쳐 둔다 (고른 값이 있으면 그 값)
     function applyRiffFilter() {
         const box = document.getElementById('riff-cards-container');
         if (!box) return;
         let shown = 0;
+        decorateRiffStars(box);
         box.querySelectorAll('.riff-card').forEach(c => {
             const m = (c.querySelector('.riff-level-badge') || {}).className || '';
             const lv = (m.match(/riff-level-(\d)/) || [])[1];
-            const on = riffLevel === 'all' || lv === riffLevel;
+            const on = riffLevel === 'all' || lv === riffLevel || (riffLevel === 'fav' && riffFavs.includes(riffIdOf(c)));
             c.style.display = on ? '' : 'none';
             if (on) shown++;
         });
@@ -1236,6 +1262,10 @@
         });
         const cnt = document.querySelector('.vf-riff-count');
         if (cnt) cnt.textContent = `${shown}개`;
+        let empty = document.querySelector('.vf-riff-empty');
+        if (riffLevel === 'fav' && !shown) {
+            if (!empty) { empty = el('<p class="vf-riff-empty">아직 즐겨찾기한 리프가 없어요. 리프 카드의 ☆를 누르면 여기에 모여요.</p>'); box.before(empty); }
+        } else if (empty) empty.remove();
     }
     async function setupRiffFilter() {
         const box = document.getElementById('riff-cards-container');
@@ -1252,6 +1282,7 @@
             store.set('riffLevel', riffLevel);
             applyRiffFilter();
         });
+        try { riffFavs = JSON.parse(await store.get('riffFavs') || '[]') || []; } catch (e) { riffFavs = []; }
         const saved = await store.get('riffLevel');
         if (saved && RIFF_LEVELS.some(([k]) => k === saved)) riffLevel = saved;
         if (typeof window.riffRenderList === 'function' && !window.riffRenderList.vfWrapped) {
