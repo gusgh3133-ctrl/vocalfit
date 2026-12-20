@@ -75,3 +75,38 @@
 #practice-section audio.pr-media-el { background: transparent; }
 #practice-section .pr-progress { margin-top: 8px; font-weight: 700; color: var(--text2); }
 #practice-section .pr-limit { margin-top: 4px; color: var(--text2); font-weight: 600; }
+/* v2 */
+#practice-section .pr-steps-card { padding: 12px 14px; }
+#practice-section .pr-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+#practice-section .pr-steps div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .72rem; color: var(--text2); line-height: 1.3; }
+#practice-section .pr-steps b { width: 24px; height: 24px; border-radius: 50%; background: var(--purple); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: .78rem; }
+#practice-section .pr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+#practice-section .pr-chips.static { margin-top: 10px; }
+#practice-section .pr-chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card2); color: var(--text2); font: inherit; font-size: .8rem; cursor: pointer; }
+#practice-section .pr-chip.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); font-weight: 700; }
+#practice-section .pr-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+#practice-section .pr-search { margin: 0; }
+#practice-section .pr-check { display: flex; align-items: flex-start; gap: 8px; font-size: .8rem; color: var(--text); margin: 8px 0 2px; line-height: 1.5; cursor: pointer; }
+#practice-section .pr-check input { margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; }
+#practice-section .pr-consent { margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--card2); }
+#practice-section .pr-row-top { align-items: flex-start; margin-top: 4px; }
+#practice-section .pr-tips { margin: 8px 0 4px; font-size: .8rem; color: var(--text2); }
+#practice-section .pr-tips summary { cursor: pointer; font-weight: 700; color: var(--text); }
+#practice-section .pr-tips ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
+#practice-section .pr-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
+#practice-section .pr-status span.on { color: var(--green); font-weight: 700; }
+#practice-section .pr-status i { width: 14px; height: 1px; background: var(--border); }
+#practice-section .pr-badge.seen { border-color: var(--purple); color: var(--text2); }
+#practice-section .pr-badge.hot { border-color: var(--red); color: var(--red); }
+#practice-section .pr-item.mine { border-color: var(--purple); }
+#practice-section .pr-take { display: inline-block; font-size: .66rem; font-weight: 800; padding: 1px 6px; border-radius: 5px; background: var(--card2); color: var(--text2); margin-right: 6px; border: 1px solid var(--border); }
+#practice-section .pr-go { margin-top: 8px; }
+#practice-section .pr-coach-edit { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+#practice-section .pr-cmts { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+#practice-section .pr-cmt { padding: 8px 10px; border-radius: 8px; background: var(--card2); font-size: .84rem; color: var(--text); }
+#practice-section .pr-cmt.admin { border-left: 3px solid var(--purple); }
+#practice-section .pr-cmt b { margin-right: 8px; }
+#practice-section .pr-cmt span { font-size: .7rem; color: var(--muted); }
+#practice-section .pr-cmt div { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+#practice-section .card-label .pr-opt { margin-left: 6px; }
+#practice-section .pr-msg-top { margin: 0 0 12px; border-left: 3px solid var(--green); }

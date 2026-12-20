@@ -21,8 +21,11 @@ export default async function handler(req, res) {
                     throw new Error('잘못된 요청이에요.');
                 const post = await getJSON(postKey(p.id));
                 if (!post) throw new Error('없는 글이에요.');
-                if (!role(post, p.password)) { await sleep(600); throw new Error('비밀번호가 맞지 않아요.'); }
-                if ((post.voices || []).length >= MAX_MEDIA)
+                const r = role(post, p.password);
+                if (!r) { await sleep(600); throw new Error('비밀번호가 맞지 않아요.'); }
+                const coach = p.kind === 'coach';
+                if (coach && r !== 'admin') throw new Error('코치만 올릴 수 있어요.');
+                if ((post.voices || []).filter(v => (v.kind === 'coach') === coach).length >= MAX_MEDIA)
                     throw new Error(`파일은 글 하나에 ${MAX_MEDIA}개까지 올릴 수 있어요. 예전 파일을 지우고 올려 주세요.`);
                 return {
                     allowedContentTypes: ['audio/*', 'video/*'],
