@@ -26,6 +26,7 @@
     const Browser = plugin('Browser');
     const Prefs = plugin('Preferences');
     const Splash = plugin('SplashScreen');
+    const Notif = plugin('LocalNotifications');
 
     document.documentElement.classList.add('vf-app', 'vf-' + platform);
 
@@ -245,7 +246,7 @@
                 ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
             </div>
             <div class="vf-list">
-                ${listItem('settings', '설정', '기본 목소리, 글자 크기, 첫 실행 안내')}
+                ${listItem('settings', '설정', '기본 목소리, 글자 크기, 연습 알림')}
                 ${listItem('about', '앱 정보', '개인정보 안내, 라이선스, 버전')}
             </div>
         </section>`);
@@ -279,6 +280,16 @@
                     <button type="button" class="vtoggle" data-haptic="1">켜기</button>
                     <button type="button" class="vtoggle" data-haptic="0">끄기</button>
                 </div>
+            </div>
+            <div class="card">
+                <div class="card-label">매일 연습 알림</div>
+                <p class="vf-p">정한 시간에 하루 한 번 연습할 시간이라고 알려 드려요. 처음에는 꺼져 있어요.</p>
+                <div class="vf-choice" id="vf-set-remind">
+                    <button type="button" class="vtoggle" data-remind="1">켜기</button>
+                    <button type="button" class="vtoggle" data-remind="0">끄기</button>
+                </div>
+                <label class="vf-remind-time">알림 시간 <input type="time" id="vf-remind-time" value="20:00" step="300"></label>
+                <p class="vf-p vf-remind-note" aria-live="polite"></p>
             </div>
             <div class="card">
                 <div class="card-label">마이크</div>
@@ -318,11 +329,13 @@
             hapticsOn = b.dataset.haptic === '1'; store.set('haptics', hapticsOn ? '1' : '0'); syncHaptic(); tap();
         }));
         store.get('haptics').then(v => { hapticsOn = v !== '0'; syncHaptic(); });
+        setupReminderCard(s);
         // 54차: 기기에 저장한 것을 한 번에 지우기
         s.querySelector('.vf-wipe').addEventListener('click', async () => {
             tap();
             if (!confirm('연습 기록, 목 상태, 음역, 메모, 즐겨찾기, 설정을 모두 지울까요? 되돌릴 수 없어요.')) return;
-            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'lessonPast', 'myType', 'streakShown', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'lastRiff', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
+            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'lessonPast', 'myType', 'streakShown', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'lastRiff', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone', 'remindOn', 'remindTime'];
+            await cancelReminder();
             try { if (Prefs && Prefs.clear) await Prefs.clear(); } catch (e) {}
             for (const k of keys) { try { if (Prefs) await Prefs.remove({ key: k }); } catch (e) {} try { localStorage.removeItem('vf.' + k); } catch (e) {} }
             location.reload();
@@ -332,12 +345,88 @@
         return s;
     }
 
+    // 스토어 등록 전에 채울 값. 비어 있으면 '준비 중'으로 보인다.
+    const PRIVACY_URL = '';
+    const CONTACT_EMAIL = '';
+
+    // ───────────────────────── 매일 연습 알림 ─────────────────────────
+    // 기기 안에서만 울리는 알림. 서버로 보내는 것 없음. 기본은 꺼짐.
+    const REMIND_ID = 1001;
+    const REMIND_TEXT = { title: '보컬핏 연습 시간이에요', body: '오늘 목 상태를 고르고 짧은 루틴부터 가볍게 시작해 볼까요?' };
+    async function cancelReminder() {
+        if (!Notif) return;
+        try { await Notif.cancel({ notifications: [{ id: REMIND_ID }] }); } catch (e) {}
+    }
+    async function scheduleReminder(time, ask) {
+        if (!Notif) return 'nosupport';
+        try {
+            let perm = await Notif.checkPermissions();
+            if (perm.display !== 'granted' && ask) perm = await Notif.requestPermissions();
+            if (perm.display !== 'granted') return 'denied';
+            const [hour, minute] = String(time || '20:00').split(':').map(n => parseInt(n, 10) || 0);
+            await cancelReminder();
+            await Notif.schedule({ notifications: [{ id: REMIND_ID, ...REMIND_TEXT, schedule: { on: { hour, minute }, allowWhileIdle: true } }] });
+            return 'ok';
+        } catch (e) { return 'error'; }
+    }
+    function setupReminderCard(s) {
+        const btns = s.querySelectorAll('[data-remind]');
+        const timeIn = s.querySelector('#vf-remind-time');
+        const note = s.querySelector('.vf-remind-note');
+        let on = false;
+        const sync = () => {
+            btns.forEach(b => b.classList.toggle('active', (b.dataset.remind === '1') === on));
+            timeIn.disabled = !on;
+            s.querySelector('.vf-remind-time').classList.toggle('off', !on);
+            note.textContent = on ? `매일 ${timeLabel(timeIn.value)}에 알려 드려요.` : '';
+        };
+        const timeLabel = v => { const [h, m] = v.split(':').map(Number); const ap = h < 12 ? '오전' : '오후'; const hh = h % 12 || 12; return `${ap} ${hh}시${m ? ' ' + m + '분' : ''}`; };
+        const fail = r => {
+            if (r === 'nosupport') appToast('알림은 휴대폰에 설치한 앱에서만 켤 수 있어요.');
+            else if (r === 'denied') appToast('알림 권한이 꺼져 있어요. 기기 설정 앱에서 보컬핏 알림을 허용해 주세요.');
+            else appToast('알림을 맞추지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+        };
+        btns.forEach(b => b.addEventListener('click', async () => {
+            tap();
+            if (b.dataset.remind === '1') {
+                const r = await scheduleReminder(timeIn.value, true);
+                if (r !== 'ok') { fail(r); on = false; store.set('remindOn', '0'); sync(); return; }
+                on = true; store.set('remindOn', '1'); store.set('remindTime', timeIn.value);
+            } else {
+                on = false; store.set('remindOn', '0'); await cancelReminder();
+            }
+            sync();
+        }));
+        timeIn.addEventListener('change', async () => {
+            if (!timeIn.value) timeIn.value = '20:00';
+            store.set('remindTime', timeIn.value);
+            if (on) { const r = await scheduleReminder(timeIn.value, false); if (r !== 'ok') fail(r); }
+            sync();
+        });
+        Promise.all([store.get('remindOn'), store.get('remindTime')]).then(([o, t]) => {
+            if (t && /^\d{2}:\d{2}$/.test(t)) timeIn.value = t;
+            on = o === '1' && !!Notif;
+            sync();
+        });
+    }
+    // 앱을 열 때 켜 둔 알림을 다시 맞춘다 (권한은 다시 묻지 않음). 알림을 누르면 오늘 화면으로.
+    function setupReminder() {
+        if (!Notif) return;
+        Promise.all([store.get('remindOn'), store.get('remindTime')]).then(([o, t]) => { if (o === '1') scheduleReminder(t, false); });
+        try { Notif.addListener('localNotificationActionPerformed', () => { try { window.switchTab('today'); } catch (e) {} }); } catch (e) {}
+    }
+
     function buildAbout() {
         const footer = document.querySelector('.app-footer');
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
                 <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 써요. 녹음 비교에서 직접 녹음할 때만 녹음하고, 그 녹음은 앱을 닫으면 지워지며 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정, 연습 기록, 음역 기록(가장 낮은 음과 높은 음), 직접 적은 메모(레슨 과제, 녹음 비교 메모)뿐이에요.</p>
+            </div>
+            <div class="card vf-policy">
+                <div class="card-label">개인정보처리방침과 문의</div>
+                ${PRIVACY_URL ? `<a class="btn btn-ghost" href="${PRIVACY_URL}">개인정보처리방침 보기</a>` : '<p class="vf-p">개인정보처리방침 페이지는 준비 중이에요.</p>'}
+                ${CONTACT_EMAIL ? `<a class="btn btn-ghost" href="mailto:${CONTACT_EMAIL}">메일로 문의하기</a>` : '<p class="vf-p">문의 메일 주소는 준비 중이에요.</p>'}
             </div>
             <div class="card">
                 <div class="card-label">오픈소스와 소리 출처</div>
@@ -2049,6 +2138,7 @@
         await setupLesson();
         await setupHold();
         await setupRemember();
+        setupReminder();
         addGuides();
         window.switchTab('today');
 

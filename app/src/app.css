@@ -842,3 +842,10 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 .vf-lesson-past { margin: 0 2px; }
 .vf-past-t { white-space: pre-line; }
 .vf-riff-resume[hidden], .vf-resume[hidden] { display: none !important; }
+
+/* 매일 연습 알림 */
+.vf-remind-time { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-weight: 600; color: var(--text); }
+.vf-remind-time input { min-height: 42px; padding: 0 10px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #0f2f57; }
+.vf-remind-time.off { opacity: .5; }
+.vf-remind-note:empty { display: none; }
+.vf-policy .btn { display: flex; justify-content: center; margin-top: 10px; text-decoration: none; }
