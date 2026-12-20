@@ -58,3 +58,19 @@
 #practice-section .pr-del { color: var(--red); }
 #practice-section .pr-foot { text-align: center; margin: 4px 0 20px; }
 #practice-section .pr-book-btn { display: flex; width: 100%; margin-top: 10px; text-decoration: none; }
+#practice-section .pr-opt { font-weight: 500; color: var(--muted); font-size: .75rem; }
+#practice-section .pr-media-btns { display: flex; gap: 8px; margin-top: 8px; }
+#practice-section .pr-media-btns .btn { flex: 1; width: auto; min-height: 44px; }
+#practice-section .pr-pick { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+#practice-section .pr-pick.disabled { opacity: .4; pointer-events: none; }
+#practice-section .pr-rec { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--red); background: rgba(239,68,68,.08); }
+#practice-section .pr-rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: prBlink 1s infinite; }
+#practice-section .pr-rec-time { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+#practice-section .pr-rec .pr-muted { flex: 1; font-size: .75rem; }
+#practice-section .pr-mini-solid { width: auto; padding: 8px 14px; font-size: .85rem; }
+@keyframes prBlink { 50% { opacity: .25; } }
+#practice-section .pr-pend { padding: 10px 0; border-top: 1px dashed var(--border); margin-top: 8px; }
+#practice-section .pr-pend .pr-mini { margin-top: 6px; }
+#practice-section .pr-media-el { width: 100%; margin-top: 8px; max-height: 360px; border-radius: 8px; background: #000; }
+#practice-section audio.pr-media-el { background: transparent; }
+#practice-section .pr-progress { margin-top: 8px; font-weight: 700; color: var(--text2); }

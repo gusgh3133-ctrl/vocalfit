@@ -1,5 +1,5 @@
 // 개인 연습 게시판 API — POST JSON { action, ... }
-import { putJSON, getJSON, listKeys, delKeys, hashPw, isAdmin, role, sleep, postKey, validId, newId, readBody, send } from './_store.js';
+import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmin, role, sleep, postKey, validId, newId, readBody, send } from './_store.js';
 import crypto from 'node:crypto';
 
 const SLOT_COUNT = 5;
@@ -86,6 +86,35 @@ export default async function handler(req, res) {
             if (!role(post, b.password)) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
             await delKeys([...(post.voices || []).map(v => v.key), postKey(b.id)]);
             return send(res, 200, { ok: true });
+        }
+        case 'addVoice': {
+            // 브라우저가 Blob에 직접 올린 파일을 글에 연결
+            if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });
+            const post = await getJSON(postKey(b.id));
+            if (!post) return send(res, 404, { error: '없는 글이에요.' });
+            if (!role(post, b.password)) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
+            const key = typeof b.key === 'string' ? b.key : '';
+            if (!key.startsWith(`practice/voices/${b.id}/`) || key.includes('..')) return send(res, 400, { error: '잘못된 파일이에요.' });
+            post.voices = post.voices || [];
+            if (!post.voices.some(v => v.key === key)) {
+                if (post.voices.length >= 5) return send(res, 400, { error: '파일은 글 하나에 5개까지 올릴 수 있어요.' });
+                const h = await headKey(key);
+                if (!h) return send(res, 404, { error: '파일을 찾지 못했어요. 다시 올려 주세요.' });
+                post.voices.push({ key, name: str(b.name, 80) || '녹음', type: h.type || str(b.type, 60),
+                    size: h.size, kind: str(b.kind, 10) === 'rec' ? 'rec' : 'file', uploadedAt: Date.now() });
+                await putJSON(postKey(b.id), post);
+            }
+            return send(res, 200, { post: publicPost(post) });
+        }
+        case 'voiceUrl': {
+            // 들을 때만 1시간짜리 주소 발급
+            if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });
+            const post = await getJSON(postKey(b.id));
+            if (!post) return send(res, 404, { error: '없는 글이에요.' });
+            if (!role(post, b.password)) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
+            const v = (post.voices || []).find(x => x.key === b.key);
+            if (!v) return send(res, 404, { error: '없는 파일이에요.' });
+            return send(res, 200, { url: await signedUrl(v.key), type: v.type });
         }
         case 'deleteVoice': {
             if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });

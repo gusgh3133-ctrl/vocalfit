@@ -38,6 +38,21 @@ export async function listKeys(prefix) {
     return out;
 }
 
+export async function headKey(key) {
+    if (LOCAL) { try { const st = await fs.stat(path.join(LOCAL, key)); return { size: st.size, type: '' }; } catch { return null; } }
+    const { head } = await B();
+    try { const h = await head(key); return { size: h.size, type: h.contentType }; } catch { return null; }
+}
+
+export async function signedUrl(key) {
+    if (LOCAL) return '/__local/' + key;
+    const { issueSignedToken, presignUrl } = await B();
+    const validUntil = Date.now() + 60 * 60 * 1000;
+    const tok = await issueSignedToken({ pathname: key, operations: ['get'], validUntil });
+    const { presignedUrl } = await presignUrl(tok, { operation: 'get', pathname: key, access: 'private', validUntil });
+    return presignedUrl;
+}
+
 export async function putFile(key, buf, contentType) {
     if (LOCAL) { const p = path.join(LOCAL, key); await fs.mkdir(path.dirname(p), { recursive: true }); await fs.writeFile(p, buf); return; }
     const { put } = await B();

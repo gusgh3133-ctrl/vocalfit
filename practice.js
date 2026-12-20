@@ -22,7 +22,12 @@
         authId: null,
         busy: false,
         msg: '',
+        draft: {},          // 글쓰기 입력값 (다시 그려도 유지)
+        pending: [],        // 올릴 준비가 된 녹음·파일 [{blob, name, type, size, kind, url}]
+        rec: null,          // 녹음 중 상태
+        progress: '',
     };
+    const MAX_MEDIA = 5, MAX_BYTES = 200 * 1024 * 1024, MAX_REC_SEC = 300;
     const adminPw = () => { try { return sessionStorage.getItem('vfPracticeAdmin') || ''; } catch { return ''; } };
     const setAdminPw = v => { try { v ? sessionStorage.setItem('vfPracticeAdmin', v) : sessionStorage.removeItem('vfPracticeAdmin'); } catch {} };
 
@@ -117,22 +122,26 @@
         return head('요청 글을 남기면 코치가 1~5번 연습을 짜 드려요.') + `
         <div class="card pr-form">
             <div class="pr-field-label">닉네임 등록하기</div>
-            <input class="pr-input" id="pr-nick" maxlength="20" autocomplete="off" placeholder="예: 민지">
+            <input class="pr-input" id="pr-nick" data-d="nick" maxlength="20" autocomplete="off" placeholder="예: 민지" value="${esc(S.draft.nick)}">
             <div class="pr-help">쌤만 알아볼 수 있는 닉네임을 자유롭게 써 주세요.<br>
                 레슨생은 <b>성을 빼고 이름만</b> 써 주시면 쌤이 알아볼 수 있어요. 예) 김민지 → <b>민지</b><br>
                 네이버 예약으로 결제하셨다면 <b>예약자 이름에서 성을 뺀 이름</b>으로 써 주세요.<br>
                 전화번호 같은 개인 정보는 쓰지 마세요.</div>
 
             <div class="pr-field-label">비밀번호 설정</div>
-            <input class="pr-input" id="pr-pw" type="password" maxlength="20" autocomplete="new-password" placeholder="4자 이상">
-            <input class="pr-input" id="pr-pw2" type="password" maxlength="20" autocomplete="new-password" placeholder="한 번 더 입력">
+            <input class="pr-input" id="pr-pw" data-d="pw" type="password" maxlength="20" autocomplete="new-password" placeholder="4자 이상" value="${esc(S.draft.pw)}">
+            <input class="pr-input" id="pr-pw2" data-d="pw2" type="password" maxlength="20" autocomplete="new-password" placeholder="한 번 더 입력" value="${esc(S.draft.pw2)}">
             <div class="pr-help">이 글을 다시 볼 때 필요해요. 잊어버리면 코치에게 말해 주세요.</div>
 
             <div class="pr-field-label">제목</div>
-            <input class="pr-input" id="pr-title" maxlength="60" placeholder="예: 고음 올라갈 때 목이 조여요">
+            <input class="pr-input" id="pr-title" data-d="title" maxlength="60" placeholder="예: 고음 올라갈 때 목이 조여요" value="${esc(S.draft.title)}">
 
             <div class="pr-field-label">요청 내용</div>
-            <textarea class="pr-input pr-text" id="pr-content" maxlength="2000" placeholder="예: 후렴 고음(미~솔)에서 목이 조이고 쉽게 쉬어요. 다음 달 공연곡 ○○을 연습하고 싶어요. 하루 15분 정도 연습할 수 있어요."></textarea>
+            <textarea class="pr-input pr-text" id="pr-content" data-d="content" maxlength="2000" placeholder="예: 후렴 고음(미~솔)에서 목이 조이고 쉽게 쉬어요. 다음 달 공연곡 ○○을 연습하고 싶어요. 하루 15분 정도 연습할 수 있어요.">${esc(S.draft.content)}</textarea>
+
+            <div class="pr-field-label">녹음본 올리기 <span class="pr-opt">(선택)</span></div>
+            <div class="pr-help">지금 바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 골라 주세요. 글을 올릴 때 같이 올라가요.</div>
+            <div id="pr-media">${mediaBox()}</div>
 
             ${S.msg ? `<div class="pr-msg err">${esc(S.msg)}</div>` : ''}
             <div class="pr-actions">
@@ -205,12 +214,12 @@
         const plan = p.plan || [];
         const voices = (p.voices || []).map(v => `
             <div class="pr-voice" data-key="${esc(v.key)}">
-                <div class="pr-voice-meta"><b>${esc(v.name)}</b><span>${fmtDate(v.uploadedAt)} · ${fmtSize(v.size)}</span></div>
+                <div class="pr-voice-meta"><b>${isVideo(v.type) ? '🎬' : '🎙'} ${esc(v.name)}</b><span>${fmtDate(v.uploadedAt)} · ${fmtSize(v.size)}</span></div>
                 <div class="pr-voice-ctl">
                     <button class="btn pr-mini" data-act="play" data-key="${esc(v.key)}">▶ 듣기</button>
                     <button class="btn pr-mini pr-del" data-act="del-voice" data-key="${esc(v.key)}">삭제</button>
                 </div>
-                <audio class="pr-audio" id="pr-audio-${esc(v.key).replace(/[^a-z0-9]/gi, '')}" controls preload="none" hidden></audio>
+                <div class="pr-player" id="pr-player-${mid(v.key)}"></div>
             </div>`).join('');
         return `
         <div class="card pr-post">
@@ -237,11 +246,8 @@
 
         <div class="card">
             <div class="card-label">🎤 내 목소리 업로드하기</div>
-            <div class="pr-help">휴대폰으로 녹음한 파일(m4a·mp3·wav)을 올려 주세요. 파일 하나에 4MB까지, 글 하나에 5개까지 올릴 수 있어요. (1~2분 녹음이면 충분해요)</div>
-            <label class="btn btn-purple pr-upload">
-                파일 고르기
-                <input type="file" id="pr-file" accept="audio/*,.m4a,.mp3,.wav,.aac" hidden>
-            </label>
+            <div class="pr-help">바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 올려 주세요. 글 하나에 ${MAX_MEDIA}개까지 올릴 수 있어요.</div>
+            <div id="pr-media">${mediaBox(true)}</div>
             <div class="pr-voices">${voices || '<div class="pr-muted" style="margin-top:8px;">아직 올린 녹음이 없어요.</div>'}</div>
         </div>
 
@@ -251,6 +257,8 @@
 
     // ═══════════ 동작 ═══════════
     async function loadList() {
+        if (S.rec) recStop();
+        clearPending(); S.progress = '';
         S.view = 'list'; S.post = null; S.role = null; S.pw = '';
         setBusy(true, '');
         try { S.posts = (await call({ action: 'list' })).posts || []; }
@@ -280,38 +288,178 @@
         });
     }
 
-    async function uploadFile(file) {
-        if (!file) return;
-        if (file.size > 4 * 1024 * 1024) { S.msg = '파일이 너무 커요. 4MB 이하로 올려 주세요. (1~2분 녹음이면 충분해요)'; render(); return; }
-        let type = file.type;
-        if (!type) { const ext = (file.name.split('.').pop() || '').toLowerCase(); type = { m4a:'audio/mp4', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', webm:'audio/webm' }[ext] || ''; }
-        setBusy(true, '올리는 중…');
+    const isVideo = t => /^video\//.test(t || '');
+    const mid = k => String(k).replace(/[^a-z0-9]/gi, '');
+    const extOf = (name, type) => {
+        const e = (String(name).split('.').pop() || '').toLowerCase();
+        if (/^(m4a|mp3|wav|aac|ogg|webm|mp4|mov|3gp|caf|m4v)$/.test(e)) return e;
+        return { 'audio/mp4':'m4a', 'audio/mpeg':'mp3', 'audio/wav':'wav', 'audio/webm':'webm', 'audio/ogg':'ogg', 'video/mp4':'mp4', 'video/quicktime':'mov' }[type] || 'bin';
+    };
+    const guessType = (name, type) => {
+        if (type) return type.split(';')[0];
+        return { m4a:'audio/mp4', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', webm:'audio/webm',
+                 mp4:'video/mp4', mov:'video/quicktime', m4v:'video/mp4', '3gp':'video/3gpp', caf:'audio/x-caf' }[extOf(name, '')] || '';
+    };
+    const fmtSec = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+
+    // ── 녹음·파일 상자 ──
+    function mediaBox(inPost) {
+        const used = inPost && S.post ? (S.post.voices || []).length : 0;
+        const left = MAX_MEDIA - used - S.pending.length;
+        const rec = S.rec;
+        const pend = S.pending.map((m, i) => `
+            <div class="pr-pend">
+                <div class="pr-voice-meta"><b>${isVideo(m.type) ? '🎬' : '🎙'} ${esc(m.name)}</b><span>${m.dur ? fmtSec(m.dur) + ' · ' : ''}${fmtSize(m.size)} · 아직 안 올라감</span></div>
+                ${isVideo(m.type) ? `<video class="pr-media-el" src="${m.url}" controls playsinline preload="metadata"></video>`
+                                  : `<audio class="pr-media-el" src="${m.url}" controls preload="metadata"></audio>`}
+                <button class="btn pr-mini pr-del" data-m="remove" data-i="${i}">빼기</button>
+            </div>`).join('');
+        return `
+            ${rec ? `
+            <div class="pr-rec on">
+                <span class="pr-rec-dot"></span><span class="pr-rec-time" id="pr-rec-time">${fmtSec(rec.sec || 0)}</span>
+                <span class="pr-muted">녹음 중 · 최대 ${MAX_REC_SEC / 60}분</span>
+                <button class="btn btn-red pr-mini-solid" data-m="rec-stop">■ 멈추기</button>
+            </div>` : `
+            <div class="pr-media-btns">
+                <button class="btn btn-purple" data-m="rec-start" ${left <= 0 || S.busy ? 'disabled' : ''}>🎙 녹음하기</button>
+                <label class="btn pr-mini pr-pick ${left <= 0 || S.busy ? 'disabled' : ''}">📁 파일·동영상
+                    <input type="file" id="pr-file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.mov,.mp4" multiple hidden ${left <= 0 || S.busy ? 'disabled' : ''}>
+                </label>
+            </div>`}
+            ${left <= 0 && !rec ? `<div class="pr-help">글 하나에 ${MAX_MEDIA}개까지예요.${inPost ? ' 예전 파일을 지우면 더 올릴 수 있어요.' : ''}</div>` : ''}
+            ${pend}
+            ${inPost && S.pending.length ? `<button class="btn btn-green" data-m="send" style="margin-top:10px;" ${S.busy ? 'disabled' : ''}>${S.busy ? '올리는 중…' : `${S.pending.length}개 올리기`}</button>` : ''}
+            ${S.progress ? `<div class="pr-help pr-progress">${esc(S.progress)}</div>` : ''}`;
+    }
+    function renderMedia() {
+        const box = document.getElementById('pr-media');
+        if (!box) return;
+        box.innerHTML = mediaBox(S.view === 'post');
+        bindMedia();
+    }
+    function addPending(blob, name, kind, dur) {
+        const type = guessType(name, blob.type);
+        if (!/^(audio|video)\//.test(type)) { S.msg = '소리나 동영상 파일만 올릴 수 있어요.'; showMsg(); return; }
+        if (blob.size > MAX_BYTES) { S.msg = `${name}: 파일이 너무 커요. 200MB 이하로 올려 주세요. (긴 영상은 필요한 부분만 잘라 주세요)`; showMsg(); return; }
+        const used = S.view === 'post' && S.post ? (S.post.voices || []).length : 0;
+        if (used + S.pending.length >= MAX_MEDIA) { S.msg = `글 하나에 ${MAX_MEDIA}개까지 올릴 수 있어요.`; showMsg(); return; }
+        S.pending.push({ blob, name, type, size: blob.size, kind, dur, url: URL.createObjectURL(blob) });
+    }
+    function clearPending() { S.pending.forEach(m => URL.revokeObjectURL(m.url)); S.pending = []; }
+    function showMsg() {
+        let el = document.getElementById('pr-media-msg');
+        const box = document.getElementById('pr-media');
+        if (!el && box) { el = document.createElement('div'); el.id = 'pr-media-msg'; el.className = 'pr-msg err'; box.after(el); }
+        if (el) { el.textContent = S.msg; el.style.display = S.msg ? '' : 'none'; }
+    }
+
+    // ── 녹음 ──
+    async function recStart() {
+        if (!navigator.mediaDevices || !window.MediaRecorder) { S.msg = '이 브라우저는 바로 녹음을 지원하지 않아요. 폰 녹음 앱으로 녹음한 뒤 파일로 올려 주세요.'; showMsg(); return; }
+        let stream;
         try {
-            const r = await fetch(`/api/voice?id=${encodeURIComponent(S.post.id)}&name=${encodeURIComponent(file.name)}`, {
-                method: 'POST', headers: { 'Content-Type': type || 'application/octet-stream', 'x-vf-pw': encodeURIComponent(S.pw) }, body: file,
+            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+        } catch (e) { S.msg = '마이크를 쓸 수 없어요. 브라우저 설정에서 마이크를 허용해 주세요.'; showMsg(); return; }
+        const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
+        const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+        const mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
+        const chunks = [];
+        mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
+        mr.onstop = () => {
+            stream.getTracks().forEach(t => t.stop());
+            const r = S.rec; S.rec = null;
+            clearInterval(r && r.timer);
+            const type = (mr.mimeType || mt || 'audio/webm').split(';')[0];
+            const blob = new Blob(chunks, { type });
+            const d = new Date();
+            const name = `녹음 ${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}시${String(d.getMinutes()).padStart(2, '0')}분.${extOf('', type)}`;
+            if (blob.size > 0) addPending(blob, name, 'rec', r ? r.sec : 0);
+            renderMedia();
+        };
+        S.rec = { mr, start: Date.now(), sec: 0 };
+        S.rec.timer = setInterval(() => {
+            if (!S.rec) return;
+            S.rec.sec = (Date.now() - S.rec.start) / 1000;
+            const t = document.getElementById('pr-rec-time');
+            if (t) t.textContent = fmtSec(S.rec.sec);
+            if (S.rec.sec >= MAX_REC_SEC) recStop();
+        }, 250);
+        mr.start(1000);
+        S.msg = ''; showMsg();
+        renderMedia();
+    }
+    function recStop() { if (S.rec && S.rec.mr.state !== 'inactive') S.rec.mr.stop(); }
+
+    // ── 올리기 (브라우저 → 저장소 직접) ──
+    let blobClient = null;
+    async function uploadPending(id, pw) {
+        if (!S.pending.length) return;
+        if (!blobClient) blobClient = await import('/vendor/blob-client.js');
+        const items = S.pending.slice();
+        let done = 0, post = null;
+        for (const m of items) {
+            const path = `practice/voices/${id}/${Date.now().toString(36)}.${extOf(m.name, m.type)}`;
+            const file = m.blob.type ? m.blob : new Blob([m.blob], { type: m.type });
+            const label = `${done + 1}/${items.length} 올리는 중`;
+            S.progress = label + '…'; renderMedia();
+            const r = await blobClient.upload(path, file, {
+                access: 'private', handleUploadUrl: '/api/upload', contentType: m.type,
+                clientPayload: JSON.stringify({ id, password: pw }),
+                multipart: m.size > 8 * 1024 * 1024,
+                onUploadProgress: ev => {
+                    const el = document.querySelector('#pr-media .pr-progress');
+                    if (el) el.textContent = `${label} ${Math.round(ev.percentage)}%`;
+                },
             });
-            let j = {}; try { j = await r.json(); } catch {}
-            if (!r.ok) throw new Error(j.error || (r.status === 413 ? '파일이 너무 커요. 4MB 이하로 올려 주세요.' : '올리지 못했어요. 잠시 후 다시 시도해 주세요.'));
-            S.post = j.post; S.msg = '녹음을 올렸어요.';
-        } catch (e) { S.msg = e.message; }
-        setBusy(false);
+            post = (await call({ action: 'addVoice', id, password: pw, key: r.pathname, name: m.name, type: m.type, kind: m.kind })).post;
+            URL.revokeObjectURL(m.url);
+            S.pending.splice(S.pending.indexOf(m), 1);
+            done++;
+        }
+        S.progress = '';
+        return post;
+    }
+    function uploadError(e) {
+        const t = String(e && e.message || '');
+        if (/비밀번호|개까지|없는 글|잘못/.test(t)) return t;
+        if (/content type|contentType/i.test(t)) return '소리나 동영상 파일만 올릴 수 있어요.';
+        if (/size|large|exceed/i.test(t)) return '파일이 너무 커요. 200MB 이하로 올려 주세요.';
+        return '올리지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.';
     }
 
     async function playVoice(key, btn) {
-        const audio = document.getElementById('pr-audio-' + key.replace(/[^a-z0-9]/gi, ''));
-        if (!audio) return;
-        if (audio.src) { audio.hidden = false; audio.play().catch(() => {}); return; }
+        const box = document.getElementById('pr-player-' + mid(key));
+        if (!box) return;
+        const el0 = box.querySelector('audio,video');
+        if (el0) { el0.play().catch(() => {}); return; }
         btn.textContent = '불러오는 중…'; btn.disabled = true;
         try {
-            const r = await fetch('/api/voice?mode=play', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({ id: S.post.id, password: S.pw, key }) });
-            if (!r.ok) { let j = {}; try { j = await r.json(); } catch {} throw new Error(j.error || '불러오지 못했어요.'); }
-            audio.src = URL.createObjectURL(await r.blob());
-            audio.hidden = false;
-            audio.play().catch(() => {});
-            btn.textContent = '▶ 듣기';
-        } catch (e) { btn.textContent = '다시 시도'; S.msg = e.message; }
+            const r = await call({ action: 'voiceUrl', id: S.post.id, password: S.pw, key });
+            box.innerHTML = isVideo(r.type)
+                ? `<video class="pr-media-el" src="${esc(r.url)}" controls playsinline autoplay></video>`
+                : `<audio class="pr-media-el" src="${esc(r.url)}" controls autoplay></audio>`;
+            btn.textContent = '▶ 재생';
+        } catch (e) { btn.textContent = '다시 시도'; S.msg = e.message; showMsg(); }
         btn.disabled = false;
+    }
+
+    function bindMedia() {
+        const box = document.getElementById('pr-media');
+        if (!box) return;
+        box.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
+            const m = b.dataset.m;
+            if (m === 'rec-start') recStart();
+            else if (m === 'rec-stop') recStop();
+            else if (m === 'remove') { const it = S.pending.splice(+b.dataset.i, 1)[0]; if (it) URL.revokeObjectURL(it.url); renderMedia(); }
+            else if (m === 'send') {
+                S.busy = true; S.msg = ''; showMsg(); renderMedia();
+                try { const p = await uploadPending(S.post.id, S.pw); if (p) S.post = p; S.busy = false; S.msg = '올렸어요. 코치가 들어 볼 수 있어요.'; render(); }
+                catch (e) { S.busy = false; S.progress = ''; S.msg = uploadError(e); renderMedia(); showMsg(); }
+            }
+        });
+        const f = document.getElementById('pr-file');
+        if (f) f.onchange = () => { Array.from(f.files || []).forEach(file => addPending(file, file.name, 'file')); f.value = ''; renderMedia(); };
     }
 
     function bind() {
@@ -327,8 +475,8 @@
         if (ap) ap.onkeydown = e => { if (e.key === 'Enter') act('auth-go'); };
         const adp = document.getElementById('pr-admin-pw');
         if (adp) adp.onkeydown = e => { if (e.key === 'Enter') act('admin-go'); };
-        const f = document.getElementById('pr-file');
-        if (f) f.onchange = () => uploadFile(f.files[0]);
+        el.querySelectorAll('[data-d]').forEach(i => i.oninput = () => { S.draft[i.dataset.d] = i.value; });
+        bindMedia();
     }
 
     async function act(a, btn) {
@@ -348,20 +496,29 @@
             break;
         }
         case 'submit': {
-            const nickname = v('pr-nick').trim(), pw = v('pr-pw'), pw2 = v('pr-pw2'), title = v('pr-title').trim(), content = v('pr-content').trim();
-            const keep = () => { const vals = { nickname, pw, pw2, title, content }; render();
-                [['pr-nick','nickname'],['pr-pw','pw'],['pr-pw2','pw2'],['pr-title','title'],['pr-content','content']].forEach(([id, k]) => { const i = document.getElementById(id); if (i) i.value = vals[k]; }); };
-            if (!nickname) { S.msg = '닉네임을 적어 주세요.'; keep(); return; }
-            if (pw.length < 4) { S.msg = '비밀번호는 4자 이상으로 정해 주세요.'; keep(); return; }
-            if (pw !== pw2) { S.msg = '비밀번호 두 개가 서로 달라요.'; keep(); return; }
-            if (!title) { S.msg = '제목을 적어 주세요.'; keep(); return; }
-            S.busy = true; S.msg = ''; keep();
-            try {
-                const r = await call({ action: 'create', nickname, password: pw, title, content });
-                S.busy = false;
-                await openPost(r.id, pw);
-                S.msg = '글을 올렸어요. 이제 녹음을 올려 두면 코치가 들어 볼 수 있어요.'; render();
-            } catch (e) { S.busy = false; S.msg = e.message; keep(); }
+            const d = S.draft;
+            const nickname = (d.nick || '').trim(), pw = d.pw || '', pw2 = d.pw2 || '', title = (d.title || '').trim(), content = (d.content || '').trim();
+            const fail = m => { S.msg = m; render(); };
+            if (!nickname) return fail('닉네임을 적어 주세요.');
+            if (pw.length < 4) return fail('비밀번호는 4자 이상으로 정해 주세요.');
+            if (pw !== pw2) return fail('비밀번호 두 개가 서로 달라요.');
+            if (!title) return fail('제목을 적어 주세요.');
+            if (S.rec) return fail('녹음을 먼저 멈춰 주세요.');
+            S.busy = true; S.msg = ''; render();
+            let id;
+            try { id = (await call({ action: 'create', nickname, password: pw, title, content })).id; }
+            catch (e) { S.busy = false; return fail(e.message); }
+            let upErr = '';
+            if (S.pending.length) {
+                try { await uploadPending(id, pw); }
+                catch (e) { upErr = uploadError(e); S.progress = ''; }
+            }
+            S.busy = false; S.draft = {};
+            const keep = S.pending.slice(); S.pending = [];
+            await openPost(id, pw);
+            S.pending = keep;
+            S.msg = upErr ? `글은 올렸는데 녹음은 못 올렸어요: ${upErr} 아래에서 다시 올려 주세요.` : '글을 올렸어요. 코치가 확인하고 연습을 짜 드릴게요.';
+            render();
             break;
         }
         case 'auth-go': {
