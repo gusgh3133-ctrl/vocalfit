@@ -466,6 +466,10 @@
     const REC_MAX = 30;
     const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice'; // 웹 개인 피드백 (앱 안에서는 결제·가격 안내 없음)
     const takes = { before: null, after: null };
+    let pageAway = false, nativeActive = true;
+    function recordingViewActive() {
+        return current === 'record' && nativeActive && !pageAway && !document.hidden;
+    }
     // 권한 안내를 기다리는 동안에도 하나의 요청만 소유한다. 화면을 나가면 이 객체를 무효화한다.
     let rec = null;
     function pickMime() {
@@ -495,7 +499,7 @@
                 ${slot('after', '02', '연습 후', '루틴이나 발성 연습을 마치고 같은 소절을 다시 녹음해요.')}
             </div>
             <button type="button" class="btn btn-green vf-ab-btn" disabled>전·후 이어 듣기</button>
-            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.</p>
+            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.${LIVE ? ' · 녹음 미리보기 v2' : ''}</p>
             <div class="card vf-ab-note">
                 <div class="card-label">이번에 바꾼 것 하나</div>
                 <p class="vf-p">막히는 소절은 한 번에 하나만 바꿔서 녹음해 비교해 보세요. 나아진 방법을 한 줄로 남겨 두면 다음에 바로 써먹을 수 있어요.</p>
@@ -538,17 +542,43 @@
         if (ab) ab.disabled = !(takes.before && takes.after) || !!rec;
     }
     const permissionError = e => ['NotAllowedError', 'SecurityError', 'PermissionDeniedError'].includes(e?.name);
+    // WebKit은 문서 비활성과 오디오 세션 충돌 모두에 InvalidStateError를 쓴다.
+    // 메시지가 없는 경우 미러링이나 특정 원인으로 단정하지 않는다.
+    function micStateReason(e) {
+        if (/document.*(?:not fully active|inactive|not active|focus)/i.test(e?.message)) return '문서 비활성';
+        if (/audio\s*session.*(?:category|compatible|capture)/i.test(e?.message)) return '오디오 모드';
+        return '상태 미확인';
+    }
+    function canRetryMic(job) {
+        return job === rec && recordingViewActive() && !pendingMic && !anyLiveMic();
+    }
     async function requestRecordMic(job) {
         const md = navigator.mediaDevices;
         const audio = { echoCancellation: false, noiseSuppression: false, autoGainControl: false };
-        try { return await md.getUserMedia({ audio }); }
+        const ask = input => {
+            job.micRequest = { audio: input };
+            return md.getUserMedia(job.micRequest);
+        };
+        try { return await ask(audio); }
         catch (e) {
-            // 첫 사용 안내 취소·권한 거부·화면 이탈에는 두 번째 요청을 보내지 않는다.
+            // 기기 입력 요청 자체가 실패한 경우만 한 번 더 시도한다. 두 경로는 중첩하지 않는다.
+            if (job.micError !== e || !canRetryMic(job) || e?.cancelledByUser) throw e;
+            if (e?.name === 'InvalidStateError') {
+                if (micStateReason(e) === '문서 비활성' || navigator.audioSession?.state === 'interrupted') throw e;
+                // 녹음 조건은 유지하고 명시적 세션 지정만 풀어 WebKit이 모드를 선택하게 한다.
+                if (navigator.audioSession?.type === 'auto' || !setSession('auto')) throw e;
+                job.autoSession = true;
+                job.retryPending = true;
+                await new Promise(resolve => setTimeout(resolve, 0));
+                job.retryPending = false;
+                if (!canRetryMic(job) || navigator.audioSession?.type !== 'auto' || navigator.audioSession.state === 'interrupted') throw e;
+                return ask(audio);
+            }
             const retryable = ['OverconstrainedError', 'ConstraintNotSatisfiedError', 'NotReadableError',
                 'TrackStartError', 'AbortError', 'NotSupportedError', 'TypeError'];
-            if (rec !== job || document.hidden || e?.cancelledByUser || !retryable.includes(e?.name)) throw e;
+            if (!retryable.includes(e?.name)) throw e;
             console.warn('[VF 앱] 녹음용 마이크 기본 설정으로 한 번 재시도', e.name);
-            return md.getUserMedia({ audio: true });
+            return ask(true);
         }
     }
     function releaseRecording(job) {
@@ -571,6 +601,15 @@
         const name = e?.name || 'UnknownError';
         console.warn('[VF 앱] ' + stage + ' 실패', name, e?.message);
         if (stage === '녹음용 마이크' && permissionError(e)) return; // 권한 안내 창에서 처리
+        if (stage === '녹음용 마이크' && name === 'InvalidStateError') {
+            const reason = job.micError === e ? micStateReason(e) : '요청 준비';
+            const hint = platform === 'ios' ? 'iPhone 미러링 중에는 마이크를 쓸 수 없어요. 미러링이 꺼진 상태에서 iPhone으로 직접 다시 눌러 주세요.'
+                : '이 화면을 열어 둔 상태에서 다시 눌러 주세요.';
+            const detail = '(' + name + ' · ' + reason + ')';
+            document.querySelector(`#record-section [data-slot="${job.slot}"] .vf-meter-msg`).textContent = hint + ' ' + detail;
+            appToast('마이크를 열지 못했어요. ' + detail);
+            return;
+        }
         const msg = stage === '녹음용 마이크' ? '마이크를 열지 못했어요. 잠시 후 다시 눌러 주세요.'
             : '녹음을 완료하지 못했어요. 다시 시도해 주세요.';
         appToast(msg + ' (' + name + ')');
@@ -595,15 +634,21 @@
         if (takes.before && takes.after) tutDone('record');
     }
     async function startRecording(slot) {
-        if (rec || document.hidden) return;
+        if (rec || document.hidden || current !== 'record') return;
+        if (!recordingViewActive()) { appToast('앱이 활성화되면 녹음을 다시 눌러 주세요.'); return; }
         if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
         stopTakePlayback();
+        document.querySelector(`#record-section [data-slot="${slot}"] .vf-meter-msg`).textContent = '';
         const job = { slot, chunks: [] };
         rec = job;
         renderTakes();
         try { job.stream = await requestRecordMic(job); }
         catch (e) { recordingFailed(job, '녹음용 마이크', e); return; }
-        if (rec !== job || document.hidden) { releaseRecording(job); return; }
+        if (rec !== job || !recordingViewActive()) {
+            if (rec === job && !document.hidden) appToast('앱이 활성화되면 녹음을 다시 눌러 주세요.');
+            releaseRecording(job);
+            return;
+        }
         const tracks = job.stream.getAudioTracks();
         if (!tracks.some(t => t.readyState === 'live')) {
             recordingFailed(job, '녹음용 마이크', new DOMException('No live audio track', 'NotReadableError'));
@@ -885,8 +930,10 @@
     function setSession(type) {
         try {
             const as = navigator.audioSession;
-            if (as && as.type !== type) as.type = type;
-        } catch (e) { console.warn('[VF 앱] 오디오 모드 변경 실패', type, e.name); }
+            if (!as) return false;
+            if (as.type !== type) as.type = type;
+            return as.type === type;
+        } catch (e) { console.warn('[VF 앱] 오디오 모드 변경 실패', type, e.name); return false; }
     }
     function restorePlayback() {
         if (!micBusy()) setSession('playback');
@@ -906,7 +953,7 @@
         if (typeof release === 'function') {
             window.vfReleaseMic = function () {
                 const result = release.apply(this, arguments);
-                if (micBusy()) setSession('play-and-record');
+                if (micBusy()) setSession(rec?.autoSession ? 'auto' : 'play-and-record');
                 return result;
             };
         }
@@ -919,12 +966,23 @@
         const get = md.getUserMedia.bind(md);
         md.getUserMedia = async constraints => {
             if (!constraints?.audio) return get(constraints);
+            // 녹음 비교만 요청 객체로 식별한다. 음정 체크와 분석 요청은 별도로 처리한다.
+            const job = rec?.micRequest === constraints ? rec : null;
             pendingMic++;
-            setSession('play-and-record');
+            const type = job?.autoSession ? 'auto' : 'play-and-record';
+            setSession(type);
             try {
                 const stream = await get(constraints);
                 liveStreams.add(stream);
                 return stream;
+            } catch (e) {
+                if (job) {
+                    job.micError = e;
+                    console.warn('[VF 앱] 녹음 v2 getUserMedia', e?.name, e?.message,
+                        '요청=' + type, '현재=' + (navigator.audioSession?.type ?? '미지원'),
+                        '화면=' + document.visibilityState, '앱 활성=' + nativeActive);
+                }
+                throw e;
             } finally {
                 pendingMic--;
                 restorePlayback();
@@ -1987,7 +2045,7 @@
                 if (c && c.audio && !micAsked) {
                     const owner = rec;
                     const ok = await micSheet('ask');
-                    if (!ok || document.hidden || (owner && owner !== rec)) {
+                    if (!ok || document.hidden || (owner && (owner !== rec || !recordingViewActive()))) {
                         const e = new Error('cancelled');
                         e.name = 'AbortError';
                         e.cancelledByUser = true;
@@ -2016,6 +2074,8 @@
                 return t.apply(this, arguments);
             };
         }
+        window.addEventListener('pagehide', () => { pageAway = true; stopRecording(); });
+        window.addEventListener('pageshow', () => { pageAway = false; });
         document.addEventListener('visibilitychange', () => {
             if (!document.hidden) return;
             try { if (typeof isMicOn !== 'undefined' && isMicOn && typeof stopMic === 'function') stopMic(); } catch (e) {}
@@ -2331,11 +2391,19 @@
             })).catch(() => {});
         }
         // 미리보기 자동 갱신으로 메모리에 남은 비교 녹음을 잃지 않게 한다.
-        if (App && LIVE) {
+        if (App) {
             let leftAt = 0;
+            // 권한 창에서도 잠시 비활성화될 수 있다. 실제 백그라운드 전환은 pause로 구분한다.
+            Promise.resolve(App.addListener('pause', () => stopRecording())).catch(() => {});
             Promise.resolve(App.addListener('appStateChange', st => {
-                if (!st.isActive) { leftAt = Date.now(); return; }
-                if (leftAt && Date.now() - leftAt > 30000 && !micBusy() && !takes.before && !takes.after) location.reload();
+                nativeActive = st.isActive;
+                if (!nativeActive) {
+                    leftAt = Date.now();
+                    if (rec?.retryPending) stopRecording();
+                    return;
+                }
+                if (LIVE && leftAt && Date.now() - leftAt > 30000 && !micBusy() && !takes.before && !takes.after) location.reload();
+                leftAt = 0;
             })).catch(() => {});
         }
         if (Splash) setTimeout(() => Splash.hide().catch(() => {}), 150);

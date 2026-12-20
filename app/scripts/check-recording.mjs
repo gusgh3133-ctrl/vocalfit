@@ -10,8 +10,9 @@ const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const html = read('../../index.html').replace(/<!-- vf-app-loader:[\s\S]*?<!-- \/vf-app-loader -->/, '');
 const appJS = process.env.VF_APP_JS ? readFileSync(process.env.VF_APP_JS, 'utf8') : read('../src/app.js');
 const turn = () => new Promise(resolve => setImmediate(resolve));
+const categoryError = 'AudioSession category is not compatible with audio capture.';
 
-async function fixture(t, { guide = false, ticks, sessionAPI = true, appEvents = {} } = {}) {
+async function fixture(t, { guide = false, ticks, sessionAPI = true, appEvents = {}, sessionConflict } = {}) {
     const errors = [];
     const virtualConsole = new VirtualConsole().on('jsdomError', e => errors.push(e.message));
     const dom = new JSDOM(html, {
@@ -61,7 +62,7 @@ async function fixture(t, { guide = false, ticks, sessionAPI = true, appEvents =
     };
     if (sessionAPI) w.navigator.audioSession = session;
     w.navigator.mediaDevices = {
-        getUserMedia: constraints => new Promise((resolve, reject) => {
+        getUserMedia(constraints) {
             const track = Object.assign(new w.EventTarget(), {
                 kind: 'audio', readyState: 'live', enabled: true, muted: false,
                 stop() { this.readyState = 'ended'; },
@@ -70,9 +71,25 @@ async function fixture(t, { guide = false, ticks, sessionAPI = true, appEvents =
                 getTracks: () => [track], getAudioTracks: () => [track],
                 get active() { return track.readyState === 'live'; },
             };
-            requests.push({ constraints, track, grant: () => resolve(stream),
-                deny(name) { track.stop(); reject(new w.DOMException('mic unavailable', name)); } });
-        }),
+            // WebKit은 JS의 type 값이 아니라 내부 categoryOverride를 검사한다.
+            // 첫 요청에서만 직전 playback이 남은 상황을 주입한다. 기기에서의 발생 여부는 별도 확인한다.
+            const effectiveType = sessionConflict && session.type === 'play-and-record' ? 'playback' : session.type;
+            const request = { constraints, track, mode: session.type, effectiveType };
+            requests.push(request);
+            if (sessionConflict && !['auto', 'play-and-record'].includes(effectiveType)) {
+                track.stop();
+                const error = new w.DOMException(categoryError, 'InvalidStateError');
+                if (sessionConflict === 'sync') throw error;
+                return new Promise((_, reject) => queueMicrotask(() => reject(error)));
+            }
+            return new Promise((resolve, reject) => {
+                request.grant = () => resolve(stream);
+                request.deny = (name, message = 'mic unavailable') => {
+                    track.stop();
+                    reject(new w.DOMException(message, name));
+                };
+            });
+        },
     };
     const faults = { start: false, bytes: 'test' };
     w.MediaRecorder = class extends w.EventTarget {
@@ -85,7 +102,7 @@ async function fixture(t, { guide = false, ticks, sessionAPI = true, appEvents =
             recorders.push(this);
         }
         start() {
-            if (faults.start) throw new w.DOMException('start failed', 'NotSupportedError');
+            if (faults.start) throw new w.DOMException('start failed', faults.start);
             this.state = 'recording';
             queueMicrotask(() => this.emit('start'));
         }
@@ -225,6 +242,240 @@ async function retryMic(f, reason) {
     assert.equal(f.recorders.length, 0);
 }
 
+// 마이크 모드를 바꾸고 재요청하는 짧은 타이머(최대 50ms)가 끝날 때까지 기다린다.
+async function settleMic() {
+    await turn();
+    await new Promise(resolve => setTimeout(resolve, 75));
+}
+
+for (const [label, sessionConflict] of [['동기 예외', 'sync'], ['비동기 거절', 'async']]) {
+    test('오디오 세션 충돌 ' + label + ' 후 같은 입력 조건으로 auto에서 한 번만 재시도', async t => {
+        const ticks = [];
+        const f = await fixture(t, { sessionConflict, ticks });
+        f.button.click();
+        await settleMic();
+        assert.deepEqual(f.requests.map(r => r.mode), ['play-and-record', 'auto']);
+        assert.deepEqual(f.requests.map(r => r.effectiveType), ['playback', 'auto']);
+        assert.equal(typeof f.requests[0].constraints.audio, 'object');
+        assert.deepEqual(f.requests[1].constraints, f.requests[0].constraints);
+        assert.equal(f.recorders.length, 0);
+        f.button.click();
+        f.other.click();
+        f.touch();
+        for (const tick of ticks) tick();
+        assert.equal(f.session.type, 'auto');
+        f.requests[1].grant();
+        await turn();
+        assert.equal(f.recorders.length, 1);
+        assert.equal(f.recorders[0].state, 'recording');
+        f.touch();
+        for (const tick of ticks) tick();
+        assert.equal(f.session.type, 'auto');
+        f.button.click();
+        await turn();
+        assert.equal(f.requests.length, 2);
+        assert.ok(!f.play.disabled);
+        f.idle();
+    });
+}
+
+test('문서가 활성 상태가 아니라는 InvalidStateError는 자동 재요청하지 않음', async t => {
+    const f = await fixture(t);
+    f.button.click();
+    await turn();
+    f.requests[0].deny('InvalidStateError', 'Document is not fully active');
+    await settleMic();
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.recorders.length, 0);
+    assert.match(f.find('[data-slot="before"] .vf-meter-msg').textContent, /문서 비활성/);
+    f.idle();
+});
+
+test('미리보기 버전과 두 번째 칸에 표시되는 세션 오류의 원인을 구분', async t => {
+    const f = await fixture(t);
+    assert.match(f.find('#record-section .vf-rec-note').textContent, /녹음 미리보기 v2/);
+    f.other.click();
+    await turn();
+    f.requests[0].deny('InvalidStateError', categoryError);
+    await settleMic();
+    assert.equal(f.requests.length, 2);
+    f.requests[1].deny('InvalidStateError', categoryError);
+    await settleMic();
+    assert.equal(f.requests.length, 2);
+    assert.match(f.find('[data-slot="after"] .vf-meter-msg').textContent, /InvalidStateError · 오디오 모드/);
+    assert.equal(f.find('[data-slot="before"] .vf-meter-msg').textContent, '');
+    f.idle();
+});
+
+for (const mode of ['미지원', '중단', '변경 거부']) {
+    test('오디오 세션 ' + mode + ' 상태에서 InvalidStateError를 반복 요청하지 않음', async t => {
+        const f = await fixture(t, { sessionAPI: mode !== '미지원' });
+        if (mode === '중단') f.session.state = 'interrupted';
+        if (mode === '변경 거부') {
+            Object.defineProperty(f.session, 'type', {
+                get() { return f.modes.at(-1); },
+                set(v) { if (v === 'auto') throw new Error('unavailable'); f.modes.push(v); },
+            });
+        }
+        f.button.click();
+        await turn();
+        f.requests[0].deny('InvalidStateError', categoryError);
+        await settleMic();
+        assert.equal(f.requests.length, 1);
+        assert.equal(f.recorders.length, 0);
+        assert.match(f.find('.vf-toast.show').textContent, /InvalidStateError/);
+        f.idle();
+    });
+}
+
+test('기본 입력 재시도가 InvalidStateError여도 세 번째 요청을 보내지 않음', async t => {
+    const f = await fixture(t);
+    await retryMic(f, 'NotReadableError');
+    f.requests[1].deny('InvalidStateError', categoryError);
+    await settleMic();
+    assert.equal(f.requests.length, 2);
+    assert.equal(f.recorders.length, 0);
+    f.idle();
+});
+
+test('시스템 권한 창으로 잠시 비활성화된 뒤 허용한 경우 재요청 없이 시작', async t => {
+    const appEvents = {};
+    const f = await fixture(t, { appEvents, sessionConflict: 'async' });
+    f.button.click();
+    await settleMic();
+    assert.equal(f.requests.length, 2);
+    appEvents.appStateChange({ isActive: false });
+    appEvents.appStateChange({ isActive: true });
+    f.requests[1].grant();
+    await turn();
+    assert.equal(f.recorders[0]?.state, 'recording');
+    f.button.click();
+    await turn();
+    f.idle();
+});
+
+test('문서가 보이더라도 앱이 백그라운드로 전환되면 늦은 스트림은 해제하고 자동 시작하지 않음', async t => {
+    const appEvents = {};
+    const f = await fixture(t, { appEvents });
+    f.button.click();
+    await turn();
+    appEvents.appStateChange({ isActive: false });
+    appEvents.pause();
+    f.button.click();
+    appEvents.appStateChange({ isActive: true });
+    f.requests[0].grant();
+    await turn();
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.recorders.length, 0);
+    f.idle();
+});
+
+test('두 번의 InvalidStateError 후 아이폰 안내 표시, 기존 녹음 유지, 직접 재시도 가능', async t => {
+    const f = await fixture(t);
+    await f.start();
+    f.button.click();
+    await turn();
+    f.play.click();
+    await turn();
+    const first = f.played.at(-1);
+    assert.ok(f.urls.has(first));
+    f.button.click();
+    await turn();
+    f.requests[1].deny('InvalidStateError', '');
+    await settleMic();
+    assert.equal(f.requests.length, 3);
+    assert.equal(f.requests[2].mode, 'auto');
+    f.requests[2].deny('InvalidStateError', '');
+    await settleMic();
+    assert.equal(f.requests.length, 3, '두 번째 실패 뒤 세 번째 요청 없음');
+    assert.equal(f.recorders.length, 1, '실패한 재녹음에서는 녹음기 생성 안 함');
+    assert.match(f.find('.vf-toast.show')?.textContent || '', /InvalidStateError/);
+    const message = f.find('[data-slot="before"] .vf-meter-msg')?.textContent || '';
+    assert.match(message, /InvalidStateError/);
+    assert.match(message, /아이폰|iPhone/i);
+    assert.match(message, /상태 미확인/);
+    f.idle();
+    f.play.click();
+    await turn();
+    assert.deepEqual(f.played, [first, first]);
+    assert.ok(f.urls.has(first));
+    await f.start();
+    assert.doesNotMatch(f.find('[data-slot="before"] .vf-meter-msg').textContent, /InvalidStateError/);
+    f.button.click();
+    await turn();
+    assert.ok(!f.play.disabled);
+    f.idle();
+});
+
+test('auto 재시도 중 마이크를 거부하면 권한 안내만 표시하고 추가로 요청하지 않음', async t => {
+    const f = await fixture(t, { sessionConflict: 'async' });
+    f.button.click();
+    await settleMic();
+    assert.equal(f.requests.length, 2);
+    f.requests[1].deny('NotAllowedError');
+    await settleMic();
+    assert.ok(f.find('.vf-sheet'));
+    assert.equal(f.find('.vf-toast.show'), null);
+    assert.equal(f.requests.length, 2);
+    assert.equal(f.recorders.length, 0);
+    f.idle();
+});
+
+for (const [label, leave, back] of [
+    ['탭 이동', f => f.find('.vf-tab[data-tab="today"]').click(), f => f.find('.vf-tab[data-tab="pitch"]').click()],
+    ['백그라운드 전환', f => f.hide(true), f => f.hide(false)],
+    ['페이지 이탈', f => f.w.dispatchEvent(new f.w.Event('pagehide')), f => f.w.dispatchEvent(new f.w.Event('pageshow'))],
+]) {
+    test('세션 충돌 후 재시도 대기 중 ' + label + ' 후 복귀해도 자동으로 녹음하지 않음', async t => {
+        const f = await fixture(t);
+        f.button.click();
+        await turn();
+        // 재시도 타이머가 등록된 직후, 콜백이 실행되기 전에 화면을 벗어났다가 돌아온다.
+        const schedule = f.w.setTimeout.bind(f.w);
+        let left = false;
+        f.w.setTimeout = (fn, ms = 0, ...args) => {
+            if (ms <= 50 && !left) {
+                f.w.setTimeout = schedule;
+                queueMicrotask(() => { leave(f); back(f); left = true; });
+            }
+            return schedule(fn, ms, ...args);
+        };
+        f.requests[0].deny('InvalidStateError', categoryError);
+        await settleMic();
+        assert.ok(left, '재시도 전에 화면을 전환할 기회가 있어야 함');
+        assert.equal(f.requests.length, 1);
+        assert.equal(f.recorders.length, 0);
+        f.idle();
+    });
+}
+
+test('auto 재시도에서 늦게 받은 마이크는 화면 이탈 후 바로 해제', async t => {
+    const f = await fixture(t, { sessionConflict: 'async' });
+    f.button.click();
+    await settleMic();
+    assert.equal(f.requests.length, 2);
+    f.hide(true);
+    f.hide(false);
+    f.requests[1].grant();
+    await settleMic();
+    assert.equal(f.requests.length, 2);
+    assert.equal(f.recorders.length, 0);
+    f.idle();
+});
+
+test('MediaRecorder.start()의 InvalidStateError는 마이크 재요청 없이 정리', async t => {
+    const f = await fixture(t);
+    f.faults.start = 'InvalidStateError';
+    f.button.click();
+    await turn();
+    f.requests[0].grant();
+    await settleMic();
+    assert.equal(f.requests.length, 1);
+    assert.equal(f.recorders.length, 1);
+    assert.ok(f.play.disabled);
+    f.idle();
+});
+
 for (const reason of ['OverconstrainedError', 'NotReadableError', 'AbortError']) {
     test(reason + ' 이후 기본 마이크로 녹음 성공', async t => {
         const f = await fixture(t);
@@ -306,7 +557,7 @@ test('이미 종료된 마이크 트랙으로 녹음을 시작하지 않음', as
 
 test('녹음기 생성 후 start()가 예외를 던져도 정리 후 재시도 가능', async t => {
     const f = await fixture(t);
-    f.faults.start = true;
+    f.faults.start = 'NotSupportedError';
     f.button.click();
     await turn();
     f.requests[0].grant();
