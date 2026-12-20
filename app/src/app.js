@@ -294,6 +294,11 @@
                 <button type="button" class="btn btn-ghost" id="vf-reset-tut">처음 5단계 체크 처음부터</button>
                 <p class="vf-p vf-reset-note">학생에게 폰을 건네 처음부터 따라 하게 할 때 써요. 연습 기록은 그대로예요.</p>
             </div>
+            <div class="card">
+                <div class="card-label">기기에 저장된 내용</div>
+                <p class="vf-p">연습 기록, 목 상태, 음역 기록, 메모, 즐겨찾기, 고른 설정이 이 기기에만 저장돼요. 모두 지우면 처음 설치한 상태로 돌아가요.</p>
+                <button type="button" class="btn btn-ghost vf-wipe">모든 기록과 메모 지우기</button>
+            </div>
         </section>`);
         s.querySelectorAll('[data-voice]').forEach(b => b.addEventListener('click', () => {
             tap();
@@ -313,6 +318,15 @@
             hapticsOn = b.dataset.haptic === '1'; store.set('haptics', hapticsOn ? '1' : '0'); syncHaptic(); tap();
         }));
         store.get('haptics').then(v => { hapticsOn = v !== '0'; syncHaptic(); });
+        // 54차: 기기에 저장한 것을 한 번에 지우기
+        s.querySelector('.vf-wipe').addEventListener('click', async () => {
+            tap();
+            if (!confirm('연습 기록, 목 상태, 음역, 메모, 즐겨찾기, 설정을 모두 지울까요? 되돌릴 수 없어요.')) return;
+            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
+            try { if (Prefs && Prefs.clear) await Prefs.clear(); } catch (e) {}
+            for (const k of keys) { try { if (Prefs) await Prefs.remove({ key: k }); } catch (e) {} try { localStorage.removeItem('vf.' + k); } catch (e) {} }
+            location.reload();
+        });
         const reload = s.querySelector('#vf-reload');
         if (reload) reload.addEventListener('click', () => location.reload());
         return s;

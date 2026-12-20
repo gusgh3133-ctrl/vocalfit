@@ -830,3 +830,4 @@ html.vf-app .vf-riff-lv button { padding: 0 4px; white-space: nowrap; }
 html.vf-app .vf-riff-lv button[data-lv="fav"] { grid-column: span 2; }
 html.vf-app[data-font="large"] .vf-riff-lv, html.vf-app[data-font="xlarge"] .vf-riff-lv { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html.vf-app .vf-title:focus, html.vf-app .vf-title:focus-visible, html.vf-app .vf-sheet h2:focus, html.vf-app .vf-sheet h2:focus-visible { outline: none !important; box-shadow: none !important; }
+html.vf-app .vf-wipe { color: #b42323; border-color: #e7b9b9; }
