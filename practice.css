@@ -109,3 +109,4 @@
 #practice-section .pr-cmt span { font-size: .7rem; color: var(--muted); }
 #practice-section .pr-cmt div { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 #practice-section .card-label .pr-opt { margin-left: 6px; }
+#practice-section .pr-msg-top { margin: 0 0 12px; border-left: 3px solid var(--green); }

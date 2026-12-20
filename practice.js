@@ -307,6 +307,7 @@
             ${p.song || p.practiceTime ? `<div class="pr-slot-grid" style="margin-top:8px;">${p.song ? `<span><em>곡</em>${esc(p.song)}</span>` : ''}${p.practiceTime ? `<span><em>하루 연습</em>${esc(p.practiceTime)}</span>` : ''}</div>` : ''}
             <div class="pr-content">${esc(p.content) || '<span class="pr-muted">내용 없음</span>'}</div>
         </div>
+        ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}
 
         <div class="card">
             <div class="card-label">🎤 ${admin ? '학생 녹음' : '내 녹음'} <span class="pr-opt">${studentV.length}/${MAX_MEDIA}</span></div>
@@ -348,7 +349,6 @@
             <button class="btn btn-purple" data-act="comment" ${S.busy ? 'disabled' : ''}>남기기</button>
         </div>
 
-        ${S.msg ? `<div class="card"><div class="pr-msg">${esc(S.msg)}</div></div>` : ''}
         <div class="pr-foot"><button class="btn pr-mini pr-del" data-act="del-post">이 글 삭제</button></div>`;
     }
 
