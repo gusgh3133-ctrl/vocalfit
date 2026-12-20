@@ -7,7 +7,7 @@
 	<key>CFBundleDevelopmentRegion</key>
 	<string>ko</string>
 	<key>NSMicrophoneUsageDescription</key>
-	<string>음정 체크와 분석 화면에서 목소리 높이를 실시간으로 분석할 때만 마이크를 사용합니다. 목소리는 기기 안에서만 분석되고 저장하거나 전송하지 않습니다.</string>
+	<string>음정 체크·분석과 녹음 비교를 할 때만 마이크를 사용해요. 목소리는 기기 안에서만 분석하고, 녹음은 앱을 닫으면 지워지며 밖으로 보내지 않아요.</string>
 	<key>CFBundleDisplayName</key>
         <string>보컬핏</string>
 	<key>CFBundleExecutable</key>
