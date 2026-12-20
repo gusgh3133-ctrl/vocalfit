@@ -14,7 +14,7 @@
     const noteKo = n => { const i = NOTE_EN.indexOf(n.replace(/\d+$/, '')); return i < 0 ? '' : NOTE_KO[i]; };
 
     const S = {
-        view: 'list',       // list | write | auth | post
+        view: 'home',       // home | list | write | auth | post
         posts: [],
         post: null,
         role: null,
@@ -74,7 +74,7 @@
     function render() {
         const el = root();
         if (!el) return;
-        const views = { list: viewList, write: viewWrite, auth: viewAuth, post: viewPost };
+        const views = { home: viewHome, list: viewList, write: viewWrite, auth: viewAuth, post: viewPost };
         el.innerHTML = (views[S.view] || viewList)();
         bind();
     }
@@ -86,57 +86,55 @@
         </div>`;
     }
 
-    function viewList() {
+    function viewHome() {
         const admin = !!adminPw();
         const mine = myPosts();
-        let list = S.posts;
-        if (admin && S.filter === 'wait') list = list.filter(p => !p.planned);
-        if (admin && S.filter === 'done') list = list.filter(p => p.planned);
-        if (admin && S.filter === 'new') list = list.filter(p => p.newVoice || p.newComment || !p.seen);
-        if (admin && S.q) list = list.filter(p => (p.nickname + ' ' + (p.title || '')).toLowerCase().includes(S.q.toLowerCase()));
-        const status = p => p.planned ? '<span class="pr-badge done">플랜 완료</span>'
-            : p.seen ? '<span class="pr-badge seen">코치 확인</span>' : '<span class="pr-badge">접수</span>';
-        const items = list.length ? list.map(p => `
-            <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
-                <span class="pr-item-main">
-                    <span class="pr-item-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname)}님의 피드백 요청`}</span>
-                    <span class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
-                </span>
-                <span class="pr-badges">
-                    ${status(p)}
-                    ${p.newVoice ? '<span class="pr-badge hot">새 녹음</span>' : ''}
-                    ${p.newComment ? '<span class="pr-badge hot">새 질문</span>' : ''}
-                    ${p.voices ? `<span class="pr-badge voice">🎤 ${p.voices}</span>` : ''}
-                </span>
-            </button>`).join('')
-            : `<div class="pr-empty">${S.busy ? '불러오는 중…' : (S.posts.length ? '조건에 맞는 글이 없어요.' : '아직 글이 없어요. 첫 글을 남겨 보세요.')}</div>`;
-        return head(`내 목소리에 맞는 연습을 코치에게 요청하는 곳이에요. 글과 녹음은 <b>코치와 나만</b> 볼 수 있어요.`) +
-            (BOOKING_URL ? `<div class="card pr-book"><div class="pr-help">보컬핏 레슨생이 아니신가요? 네이버 예약에서 피드백을 결제하신 뒤 글을 남겨 주세요.</div>
-                <a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버 예약으로 결제하기</a></div>` : '') + `
+        const myList = S.posts.filter(p => mine[p.id]);
+        const news = S.posts.filter(p => p.newVoice || p.newComment || !p.seen).length;
+        const tile = (act, icon, t, sub, cls = '') => `<button class="pr-tile ${cls}" data-act="${act}"><span class="pr-tile-ic">${icon}</span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
+        return `<div class="pr-hero">
+            <div class="pr-hero-t">🎯 개인 피드백</div>
+            <div class="pr-hero-s"><b>레슨 없는 날에도</b> 코치 피드백을 받아요.<br>녹음을 올리면 내 목소리에 맞는<br>발성 연습 루틴 5가지를 짜 드려요.</div>
+        </div>
+        ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}
+        <div class="pr-tiles">
+            ${tile('write', '✏️', '피드백 신청', '글 쓰고 녹음 올리기', 'main')}
+            ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : '이 기기에 저장된 글')}
+            ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}
+            ${tile('tips', '🎧', '녹음 잘하는 법', '좋은 피드백 받는 팁')}
+            ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') : ''}
+        </div>
+        ${S.showTips ? `<div class="card">${TIPS.replace('<details class="pr-tips">', '<details class="pr-tips" open>')}</div>` : ''}
+        ${myList.length ? `<div class="card"><div class="card-label">📂 내 피드백</div><div class="pr-list">${myList.map(itemHtml).join('')}</div></div>` : ''}
         <div class="card pr-steps-card">
+            <div class="card-label">이렇게 진행돼요</div>
             <div class="pr-steps">
                 <div><b>1</b><span>요청 글 쓰기</span></div>
                 <div><b>2</b><span>녹음·영상 올리기</span></div>
-                <div><b>3</b><span>코치가 1~5번 연습 플랜</span></div>
+                <div><b>3</b><span>코치가 연습 플랜 작성</span></div>
                 <div><b>4</b><span>연습 후 다시 녹음</span></div>
             </div>
         </div>
-        <div class="card">
-            <div class="pr-actions">
-                <button class="btn btn-green pr-write-btn" data-act="write">✏️ 글쓰기</button>
-                ${admin
-                    ? `<button class="btn pr-admin-btn on" data-act="admin-out">관리자 모드 끄기</button>`
-                    : `<button class="btn pr-admin-btn" data-act="admin">관리자</button>`}
+        <div class="card pr-class">
+            <div class="pr-class-tag">피드백 레슨반</div>
+            <div class="pr-class-t">바쁜 직장인, 레슨이 부담스러운 분도<br>내 시간에 맞춰 피드백 받으세요</div>
+            <ul class="pr-class-list">
+                <li><b>보컬핏 레슨생</b> — 레슨 외 시간에도 바로 신청할 수 있어요.</li>
+                <li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>
+            </ul>
+            <div class="pr-class-box">
+                <div class="pr-class-box-t">1회 결제 시 받는 것</div>
+                <div class="pr-class-items">
+                    <span>🎼 발성 연습 루틴 5가지</span>
+                    <span>🗣 내 녹음에 대한 코치 피드백</span>
+                </div>
             </div>
-            ${admin ? `<div class="pr-admin-on">관리자 모드 — 모든 글을 비밀번호 없이 열 수 있어요.</div>
-            <div class="pr-filter">
-                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료']].map(([k, t]) =>
-                    `<button class="pr-chip${(S.filter || 'all') === k ? ' on' : ''}" data-filter="${k}">${t}</button>`).join('')}
-            </div>
-            <input class="pr-input pr-search" id="pr-q" placeholder="닉네임·제목 검색" value="${esc(S.q || '')}">` : ''}
-            ${S.msg ? `<div class="pr-msg">${esc(S.msg)}</div>` : ''}
-            <div class="pr-list">${items}</div>
+            <div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤, <b>예약자 이름에서 성을 뺀 이름</b>을 닉네임으로 글을 남겨 주세요.</div>
+            ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버 예약으로 결제하기</a>` : ''}
         </div>
+        <div class="pr-foot">${admin
+            ? `<button class="pr-link" data-act="admin-out">관리자 모드 끄기</button>`
+            : `<button class="pr-link" data-act="admin">관리자</button>`}</div>
         ${S.adminAsk ? `
         <div class="card">
             <div class="pr-field-label">관리자 비밀번호</div>
@@ -145,6 +143,49 @@
                 <button class="btn btn-purple pr-mini" data-act="admin-go">확인</button>
             </div>
         </div>` : ''}`;
+    }
+
+    function itemHtml(p) {
+        const mine = myPosts();
+        const status = p.planned ? '<span class="pr-badge done">플랜 완료</span>'
+            : p.seen ? '<span class="pr-badge seen">코치 확인</span>' : '<span class="pr-badge">접수</span>';
+        return `
+            <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
+                <span class="pr-item-main">
+                    <span class="pr-item-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname)}님의 피드백 요청`}</span>
+                    <span class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
+                </span>
+                <span class="pr-badges">
+                    ${status}
+                    ${p.newVoice ? '<span class="pr-badge hot">새 녹음</span>' : ''}
+                    ${p.newComment ? '<span class="pr-badge hot">새 질문</span>' : ''}
+                    ${p.voices ? `<span class="pr-badge voice">🎤 ${p.voices}</span>` : ''}
+                </span>
+                <span class="pr-chev">›</span>
+            </button>`;
+    }
+
+    function viewList() {
+        const admin = !!adminPw();
+        let list = S.posts;
+        if (S.mineOnly) { const m = myPosts(); list = list.filter(p => m[p.id]); }
+        if (admin && S.filter === 'wait') list = list.filter(p => !p.planned);
+        if (admin && S.filter === 'done') list = list.filter(p => p.planned);
+        if (admin && S.filter === 'new') list = list.filter(p => p.newVoice || p.newComment || !p.seen);
+        if (S.q) list = list.filter(p => (p.nickname + ' ' + (p.title || '')).toLowerCase().includes(S.q.toLowerCase()));
+        const items = list.length ? list.map(itemHtml).join('')
+            : `<div class="pr-empty">${S.busy ? '불러오는 중…' : (S.posts.length ? '찾는 글이 없어요.' : '아직 글이 없어요.')}</div>`;
+        return `
+        <div class="pr-topbar"><button class="pr-back" data-act="home">‹</button><b>${admin ? '요청 관리' : S.mineOnly ? '내 피드백' : '내 글 찾기'}</b></div>
+        <div class="card">
+            ${admin ? `<div class="pr-filter">
+                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료']].map(([k, t]) =>
+                    `<button class="pr-chip${(S.filter || 'all') === k ? ' on' : ''}" data-filter="${k}">${t}</button>`).join('')}
+            </div>` : `<div class="pr-help" style="margin-bottom:8px;">${S.mineOnly ? '이 기기에서 기억한 내 글이에요.' : '내 닉네임을 찾아 누르고, 글 비밀번호를 입력하세요.'}</div>`}
+            ${S.mineOnly ? '' : `<input class="pr-input pr-search" id="pr-q" placeholder="${admin ? '닉네임·제목 검색' : '닉네임 검색'}" value="${esc(S.q || '')}">`}
+            ${S.msg ? `<div class="pr-msg">${esc(S.msg)}</div>` : ''}
+            <div class="pr-list">${items}</div>
+        </div>`;
     }
 
     const TIPS = `<details class="pr-tips"><summary>🎧 녹음 잘하는 법</summary>
@@ -158,7 +199,8 @@
 
     function viewWrite() {
         const d = S.draft, cs = d.concerns || [];
-        return head('요청 글을 남기면 코치가 1~5번 연습을 짜 드려요.') + `
+        return `<div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>피드백 신청</b></div>
+        <div class="pr-help" style="margin:0 4px 10px;">요청 글을 남기면 코치가 1~5번 연습 플랜을 짜 드려요.</div>`+`
         <div class="card pr-form">
             <div class="pr-field-label">닉네임 등록하기</div>
             <input class="pr-input" id="pr-nick" data-d="nick" maxlength="20" autocomplete="off" placeholder="예: 민지" value="${esc(d.nick)}">
@@ -208,7 +250,7 @@
 
     function viewAuth() {
         const p = S.posts.find(x => x.id === S.authId) || {};
-        return head('비밀글이에요.') + `
+        return `<div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>비밀글</b></div>`+`
         <div class="card pr-form">
             <div class="pr-auth-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname || '')}님의 피드백 요청`}</div>
             <div class="pr-item-meta">${esc(p.nickname || '')}${p.createdAt ? ' · ' + fmtDate(p.createdAt) : ''}</div>
@@ -216,7 +258,6 @@
             <input class="pr-input" id="pr-auth-pw" type="password" autocomplete="off" placeholder="관리자 비밀번호 또는 글쓴이 비밀번호를 입력하세요">
             ${S.msg ? `<div class="pr-msg err">${esc(S.msg)}</div>` : ''}
             <div class="pr-actions">
-                <button class="btn pr-mini" data-act="back">← 목록</button>
                 <button class="btn btn-purple" data-act="auth-go" ${S.busy ? 'disabled' : ''}>${S.busy ? '확인 중…' : '열기'}</button>
             </div>
         </div>`;
@@ -298,9 +339,9 @@
         const comments = (p.comments || []).map(c => `
             <div class="pr-cmt ${c.by}"><b>${c.by === 'admin' ? '코치' : esc(p.nickname)}</b><span>${fmtDateTime(c.at)}</span><div>${esc(c.text)}</div></div>`).join('');
         return `
+        <div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>${admin ? '요청 보기' : '내 피드백'}</b></div>
         <div class="card pr-post">
-            <button class="btn pr-mini" data-act="back">← 목록</button>
-            <div class="pr-post-title">${esc(p.title)}</div>
+            <div class="pr-post-title" style="margin-top:0;">${esc(p.title)}</div>
             <div class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${admin ? ' · <b class="pr-admin-tag">관리자</b>' : ''}</div>
             ${statusBar(p)}
             ${(p.concerns || []).length ? `<div class="pr-chips static">${p.concerns.map(c => `<span class="pr-chip on">${esc(c)}</span>`).join('')}</div>` : ''}
@@ -353,10 +394,10 @@
     }
 
     // ═══════════ 동작 ═══════════
-    async function loadList() {
+    async function loadList(view) {
         if (S.rec) recStop();
         clearPending(); S.progress = '';
-        S.view = 'list'; S.post = null; S.role = null; S.pw = '';
+        S.view = view || 'home'; S.post = null; S.role = null; S.pw = '';
         S.planDraft = null; S.coachDraft = null; S.dirty = false; S.cmtDraft = '';
         setBusy(true, '');
         try {
@@ -603,6 +644,7 @@
         const el = root();
         el.querySelectorAll('[data-open]').forEach(b => b.onclick = () => {
             const id = b.dataset.open, a = adminPw(), mine = myPosts()[id];
+            S.backTo = S.view === 'home' ? 'home' : 'list';
             if (a) { openPost(id, a); return; }
             if (mine) { openPost(id, mine); return; }
             S.authId = id; S.view = 'auth'; S.msg = ''; render();
@@ -638,7 +680,21 @@
             if (S.rec || S.busy) return;
             if (S.dirty && !confirm('저장하지 않은 플랜이 있어요. 그래도 나갈까요?')) return;
             if (S.pending.length && !confirm('아직 안 올린 녹음이 있어요. 그래도 나갈까요?')) return;
-            S.adminAsk = false; loadList(); break;
+            S.adminAsk = false;
+            if (S.view === 'post' || S.view === 'auth') loadList(adminPw() ? 'list' : (S.mineOnly ? 'list' : (S.backTo || 'home')));
+            else loadList('home');
+            break;
+        case 'home': S.mineOnly = false; S.q = ''; S.view = 'home'; S.msg = ''; render(); break;
+        case 'tips': S.showTips = !S.showTips; render(); break;
+        case 'find': S.mineOnly = false; S.q = ''; S.backTo = 'list'; S.view = 'list'; S.msg = ''; render(); setTimeout(() => { const i = document.getElementById('pr-q'); if (i) i.focus(); }, 50); break;
+        case 'manage': S.mineOnly = false; S.view = 'list'; S.msg = ''; render(); break;
+        case 'mine': {
+            const m = myPosts(), list = S.posts.filter(p => m[p.id]);
+            if (list.length === 1) { S.backTo = 'home'; openPost(list[0].id, m[list[0].id]); }
+            else if (list.length) { S.mineOnly = true; S.backTo = 'list'; S.view = 'list'; render(); }
+            else { S.msg = '이 기기에 기억된 글이 없어요. "내 글 찾기"에서 닉네임을 찾아 열어 주세요.'; render(); }
+            break;
+        }
         case 'go-practice': goPractice((S.post.plan || [])[+btn.dataset.slot] || {}); break;
         case 'copy-plan': {
             const from = v('pr-copy-from');
@@ -662,12 +718,12 @@
             break;
         }
         case 'admin': S.adminAsk = true; S.msg = ''; render(); setTimeout(() => { const i = document.getElementById('pr-admin-pw'); if (i) i.focus(); }, 50); break;
-        case 'admin-out': setAdminPw(''); await loadList(); S.msg = '관리자 모드를 껐어요.'; render(); break;
+        case 'admin-out': setAdminPw(''); await loadList('home'); S.msg = '관리자 모드를 껐어요.'; render(); break;
         case 'admin-go': {
             const pw = v('pr-admin-pw');
             if (!pw) return;
             setBusy(true, '');
-            try { await call({ action: 'admin', password: pw }); setAdminPw(pw); S.adminAsk = false; S.busy = false; await loadList(); S.msg = '관리자 모드가 켜졌어요.'; }
+            try { await call({ action: 'admin', password: pw }); setAdminPw(pw); S.adminAsk = false; S.busy = false; await loadList('list'); S.msg = '관리자 모드가 켜졌어요.'; }
             catch (e) { S.msg = e.message; }
             setBusy(false);
             break;
@@ -730,7 +786,7 @@
         case 'del-post': {
             if (!confirm('이 글과 올린 녹음을 모두 지울까요? 지우면 되살릴 수 없어요.')) return;
             setBusy(true, '');
-            try { await call({ action: 'delete', id: S.post.id, password: S.pw }); saveMyPost(S.post.id, ''); S.dirty = false; await loadList(); S.msg = '글을 지웠어요.'; render(); }
+            try { await call({ action: 'delete', id: S.post.id, password: S.pw }); saveMyPost(S.post.id, ''); S.dirty = false; await loadList('home'); S.msg = '글을 지웠어요.'; render(); }
             catch (e) { S.msg = e.message; setBusy(false); }
             break;
         }
@@ -744,6 +800,6 @@
 
     // 탭 진입 시 목록 새로고침
     window.practiceInit = function () {
-        if (S.view === 'list' || !S.posts.length) loadList();
+        if (S.view === 'home' || S.view === 'list' || !S.posts.length) loadList(S.view === 'list' ? 'list' : 'home');
     };
 })();

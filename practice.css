@@ -110,3 +110,32 @@
 #practice-section .pr-cmt div { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
 #practice-section .card-label .pr-opt { margin-left: 6px; }
 #practice-section .pr-msg-top { margin: 0 0 12px; border-left: 3px solid var(--green); }
+/* 앱 스타일 홈 */
+#practice-section .pr-hero { padding: 20px 18px; border-radius: 18px; margin-bottom: 12px; background: linear-gradient(135deg, #12305a, #1d4f8a); color: #fff; }
+#practice-section .pr-hero-t { font-size: 1.15rem; font-weight: 800; }
+#practice-section .pr-hero-s { font-size: .85rem; line-height: 1.6; margin-top: 6px; opacity: .9; }
+#practice-section .pr-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+#practice-section .pr-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; aspect-ratio: 1 / 1; padding: 16px 14px; border-radius: 18px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(15,33,57,.06); transition: transform .12s; }
+#practice-section .pr-tile:active { transform: scale(.97); }
+#practice-section .pr-tile-ic { font-size: 1.9rem; line-height: 1; }
+#practice-section .pr-tile b { font-size: 1rem; font-weight: 800; margin-top: auto; }
+#practice-section .pr-tile span:not(.pr-tile-ic) { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+#practice-section .pr-tile.main { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+#practice-section .pr-tile.main span:not(.pr-tile-ic) { color: var(--on-accent); opacity: .8; }
+#practice-section .pr-tile.admin { grid-column: 1 / -1; aspect-ratio: auto; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 14px; }
+#practice-section .pr-tile.admin b { margin-top: 0; }
+#practice-section .pr-tile.admin span:not(.pr-tile-ic) { margin-left: auto; color: var(--red); font-weight: 700; }
+#practice-section .pr-topbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.05rem; color: var(--text); }
+#practice-section .pr-back { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 0 0 3px; }
+#practice-section .pr-link { background: none; border: none; color: var(--muted); font: inherit; font-size: .78rem; text-decoration: underline; cursor: pointer; padding: 8px; }
+#practice-section .pr-chev { color: var(--muted); font-size: 1.3rem; margin-left: 2px; }
+#practice-section .pr-steps-card .card-label { margin-bottom: 10px; }
+#practice-section .pr-hero-s b { color: #fff; }
+#practice-section .pr-class { border: 1px solid var(--purple); }
+#practice-section .pr-class-tag { display: inline-block; font-size: .7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--purple); color: var(--on-accent); }
+#practice-section .pr-class-t { font-size: 1rem; font-weight: 800; color: var(--text); line-height: 1.5; margin: 10px 0 8px; }
+#practice-section .pr-class-list { margin: 0; padding-left: 18px; font-size: .84rem; color: var(--text2); line-height: 1.8; }
+#practice-section .pr-class-list b { color: var(--text); }
+#practice-section .pr-class-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card2); }
+#practice-section .pr-class-box-t { font-size: .74rem; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
+#practice-section .pr-class-items { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; font-weight: 700; color: var(--text); }
