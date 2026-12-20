@@ -28,6 +28,20 @@
     const Splash = plugin('SplashScreen');
     const Notif = plugin('LocalNotifications');
 
+    // 미리보기 모드(Netlify 배포 미리보기)에서만: Netlify가 넣는 'Collaborate' 막대를 숨긴 주소로 한 번 다시 연다.
+    // 스토어용(앱 안 파일)에서는 LIVE가 아니라서 아무 일도 하지 않는다.
+    if (isNative && LIVE && /netlify\.app$/.test(location.hostname)) {
+        try {
+            const q = new URLSearchParams(location.search);
+            if (!q.has('ntl-drawer-state') && !sessionStorage.getItem('vfDrawerHidden')) {
+                sessionStorage.setItem('vfDrawerHidden', '1');
+                q.set('ntl-drawer-state', 'hidden');
+                location.replace(location.pathname + '?' + q.toString() + location.hash);
+                return;
+            }
+        } catch (e) {}
+    }
+
     document.documentElement.classList.add('vf-app', 'vf-' + platform);
 
     // ───────────────────────── 기기 저장 ─────────────────────────
@@ -524,9 +538,21 @@
         if (!navigator.mediaDevices || !window.MediaRecorder) { alert('이 기기에서는 녹음을 쓸 수 없어요.'); return; }
         let stream;
         try { stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } }); }
-        catch (e) { return; } // 안내 창은 마이크 안내(31·32차)에서 띄움
+        catch (e) {
+            console.warn('[VF 앱] 녹음용 마이크 실패', e && e.name, e && e.message);
+            if (!(e && (e.name === 'NotAllowedError' || e.name === 'SecurityError'))) appToast('녹음을 시작하지 못했어요. 앱을 닫았다가 다시 열어 주세요.');
+            return; // 권한 거부 안내 창은 마이크 안내(31·32차)에서 띄움
+        }
         const mime = pickMime();
-        const recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+        let recorder;
+        try { recorder = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined); }
+        catch (e) {
+            console.warn('[VF 앱] 녹음기 만들기 실패', mime, e && e.name, e && e.message);
+            stream.getTracks().forEach(t => t.stop());
+            appToast('이 기기에서 녹음을 시작하지 못했어요.');
+            return;
+        }
+        console.log('[VF 앱] 녹음 시작', slot, '형식=' + (recorder.mimeType || mime || '기본'), '마이크=' + stream.getAudioTracks().map(t => t.readyState + (t.muted ? '(음소거)' : '')).join(','));
         const chunks = [];
         recorder.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
         const started = Date.now();
@@ -534,6 +560,9 @@
         recorder.onstop = () => {
             stopMeter();
             stream.getTracks().forEach(t => t.stop());
+            const bytes = chunks.reduce((a, c) => a + c.size, 0);
+            console.log('[VF 앱] 녹음 끝', slot, '조각=' + chunks.length, '크기=' + bytes + 'B', '길이=' + ((Date.now() - started) / 1000).toFixed(1) + '초');
+            if (!bytes) appToast('녹음된 소리가 없어요. 마이크를 가리지 않았는지 보고 다시 녹음해 주세요.');
             if (chunks.length) {
                 if (takes[slot]) URL.revokeObjectURL(takes[slot].url);
                 const blob = new Blob(chunks, { type: recorder.mimeType || mime || 'audio/mp4' });
@@ -614,9 +643,13 @@
         const next = () => {
             const t = list.shift();
             if (!t) { player = null; return; }
+            // 녹음 겸용 모드로 남아 있으면 아이폰이 수화기(작은 스피커)로 재생해서 안 들리는 것처럼 된다
+            try { if (navigator.audioSession && !anyLiveMic()) navigator.audioSession.type = 'playback'; } catch (e) {}
             player = new Audio(t.url);
             player.onended = () => setTimeout(next, 600);
-            player.play().catch(() => { player = null; });
+            player.onerror = () => console.warn('[VF 앱] 녹음 재생 오류', player && player.error && player.error.code);
+            player.play().then(() => console.log('[VF 앱] 녹음 재생 시작, ' + audioState()))
+                .catch(e => { console.warn('[VF 앱] 녹음 재생 실패', e && e.name); appToast('녹음을 재생하지 못했어요. 다시 눌러 주세요.'); player = null; });
         };
         next();
     }
@@ -736,7 +769,42 @@
     // ───────────────────────── 아이폰 오디오 세션 ─────────────────────────
     // 평소: playback (무음 스위치가 켜져 있어도 연습 소리가 남)
     // 마이크 사용 중: play-and-record (기존 vfGetMic가 설정)
+    // 무음 스위치를 켠 아이폰에서 웹 오디오가 안 들리는 문제 대비:
+    // 브라우저가 audioSession을 지원하면 'playback'으로, 지원하지 않으면 첫 터치 때 소리 없는 오디오를 반복 재생해 미디어 소리 채널을 연다.
+    function silentWavUrl() {
+        const n = 1600, buf = new ArrayBuffer(44 + n), v = new DataView(buf);
+        const w = (o, t) => { for (let i = 0; i < t.length; i++) v.setUint8(o + i, t.charCodeAt(i)); };
+        w(0, 'RIFF'); v.setUint32(4, 36 + n, true); w(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+        v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); w(36, 'data'); v.setUint32(40, n, true);
+        for (let i = 0; i < n; i++) v.setUint8(44 + i, 128);
+        return URL.createObjectURL(new Blob([buf], { type: 'audio/wav' }));
+    }
+    function audioState() {
+        const as = navigator.audioSession;
+        const ctx = (window.VF && VF.ctx) || (window.Tone && Tone.context && Tone.context.rawContext);
+        return `audioSession=${as ? as.type : '지원 안 함'}, ctx=${ctx ? ctx.state : '아직 없음'}, keepAlive=${window.__vfKeepAlive ? (window.__vfKeepAlive.paused ? '멈춤' : '재생 중') : '없음'}`;
+    }
+    function setupAudioDiag() {
+        if (!isNative) return;
+        console.log('[VF 앱] 소리 준비: ' + audioState());
+        let n = 0;
+        document.addEventListener('click', () => { if (n++ < 3) setTimeout(() => console.log('[VF 앱] 탭 뒤 소리 상태: ' + audioState()), 800); }, true);
+        if (navigator.audioSession) return;
+        const once = () => {
+            document.removeEventListener('touchend', once, true);
+            document.removeEventListener('click', once, true);
+            try {
+                const a = new Audio(silentWavUrl());
+                a.loop = true; a.setAttribute('playsinline', '');
+                a.play().then(() => console.log('[VF 앱] 무음 스위치 대비 오디오 시작')).catch(e => console.warn('[VF 앱] 무음 스위치 대비 오디오 실패', e && e.name));
+                window.__vfKeepAlive = a;
+            } catch (e) { console.warn('[VF 앱] 무음 스위치 대비 오디오 실패', e && e.name); }
+        };
+        document.addEventListener('touchend', once, true);
+        document.addEventListener('click', once, true);
+    }
     function setupAudioSession() {
+        setupAudioDiag();
         const as = navigator.audioSession;
         if (!as) return;
         const playback = () => { try { if (!(window.VF && VF.micStream && VF.micStream.active)) as.type = 'playback'; } catch (e) {} };
