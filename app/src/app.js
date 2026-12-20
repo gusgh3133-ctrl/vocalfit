@@ -300,6 +300,7 @@
     // ───────────────────────── 녹음 비교 (연습 전·후) ─────────────────────────
     // 녹음은 이 앱이 켜져 있는 동안 메모리에만 두고, 파일로 저장하거나 밖으로 보내지 않는다.
     const REC_MAX = 30;
+    const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice'; // 웹 개인 피드백 (앱 안에서는 결제·가격 안내 없음)
     const takes = { before: null, after: null };
     let rec = null; // { slot, recorder, stream, chunks, timer, started }
     function pickMime() {
@@ -330,6 +331,12 @@
             </div>
             <button type="button" class="btn btn-green vf-ab-btn" disabled>전·후 이어 듣기</button>
             <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.</p>
+            <div class="card vf-coach">
+                <div class="vf-coach-k">COACH FEEDBACK</div>
+                <b>코치에게 봐달라고 하기</b>
+                <p>내 소리를 보컬핏 코치에게 보내고 잘하는 점·고칠 점·다음 과제를 받아요. 보컬핏 웹사이트의 '개인 피드백'에서 녹음하거나 파일을 올려 신청해요.</p>
+                <a class="btn btn-purple vf-coach-btn" href="${COACH_URL}" target="_blank" rel="noopener">개인 피드백 신청하러 가기</a>
+            </div>
         </section>`);
         s.querySelectorAll('.vf-take').forEach(t => {
             const id = t.dataset.slot;

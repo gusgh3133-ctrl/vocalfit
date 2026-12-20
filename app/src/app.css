@@ -637,3 +637,10 @@ html.vf-app { --navy: #0f2f57; }
 html.vf-app .vf-appbar { background: linear-gradient(180deg, #123663 0%, #0f2f57 100%); border-bottom-color: rgba(255, 255, 255, .1); }
 html.vf-app .vf-intro .vtoggle.active, html.vf-app .vf-intro .vf-intro-dots i.on, html.vf-app .vf-intro .btn-purple { background: #0f2f57; }
 html.vf-app .vf-appbar .vf-seg-btn { color: rgba(255, 255, 255, .68); }
+
+/* 31: 녹음 비교 → 코치에게 봐달라고 하기 */
+html.vf-app .vf-coach { margin-top: 18px; background: #eef3fa; border: 1px solid #d6e2f1; }
+html.vf-app .vf-coach-k { font-size: .72rem; font-weight: 700; letter-spacing: .14em; color: #1f5a9e; margin-bottom: 6px; }
+html.vf-app .vf-coach b { display: block; font-size: 1.05rem; color: var(--text); margin-bottom: 6px; }
+html.vf-app .vf-coach p { font-size: .9rem; line-height: 1.6; color: var(--text2); margin: 0 0 12px; }
+html.vf-app .vf-coach-btn { width: 100%; text-decoration: none; }
