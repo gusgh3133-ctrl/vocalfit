@@ -1464,6 +1464,43 @@
         });
     }
 
+
+    // ───────────────────────── 48차: 고른 설정 기억하기 ─────────────────────────
+    // 루틴 빠르기·피아노 소리, 발성 연습 스케일·시작 키·빠르기·진행 방식을 앱을 다시 열어도 그대로.
+    // 웹앱 함수를 감싸서 바뀔 때 저장하고, 시작할 때 한 번 되돌린다 (스케일 설명 창은 띄우지 않음).
+    async function setupRemember() {
+        let saved = {};
+        try { saved = JSON.parse(await store.get('prefs') || '{}') || {}; } catch (e) { saved = {}; }
+        const save = (k, v) => { saved[k] = v; store.set('prefs', JSON.stringify(saved)); };
+        const wrap = (name, after) => {
+            const f = window[name];
+            if (typeof f !== 'function' || f.vfRemember) return;
+            window[name] = function () { const r = f.apply(this, arguments); try { after.apply(this, arguments); } catch (e) {} return r; };
+            window[name].vfRemember = true;
+        };
+        const g = expr => { try { return Function('return ' + expr)(); } catch (e) { return undefined; } }; // 웹앱의 let 변수 읽기
+        // 되돌리기 (저장값이 있을 때만)
+        try {
+            if (saved.rBpm && typeof window.setRoutineBpm === 'function') window.setRoutineBpm(saved.rBpm);
+            if (saved.pVol != null && typeof window.setPianoVolume === 'function') window.setPianoVolume(saved.pVol);
+            if (saved.scale && typeof window.setScaleType === 'function' && document.getElementById('sb-' + saved.scale)) {
+                window.setScaleType(saved.scale);
+                if (typeof window.closeScaleSheet === 'function') window.closeScaleSheet();
+            }
+            if (saved.prog && typeof window.setProgMode === 'function') window.setProgMode(saved.prog);
+            if (saved.bpm && typeof window.updateBPM === 'function') { window.updateBPM(saved.bpm); const sl = document.getElementById('bpm-slider'); if (sl) sl.value = saved.bpm; }
+        } catch (e) { console.warn('[app] remember restore', e); }
+        // 시작 키는 기본 목소리(남성·여성)를 적용한 뒤에 되돌린다 (목소리를 바꾸면 키가 처음으로 돌아가서)
+        restoreKey = () => { try { if (saved.key != null && typeof window.selKey === 'function' && !g('isPlaying') && saved.key < (window.getKeys ? window.getKeys().length : 99)) window.selKey(saved.key); } catch (e) {} };
+        wrap('setRoutineBpm', () => save('rBpm', g('ROUTINE_BPM')));
+        wrap('setPianoVolume', () => save('pVol', g('pianoVolume')));
+        wrap('setScaleType', t => { save('scale', t); save('bpm', g('bpm')); save('key', g('keyIdx')); });
+        wrap('setProgMode', m => save('prog', m));
+        wrap('updateBPM', v => save('bpm', parseInt(v, 10)));
+        wrap('selKey', () => save('key', g('keyIdx')));
+    }
+    let restoreKey = () => {};
+
     // ───────────────────────── 31~33차: 마이크 안내 ─────────────────────────
     // 31: 권한이 꺼져 있을 때 '브라우저에서 허용' 대신 휴대폰 설정에서 켜는 법을 보여 준다.
     // 32: 처음 마이크를 쓰기 직전에 한 번, 왜 쓰는지와 저장하지 않는다는 점을 먼저 알려 준다.
@@ -1819,12 +1856,14 @@
         await setupAbNotes();
         await setupLesson();
         await setupHold();
+        await setupRemember();
         addGuides();
         window.switchTab('today');
 
         applyFont(await store.get('fontSize'), false);
         const v = await store.get('voice');
         if (v) applyVoice(v, false);
+        restoreKey();
         const done = await store.get('introDone');
         if (!done) showIntro();
 
