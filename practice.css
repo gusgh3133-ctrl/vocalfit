@@ -139,3 +139,13 @@
 #practice-section .pr-class-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card2); }
 #practice-section .pr-class-box-t { font-size: .74rem; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
 #practice-section .pr-class-items { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; font-weight: 700; color: var(--text); }
+#practice-section .pr-coach-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+#practice-section .pr-coach-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+#practice-section .pr-coach-opt b { font-size: .95rem; }
+#practice-section .pr-coach-opt span { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+#practice-section .pr-coach-opt em, #practice-section .pr-class-coach em { font-style: normal; font-size: .74rem; font-weight: 800; color: var(--text2); margin-top: 4px; }
+#practice-section .pr-coach-opt.on { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); background: var(--card); }
+#practice-section .pr-class-coaches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+#practice-section .pr-class-coach { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
+#practice-section .pr-class-coach b { font-size: .9rem; color: var(--text); }
+#practice-section .pr-class-coach span { font-size: .72rem; color: var(--muted); line-height: 1.35; }

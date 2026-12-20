@@ -3,6 +3,7 @@ import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmi
 import crypto from 'node:crypto';
 
 const SLOT_COUNT = 5;
+const COACHES = ['kei', 'ryueun'];
 const CONCERNS = ['고음', '목이 쉬어요', '음정', '호흡', '발음', '음색', '성구 전환', '리듬·박자', '곡 연습', '오디션·공연'];
 const studentFiles = p => (p.voices || []).filter(v => v.kind !== 'coach');
 const coachFiles = p => (p.voices || []).filter(v => v.kind === 'coach');
@@ -46,7 +47,7 @@ export default async function handler(req, res) {
             return send(res, 200, { admin, posts: posts.map(p => {
                 const sv = studentFiles(p);
                 return {
-                    id: p.id, nickname: p.nickname, createdAt: p.createdAt,
+                    id: p.id, nickname: p.nickname, createdAt: p.createdAt, coach: p.coach || '',
                     title: admin ? p.title : null,          // 제목은 관리자에게만
                     planned: !!p.plannedAt, seen: !!p.seenAt, voices: sv.length,
                     newVoice: admin && sv.some(v => v.uploadedAt > (p.plannedAt || 0)) && !!p.plannedAt,
@@ -63,7 +64,9 @@ export default async function handler(req, res) {
             const salt = crypto.randomBytes(8).toString('hex');
             const id = newId();
             const concerns = (Array.isArray(b.concerns) ? b.concerns : []).filter(c => CONCERNS.includes(c)).slice(0, CONCERNS.length);
-            const post = { id, nickname, title, content, concerns, song: str(b.song, 80), practiceTime: str(b.practiceTime, 20),
+            const coach = COACHES.includes(b.coach) ? b.coach : '';
+            if (!coach) return send(res, 400, { error: '피드백 받을 코치를 골라 주세요.' });
+            const post = { id, nickname, title, content, concerns, coach, song: str(b.song, 80), practiceTime: str(b.practiceTime, 20),
                 comments: [], salt, pwHash: hashPw(password, salt),
                 createdAt: Date.now(), plan: cleanPlan([]), plannedAt: null, voices: [] };
             await putJSON(postKey(id), post);
