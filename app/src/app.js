@@ -1830,6 +1830,24 @@
         if (Splash) setTimeout(() => Splash.hide().catch(() => {}), 150);
     }
 
-    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start);
-    else start();
+    // 45차: 시작 중 오류가 나도 시작 화면(스플래시)에 멈춰 있지 않게 하고, 다시 불러오기 안내를 띄운다
+    async function startSafe() {
+        try { await start(); }
+        catch (e) {
+            console.error('[app] start failed', e);
+            try { if (Splash) Splash.hide().catch(() => {}); } catch (x) {}
+            showStartError();
+        }
+    }
+    function showStartError() {
+        if (document.querySelector('.vf-crash')) return;
+        const box = document.createElement('div');
+        box.className = 'vf-crash';
+        box.setAttribute('role', 'alertdialog');
+        box.innerHTML = '<div class="vf-crash-card"><b>화면을 불러오지 못했어요</b><p>잠시 후 다시 불러와 주세요. 계속 그러면 앱을 완전히 닫았다가 다시 열어 주세요. 연습 기록은 그대로 있어요.</p><button type="button" class="btn btn-purple">다시 불러오기</button></div>';
+        box.querySelector('button').addEventListener('click', () => location.reload());
+        document.body.appendChild(box);
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', startSafe);
+    else startSafe();
 })();

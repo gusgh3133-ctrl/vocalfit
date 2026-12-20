@@ -805,3 +805,9 @@ html.vf-app .vf-week-goal .vf-chip { min-height: 40px; }
 .vf-range-grow { margin: 12px 0 0; padding: 10px 12px; border-radius: 8px; background: #e3f4ec; color: #0b6b48; font-size: .84rem; font-weight: 600; line-height: 1.55; word-break: keep-all; }
 .vf-range-grow[hidden] { display: none; }
 .vf-hist-grow { color: #0b6b48; font-weight: 600; }
+/* 45. 시작 오류 안내 */
+.vf-crash { position: fixed; inset: 0; z-index: 9999; display: flex; align-items: center; justify-content: center; padding: 24px; background: #f4f6f9; }
+.vf-crash-card { max-width: 360px; padding: 24px; border-radius: 14px; background: #ffffff; border: 1px solid #dbe3ee; text-align: center; }
+.vf-crash-card b { display: block; font-size: 1.1rem; color: #0b1b33; }
+.vf-crash-card p { margin: 10px 0 18px; font-size: .9rem; line-height: 1.65; color: #2f4058; word-break: keep-all; }
+html.vf-app .vf-crash-card .btn { width: 100%; min-height: 48px; }
