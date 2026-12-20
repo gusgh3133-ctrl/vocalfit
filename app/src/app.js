@@ -994,6 +994,7 @@
     let condLog = {};
     function renderCondition() {
         renderCondMini();
+        renderTodaySummary();
         const box = document.querySelector('.vf-cond');
         if (!box) return;
         box.querySelectorAll('[data-cond]').forEach(b => b.classList.toggle('active', b.dataset.cond === condition));
@@ -1339,10 +1340,11 @@
             <div class="vf-day">
                 <div class="vf-day-head"><span class="vf-kicker">${ICON.wave}<span>TODAY</span></span><b>오늘 연습</b></div>
                 <div class="vf-day-nums"></div>
+                <p class="vf-day-hint"></p>
                 <button type="button" class="btn btn-purple vf-day-go">루틴 시작하기</button>
             </div>
         </section>`);
-        s.querySelector('.vf-day-go').addEventListener('click', () => { tap(); switchTab('routine'); });
+        s.querySelector('.vf-day-go').addEventListener('click', e => { tap(); const n = e.currentTarget.dataset.next; if (n) openRoutine(n); else switchTab('routine'); });
         s.querySelector('.vf-tut').addEventListener('click', e => {
             const b = e.target.closest('button');
             if (!b) return;
@@ -1409,7 +1411,56 @@
             <div><b>${mins}<i>분</i></b><span>오늘 연습 시간</span></div>
             <div><b>${streak}<i>일</i></b><span>연속 연습</span></div>`;
         const go = document.querySelector('#today-section .vf-day-go');
-        if (go) go.textContent = done ? '루틴 이어서 하기' : '루틴 시작하기';
+        // 34차: 목 상태를 골랐으면 아직 안 한 다음 추천 루틴을 바로 연다
+        const next = nextRecommended();
+        const c = CONDITIONS[condition];
+        if (go) {
+            go.dataset.next = next || '';
+            go.textContent = next ? `${ROUTINE_NAMES[next]} 시작하기` : c ? '추천 루틴을 다 했어요 · 루틴 보기' : done ? '루틴 이어서 하기' : '루틴 시작하기';
+        }
+        const hint = document.querySelector('#today-section .vf-day-hint');
+        if (hint) hint.textContent = c ? (next ? `오늘 '${c.label}' 추천 ${c.rec.length}개 중 ${c.rec.filter(id => today.includes(id)).length}개 했어요` : `오늘 '${c.label}' 추천 루틴을 모두 했어요. 수고했어요!`) : '위에서 목 상태를 고르면 오늘 할 루틴을 골라 드려요';
+    }
+    function nextRecommended() {
+        const c = CONDITIONS[condition];
+        if (!c) return null;
+        const today = practiceLog[dayKey()] || [];
+        return c.rec.find(id => !today.includes(id)) || null;
+    }
+    // 35차: 루틴 하나를 끝까지 하면 다음 추천 루틴을 아래에 잠깐 띄운다
+    function setupNextUp() {
+        ['wu', 'wu2', 'hv', 'lv'].forEach(id => {
+            const btn = document.getElementById(id + '-play-btn');
+            if (!btn) return;
+            let startedAt = 0;
+            new MutationObserver(() => {
+                const red = btn.classList.contains('btn-red');
+                if (red && !startedAt) startedAt = Date.now();
+                else if (!red && startedAt) {
+                    const long = Date.now() - startedAt > 25000;
+                    startedAt = 0;
+                    if (long && current === 'routine') setTimeout(() => showNextUp(id), 300);
+                }
+            }).observe(btn, { attributes: true, attributeFilter: ['class'] });
+        });
+    }
+    function showNextUp(doneId) {
+        const old = document.querySelector('.vf-nextup');
+        if (old) old.remove();
+        const next = nextRecommended();
+        const box = el(`<div class="vf-nextup" role="status">
+            <div class="vf-nextup-txt"><b></b><span></span></div>
+            ${next ? '<button type="button" class="btn btn-purple vf-nextup-go">시작</button>' : ''}
+            <button type="button" class="vf-nextup-x" aria-label="닫기">${ICON.close}</button>
+        </div>`);
+        box.querySelector('b').textContent = `${ROUTINE_NAMES[doneId] || '루틴'} 끝!`;
+        box.querySelector('span').textContent = next ? `다음 추천: ${ROUTINE_NAMES[next]}` : condition ? '오늘 추천 루틴을 모두 했어요' : '목이 편하면 다음 루틴도 해 보세요';
+        const close = () => box.remove();
+        box.querySelector('.vf-nextup-x').addEventListener('click', () => { tap(); close(); });
+        const go = box.querySelector('.vf-nextup-go');
+        if (go) go.addEventListener('click', () => { tap(); close(); openRoutine(next); });
+        document.body.appendChild(box);
+        setTimeout(close, 12000);
     }
     function renderCondMini() {
         const mini = document.querySelector('.vf-cond-mini');
@@ -1476,6 +1527,7 @@
         bindExternalLinks();
         setupAudioSession();
         await setupMicGuide();
+        setupNextUp();
         addGuides();
         window.switchTab('today');
 
