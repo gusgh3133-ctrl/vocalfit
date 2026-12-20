@@ -43,7 +43,8 @@
         },
     };
 
-    const tap = () => { if (Haptics) Haptics.impact({ style: 'LIGHT' }).catch(() => {}); };
+    let hapticsOn = true; // 49차: 설정에서 끌 수 있음
+    const tap = () => { if (Haptics && hapticsOn) Haptics.impact({ style: 'LIGHT' }).catch(() => {}); };
 
     // ───────────────────────── 아이콘 ─────────────────────────
     const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
@@ -272,6 +273,14 @@
                 </div>
             </div>
             <div class="card">
+                <div class="card-label">누를 때 진동</div>
+                <p class="vf-p">버튼을 누를 때 가볍게 진동해요. 레슨 중이거나 조용히 쓰고 싶으면 꺼 두세요.</p>
+                <div class="vf-choice" id="vf-set-haptic">
+                    <button type="button" class="vtoggle" data-haptic="1">켜기</button>
+                    <button type="button" class="vtoggle" data-haptic="0">끄기</button>
+                </div>
+            </div>
+            <div class="card">
                 <div class="card-label">마이크</div>
                 <p class="vf-p">마이크는 음정 체크, 분석, 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
             </div>
@@ -299,6 +308,11 @@
             switchTab('today');
         });
         s.querySelectorAll('[data-font]').forEach(b => b.addEventListener('click', () => { tap(); applyFont(b.dataset.font, true); }));
+        const syncHaptic = () => s.querySelectorAll('[data-haptic]').forEach(b => b.classList.toggle('active', (b.dataset.haptic === '1') === hapticsOn));
+        s.querySelectorAll('[data-haptic]').forEach(b => b.addEventListener('click', () => {
+            hapticsOn = b.dataset.haptic === '1'; store.set('haptics', hapticsOn ? '1' : '0'); syncHaptic(); tap();
+        }));
+        store.get('haptics').then(v => { hapticsOn = v !== '0'; syncHaptic(); });
         const reload = s.querySelector('#vf-reload');
         if (reload) reload.addEventListener('click', () => location.reload());
         return s;
@@ -1028,11 +1042,46 @@
                 ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || (minutesOf(d) ? '발성·리프 연습' : '연습 안 함')}${minutesOf(d) ? ` <em class="vf-hist-min">${minutesOf(d)}분</em>` : ''}${condTag(d)}</span></div>`).join('')
                     : '<p class="vf-p" style="padding:16px 2px">아직 기록이 없어요. 루틴을 재생하면 여기에 쌓여요.</p>'}
             </div>
+            <button type="button" class="btn btn-purple vf-hist-copy">코치에게 보낼 기록 복사</button>
+            <p class="vf-rec-note">최근 2주 연습한 날, 시간, 목 상태, 음역, 레슨 과제를 글로 복사해요. 카카오톡 등에 붙여 넣어 보내면 돼요.</p>
             <button type="button" class="vf-text-btn vf-hist-clear">연습 기록 지우기</button>`;
+        sec.querySelector('.vf-hist-copy').addEventListener('click', async () => {
+            tap();
+            const txt = historyText();
+            let done = false;
+            try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(txt); done = true; } } catch (e) {}
+            if (!done) {
+                const ta = document.createElement('textarea'); ta.value = txt; ta.setAttribute('readonly', ''); ta.style.position = 'fixed'; ta.style.opacity = '0';
+                document.body.appendChild(ta); ta.select(); try { done = document.execCommand('copy'); } catch (e) {} ta.remove();
+            }
+            appToast(done ? '복사했어요. 코치에게 보내는 대화창에 붙여 넣으세요.' : '복사하지 못했어요. 화면을 길게 눌러 직접 복사해 주세요.');
+        });
         sec.querySelector('.vf-hist-clear').addEventListener('click', () => {
             if (!confirm('연습 기록을 모두 지울까요? 음역 기록은 그대로 남아요.')) return;
             practiceLog = {}; saveLog(); practiceTime = {}; store.set('practiceTime', '{}'); condLog = {}; store.set('condLog', '{}'); renderPractice(); renderHistory();
         });
+    }
+
+    // 50차: 코치에게 보낼 최근 2주 기록을 글로
+    function historyText() {
+        const lines = ['[보컬핏 연습 기록 · 최근 2주]'];
+        for (let i = 13; i >= 0; i--) {
+            const d = new Date(); d.setDate(d.getDate() - i);
+            const k = dayKey(d), ids = practiceLog[k] || [], m = minutesOf(d), c = condLog[k];
+            if (!ids.length && !m && !c) continue;
+            const parts = [];
+            if (ids.length) parts.push(ids.map(id => ROUTINE_NAMES[id] || id).join(', '));
+            else if (m) parts.push('발성·리프 연습');
+            if (m) parts.push(`${m}분`);
+            if (c && CONDITIONS[c]) parts.push(`목 상태 ${CONDITIONS[c].label}`);
+            lines.push(`${d.getMonth() + 1}/${d.getDate()}(${WEEKDAY[d.getDay()]}) ${parts.join(' · ')}`);
+        }
+        if (lines.length === 1) lines.push('기록 없음');
+        if (range) lines.push(`내 음역: ${noteName(range.lo)}–${noteName(range.hi)} (${spanText(range.lo, range.hi)})`);
+        const g = rangeGrowText(); if (g) lines.push(g);
+        if (lessonMemo && lessonMemo.t) lines.push(`레슨 과제: ${lessonMemo.t.replace(/\n+/g, ' / ')}`);
+        if (abNotes && abNotes.length) lines.push(`최근 찾은 방법: ${abNotes.slice(0, 3).map(n => (n.v ? n.v + ' - ' : '') + n.t).join(' / ')}`);
+        return lines.join('\n');
     }
 
     // 43차: 최근 4주 주별 연습 시간 (월~일 묶음, 이번 주가 맨 오른쪽)

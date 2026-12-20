@@ -819,3 +819,5 @@ html.vf-app .vf-crash-card .btn { width: 100%; min-height: 48px; }
 @media (prefers-reduced-motion: reduce) {
     html.vf-app *, html.vf-app *::before, html.vf-app *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
 }
+/* 50. 기록 복사 */
+html.vf-app .vf-hist-copy { width: 100%; min-height: 46px; margin-top: 18px; }
