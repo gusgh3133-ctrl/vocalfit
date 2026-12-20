@@ -831,3 +831,10 @@ html.vf-app .vf-riff-lv button[data-lv="fav"] { grid-column: span 2; }
 html.vf-app[data-font="large"] .vf-riff-lv, html.vf-app[data-font="xlarge"] .vf-riff-lv { grid-template-columns: repeat(3, minmax(0, 1fr)); }
 html.vf-app .vf-title:focus, html.vf-app .vf-title:focus-visible, html.vf-app .vf-sheet h2:focus, html.vf-app .vf-sheet h2:focus-visible { outline: none !important; box-shadow: none !important; }
 html.vf-app .vf-wipe { color: #b42323; border-color: #e7b9b9; }
+/* 57. 내 타입 */
+.vf-mytype { margin: 10px 0 0; padding: 10px 12px; border-radius: 8px; background: #e6eef8; color: #1f4f8a; font-size: .86rem; font-weight: 700; word-break: keep-all; }
+.vf-mytype[hidden] { display: none; }
+html.vf-app .vf-mytype-btn { width: 100%; margin-top: 12px; min-height: 44px; font-size: .86rem; }
+html.vf-app .vf-mytype-btn.on { background: var(--purple); color: #ffffff; border-color: var(--purple); }
+html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
+.vf-mytype { margin-bottom: 12px; }

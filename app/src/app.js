@@ -322,7 +322,7 @@
         s.querySelector('.vf-wipe').addEventListener('click', async () => {
             tap();
             if (!confirm('연습 기록, 목 상태, 음역, 메모, 즐겨찾기, 설정을 모두 지울까요? 되돌릴 수 없어요.')) return;
-            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
+            const keys = ['practiceLog', 'practiceTime', 'condLog', 'condition', 'tutorial', 'abNotes', 'lessonMemo', 'myType', 'streakShown', 'vocalRange', 'rangeStart', 'holdBest', 'riffFavs', 'riffLevel', 'prefs', 'weekGoal', 'lastRoutine', 'voice', 'fontSize', 'haptics', 'micIntro', 'introDone'];
             try { if (Prefs && Prefs.clear) await Prefs.clear(); } catch (e) {}
             for (const k of keys) { try { if (Prefs) await Prefs.remove({ key: k }); } catch (e) {} try { localStorage.removeItem('vf.' + k); } catch (e) {} }
             location.reload();
@@ -1104,6 +1104,7 @@
         if (lines.length === 1) lines.push('기록 없음');
         if (range) lines.push(`내 음역: ${noteName(range.lo)}–${noteName(range.hi)} (${spanText(range.lo, range.hi)})`);
         const g = rangeGrowText(); if (g) lines.push(g);
+        if (myType) lines.push(`셀프 평가에서 고른 타입: ${myType.n}`);
         if (lessonMemo && lessonMemo.t) lines.push(`레슨 과제: ${lessonMemo.t.replace(/\n+/g, ' / ')}`);
         if (abNotes && abNotes.length) lines.push(`최근 찾은 방법: ${abNotes.slice(0, 3).map(n => (n.v ? n.v + ' - ' : '') + n.t).join(' / ')}`);
         return lines.join('\n');
@@ -1341,12 +1342,44 @@
             const top = t.getBoundingClientRect().top + window.scrollY - ((document.querySelector('.vf-appbar') || {}).offsetHeight || 0) - 12;
             window.scrollTo({ top, behavior: 'smooth' });
         });
+        setupMyType(sec, cards, idx);
         sec.querySelectorAll('.yt-slot').forEach(y => {
             if (!y.querySelector('a') && /준비 중/.test(y.textContent)) {
                 y.classList.add('vf-yt-soon');
                 y.innerHTML = '<span>관련 영상은 준비 중이에요</span>';
             }
         });
+    }
+
+    // 57차: 셀프 평가에서 고른 '가까운 타입'을 기억해 위쪽과 코치용 기록에 보여 준다 (진단이 아니라 스스로 고른 것)
+    let myType = null;
+    function setupMyType(sec, cards, idx) {
+        const line = el(`<p class="vf-mytype" hidden></p>`);
+        idx.querySelector('.vf-vt-q').after(line);
+        cards.forEach(c => {
+            const name = (c.querySelector('.vt-ko') || {}).textContent || '';
+            const b = el(`<button type="button" class="btn btn-ghost vf-mytype-btn"></button>`);
+            b.addEventListener('click', () => {
+                tap();
+                myType = myType && myType.n === name ? null : { n: name, d: dayKey() };
+                store.set('myType', JSON.stringify(myType));
+                render();
+            });
+            c.appendChild(b);
+        });
+        const render = () => {
+            line.hidden = !myType;
+            if (myType) line.textContent = `내가 고른 타입: ${myType.n} (${+myType.d.slice(5, 7)}월 ${+myType.d.slice(8, 10)}일)`;
+            cards.forEach(c => {
+                const name = (c.querySelector('.vt-ko') || {}).textContent || '';
+                const on = !!myType && myType.n === name;
+                const b = c.querySelector('.vf-mytype-btn');
+                b.textContent = on ? '✓ 내 소리와 가까운 타입으로 골랐어요' : '내 소리와 가장 가까워요';
+                b.classList.toggle('on', on);
+                c.classList.toggle('vf-mytype-on', on);
+            });
+        };
+        store.get('myType').then(v => { try { myType = JSON.parse(v || 'null'); } catch (e) { myType = null; } render(); });
     }
 
     // ───────────────────────── 참고사항 정리 ─────────────────────────
