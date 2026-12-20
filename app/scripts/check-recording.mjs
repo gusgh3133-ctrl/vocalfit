@@ -426,7 +426,7 @@ test('문서가 활성 상태가 아니라는 InvalidStateError는 자동 재요
 
 test('미리보기 버전과 두 번째 칸에 표시되는 세션 오류의 원인을 구분', async t => {
     const f = await fixture(t);
-    assert.match(f.find('#record-section .vf-rec-note').textContent, /녹음 미리보기 v3/);
+    assert.match(f.find('#record-section .vf-rec-note').textContent, /녹음 미리보기 v4/);
     f.other.click();
     await turn();
     f.requests[0].deny('InvalidStateError', categoryError);
@@ -799,6 +799,175 @@ test('두 칸 모두 녹음한 뒤 30초 넘게 앱을 벗어나도 미리보기
     await turn();
     assert.equal(new Set(f.played).size, 2);
     for (const url of f.played) assert.equal(f.urls.get(url)?.size, 4);
+});
+
+// 음량계만 가상 시간으로 진행한다. 녹음 버튼과 녹음기·재생 경로는 위와 같다.
+async function meterFixture(t) {
+    const f = await fixture(t);
+    const { w } = f;
+    const frames = new Map();
+    let id = 0, now = w.performance.now(), phase = 0, input, ctx;
+    w.requestAnimationFrame = fn => { frames.set(++id, fn); return id; };
+    w.cancelAnimationFrame = key => frames.delete(key);
+    w.AudioContext = class {
+        constructor() { ctx = this; this.state = 'running'; this.currentTime = 0; }
+        createMediaStreamSource(stream) {
+            this.sourceStream = stream;
+            return { connect() {}, disconnect() {} };
+        }
+        createAnalyser() {
+            return { disconnect() {}, getFloatTimeDomainData(buf) {
+                if (input === 'error') throw new Error('meter unavailable');
+                if (input === 'zero') return buf.fill(0);
+                if (input === 'flat') return buf.fill(0.0002);
+                if (input === 'invalid') return buf.fill(NaN);
+                // 입력값은 사인파의 RMS dBFS. frozen은 같은 파형만 반복한다.
+                const fixed = input === 'frozen';
+                const scale = Math.SQRT2 * 10 ** ((fixed ? -70 : input) / 20);
+                if (!fixed) phase += 0.37;
+                for (let i = 0; i < buf.length; i++) buf[i] = scale * Math.sin(2 * Math.PI * i / 100 + phase);
+            } };
+        }
+        async close() { this.state = 'closed'; }
+    };
+    function feed(value, ms, advance = true) {
+        input = value;
+        for (let i = 0; i < ms; i += 100) {
+            now += 100;
+            if (advance) ctx.currentTime += 0.1;
+            const tick = [...frames.values()];
+            frames.clear();
+            for (const fn of tick) fn(now);
+        }
+    }
+    await f.start();
+    assert.equal(ctx.sourceStream, f.recorders[0].stream);
+    const card = f.button.closest('.vf-take');
+    const msg = card.querySelector('.vf-meter-msg'), bar = card.querySelector('.vf-meter i');
+    function noWarning() {
+        assert.equal(msg.textContent, '');
+        assert.ok(!card.dataset.level);
+    }
+    return { ...f, card, msg, bar, feed, noWarning, frames, ctx, track: f.requests[0].track };
+}
+
+for (const value of ['zero', 'flat', 'frozen', 'invalid']) {
+    test('음량계 측정 불가(' + value + ')를 작은 목소리로 판단하지 않고 정상 입력 때 복구', async t => {
+        const f = await meterFixture(t);
+        f.feed(value, 5500);
+        f.noWarning();
+        assert.ok(f.card.classList.contains('metering'), '입력이 없어도 막대 자리를 유지');
+        assert.equal(parseFloat(f.bar.style.width), 0);
+        f.feed(-20, 400);
+        assert.ok(f.card.classList.contains('metering') && parseFloat(f.bar.style.width) > 40);
+        f.noWarning();
+        assert.equal(f.recorders[0].state, 'recording');
+        f.button.click();
+        await turn();
+        f.play.click();
+        await turn();
+        assert.equal(f.urls.get(f.played.at(-1))?.size, 4);
+        f.idle();
+    });
+}
+
+for (const state of ['suspended', 'interrupted', 'clock', 'muted', 'disabled']) {
+    test('음량계 중단(' + state + ') 전후의 작은 입력을 이어서 누적하지 않음', async t => {
+        const f = await meterFixture(t);
+        f.feed(-70, 2200);
+        if (state === 'muted') f.track.muted = true;
+        else if (state === 'disabled') f.track.enabled = false;
+        else if (state !== 'clock') f.ctx.state = state;
+        f.feed(-70, 5000, state !== 'clock');
+        f.noWarning();
+        f.ctx.state = 'running';
+        f.track.muted = false;
+        f.track.enabled = true;
+        f.feed(-70, 2200);
+        f.noWarning();
+        f.feed(-70, 2200);
+        assert.equal(f.card.dataset.level, 'quiet');
+        f.button.click();
+        await turn();
+        f.idle();
+    });
+}
+
+test('작은 발성과 정상 발성 뒤의 긴 쉼에서 거리 안내가 나오지 않음', async t => {
+    const f = await meterFixture(t);
+    f.feed(-53, 5000);
+    f.noWarning();
+    assert.ok(parseFloat(f.bar.style.width) > 5);
+    f.feed(-25, 1000);
+    f.feed(-72, 6000);
+    f.noWarning();
+    f.feed(-3, 100);
+    assert.equal(f.card.dataset.level, 'loud');
+    f.feed(-23, 1500);
+    f.noWarning();
+    f.button.click();
+    await turn();
+    f.idle();
+});
+
+test('지속적으로 매우 작은 유효 신호만 중립적으로 한 번 안내하고 회복 시 지움', async t => {
+    const f = await meterFixture(t);
+    f.feed(-70, 3800);
+    f.noWarning();
+    f.feed(-70, 600);
+    assert.equal(f.card.dataset.level, 'quiet');
+    assert.match(f.msg.textContent, /듣기/);
+    assert.doesNotMatch(f.msg.textContent, /가까이|안 들려|크게 내/);
+    const displayed = f.msg.firstChild;
+    f.feed(-70, 1000);
+    assert.equal(f.msg.firstChild, displayed, '같은 문구로 aria-live를 매 프레임 갱신하지 않음');
+    f.feed(-35, 100);
+    f.noWarning();
+    f.button.click();
+    await turn();
+    f.idle();
+});
+
+test('음량계 읽기 오류가 나도 녹음·듣기가 유지되고 다음 칸은 새로 측정', async t => {
+    const f = await meterFixture(t);
+    f.feed(-20, 500);
+    const late = [...f.frames.values()].at(-1);
+    f.feed('error', 100);
+    assert.equal(f.recorders[0].state, 'recording');
+    assert.equal(f.ctx.state, 'closed');
+    assert.equal(f.track.readyState, 'live');
+    assert.ok(!f.card.classList.contains('metering'));
+    f.button.click();
+    await turn();
+    f.play.click();
+    await turn();
+    const saved = f.played.at(-1);
+    f.other.click();
+    await turn();
+    f.requests[1].grant();
+    await turn();
+    f.feed(-70, 4600);
+    late(99999);
+    f.noWarning();
+    assert.equal(f.other.closest('.vf-take').dataset.level, 'quiet');
+    assert.equal(f.frames.size, 1);
+    f.other.click();
+    await turn();
+    assert.equal(f.frames.size, 0);
+    assert.equal(f.requests.length, 2);
+    // 웹앱의 무음 WAV도 URL이 생기므로 두 칸의 듣기 버튼이 재생하는 파일을 직접 확인한다.
+    f.find('[data-slot="after"] .vf-play-btn').click();
+    await turn();
+    const second = f.played.at(-1);
+    assert.notEqual(second, saved);
+    for (const url of [saved, second]) {
+        assert.equal(f.urls.get(url)?.type, 'audio/mp4');
+        assert.equal(f.urls.get(url)?.size, 4);
+    }
+    f.play.click();
+    await turn();
+    assert.equal(f.played.at(-1), saved);
+    f.idle();
 });
 
 test('앱이 숨겨진 뒤 마이크 요청이 실패해도 재요청하지 않음', async t => {

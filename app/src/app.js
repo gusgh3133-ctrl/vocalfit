@@ -464,6 +464,7 @@
     // ───────────────────────── 녹음 비교 (연습 전·후) ─────────────────────────
     // 녹음은 이 앱이 켜져 있는 동안 메모리에만 두고, 파일로 저장하거나 밖으로 보내지 않는다.
     const REC_MAX = 30;
+    const REC_PREVIEW = 'v4';
     const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice'; // 웹 개인 피드백 (앱 안에서는 결제·가격 안내 없음)
     const takes = { before: null, after: null };
     let pageAway = false, nativeActive = true;
@@ -499,7 +500,7 @@
                 ${slot('after', '02', '연습 후', '루틴이나 발성 연습을 마치고 같은 소절을 다시 녹음해요.')}
             </div>
             <button type="button" class="btn btn-green vf-ab-btn" disabled>전·후 이어 듣기</button>
-            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.${LIVE ? ' · 녹음 미리보기 v3' : ''}</p>
+            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.${LIVE ? ' · 녹음 미리보기 ' + REC_PREVIEW : ''}</p>
             <div class="card vf-ab-note">
                 <div class="card-label">이번에 바꾼 것 하나</div>
                 <p class="vf-p">막히는 소절은 한 번에 하나만 바꿔서 녹음해 비교해 보세요. 나아진 방법을 한 줄로 남겨 두면 다음에 바로 써먹을 수 있어요.</p>
@@ -681,7 +682,7 @@
         }, 250);
         renderTakes();
     }
-    // 녹음 중 소리 크기 막대: 너무 크면(찢어짐) 조금 떨어지라고, 계속 작으면 가까이 오라고 알려 준다.
+    // 음량계는 녹음과 독립적으로 동작한다. 측정이 멈춰도 녹음 스트림이나 게인은 건드리지 않는다.
     let meter = null;
     function startMeter(stream, slot) {
         stopMeter();
@@ -694,29 +695,74 @@
             if (ctx.state === 'suspended') ctx.resume().catch(() => {});
             const an = ctx.createAnalyser();
             an.fftSize = 1024;
-            ctx.createMediaStreamSource(stream).connect(an);
+            const source = ctx.createMediaStreamSource(stream);
+            source.connect(an);
+            const tracks = stream.getAudioTracks();
             const buf = new Float32Array(an.fftSize);
+            const previous = new Float32Array(an.fftSize);
             const bar = card.querySelector('.vf-meter i'), msg = card.querySelector('.vf-meter-msg');
-            let loud = 0, quiet = 0, last = performance.now();
+            let lastTime = ctx.currentTime, lastFresh = performance.now();
+            let loud = 0, quiet = 0, audible = 0, heard = false;
             card.classList.add('metering');
-            const loop = now => {
-                if (!meter) return;
-                const dt = Math.min(0.2, (now - last) / 1000); last = now;
-                an.getFloatTimeDomainData(buf);
-                let peak = 0, sum = 0;
-                for (let i = 0; i < buf.length; i++) { const v = Math.abs(buf[i]); if (v > peak) peak = v; sum += v * v; }
-                const rms = Math.sqrt(sum / buf.length);
-                const db = 20 * Math.log10(Math.max(rms, 1e-5));
-                bar.style.width = `${Math.max(2, Math.min(100, (db + 60) / 60 * 100))}%`;
-                loud = peak > 0.97 ? 1.2 : Math.max(0, loud - dt);
-                quiet = db < -48 ? quiet + dt : 0;
-                const state = loud > 0 ? 'loud' : quiet > 2.5 ? 'quiet' : '';
+            const display = (state, width) => {
+                bar.style.width = width + '%';
+                if (card.dataset.level === state) return;
                 card.dataset.level = state;
                 msg.textContent = state === 'loud' ? '소리가 너무 커서 찢어질 수 있어요. 휴대폰을 조금 멀리 두세요.'
-                    : state === 'quiet' ? '소리가 잘 안 들려요. 휴대폰을 입 가까이 두세요.' : '';
-                meter.raf = requestAnimationFrame(loop);
+                    : state === 'quiet' ? '입력 레벨이 낮게 표시돼요. 녹음 후 ‘듣기’로 확인해 보세요.' : '';
             };
-            meter = { ctx, card, raf: requestAnimationFrame(loop) };
+            const reset = () => {
+                loud = quiet = audible = 0;
+                display('', 0);
+            };
+            const read = now => {
+                const time = ctx.currentTime;
+                const dt = time - lastTime;
+                lastTime = time;
+                if (ctx.state !== 'running' || !tracks.some(t => t.readyState === 'live' && t.enabled && !t.muted)) {
+                    return reset();
+                }
+                // 화면이 갱신되어도 오디오 시계나 파형은 멈춰 있을 수 있다.
+                if (!(dt > 0) || dt > 0.25) {
+                    if (now - lastFresh > 250) reset();
+                    return;
+                }
+                an.getFloatTimeDomainData(buf);
+                let peak = 0, sum = 0, varied = false, fresh = false;
+                for (let i = 0; i < buf.length; i++) {
+                    const v = buf[i];
+                    if (v !== buf[0]) varied = true;
+                    if (v !== previous[i]) fresh = true;
+                    peak = Math.max(peak, Math.abs(v));
+                    sum += v * v;
+                }
+                previous.set(buf);
+                if (!varied || !Number.isFinite(sum)) return reset();
+                if (!fresh) {
+                    if (now - lastFresh > 250) reset();
+                    return;
+                }
+                lastFresh = now;
+                const rms = Math.sqrt(sum / buf.length);
+                const db = 20 * Math.log10(rms);
+                // 첫 유효 발성 뒤의 쉼은 제외한다. 한 번의 클릭음만으로 안내를 끄지 않는다.
+                const weak = db < -60 && peak < 0.004;
+                audible = weak ? 0 : audible + dt;
+                if (audible >= 0.3) heard = true;
+                loud = peak > 0.97 ? 1.2 : Math.max(0, loud - dt);
+                quiet = weak && !heard ? quiet + dt : 0;
+                const state = loud > 0 ? 'loud' : quiet >= 4 ? 'quiet' : '';
+                display(state, Math.max(2, Math.min(100, (db + 72) / 72 * 100)));
+            };
+            const currentMeter = { ctx, card, source, an };
+            const loop = now => {
+                if (meter !== currentMeter) return;
+                try { read(now); }
+                catch { stopMeter(); return; }
+                currentMeter.raf = requestAnimationFrame(loop);
+            };
+            currentMeter.raf = requestAnimationFrame(loop);
+            meter = currentMeter;
         } catch (e) {
             card.classList.remove('metering');
             try { ctx?.close().catch(() => {}); } catch (_) {}
@@ -725,12 +771,13 @@
     function stopMeter() {
         if (!meter) return;
         cancelAnimationFrame(meter.raf);
-        const { ctx, card } = meter;
+        const { ctx, card, source, an } = meter;
         meter = null;
         card.classList.remove('metering');
         card.dataset.level = '';
         card.querySelector('.vf-meter i').style.width = '0';
         card.querySelector('.vf-meter-msg').textContent = '';
+        try { source.disconnect(); an.disconnect(); } catch (_) {}
         try { ctx.close().catch(() => {}); } catch (e) {}
     }
     function stopRecording() {
@@ -2041,7 +2088,7 @@
             stream = await getDeviceMedia(constraints);
             liveStreams.add(stream);
         } catch (e) {
-            if (job) console.warn('[VF 앱] 녹음 v3 getUserMedia', e?.name, e?.message,
+            if (job) console.warn('[VF 앱] 녹음 ' + REC_PREVIEW + ' getUserMedia', e?.name, e?.message,
                 '시도=' + job.micAttempts, '요청=' + type, '현재=' + (retrySessionType() ?? '확인 불가'),
                 '화면=' + document.visibilityState, '앱 활성=' + nativeActive);
             if (permissionError(e)) micSheet('denied');
