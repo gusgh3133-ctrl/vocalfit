@@ -49,6 +49,7 @@
     const svg = d => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const ICON = {
         today: svg('<circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4L6 18M18 6l1.4-1.4"/>'),
+        glossary: svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5zM4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/><path d="M9 8h7M9 11.5h5"/>'),
         feedback: svg('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9.5h8M8 12.5h5"/>'),
         routine: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
         practice: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/>'),
@@ -82,6 +83,7 @@
         more:        { tab: 'more',     title: '더보기', kicker: 'VOCAL FIT STUDIO' },
         selfcheck:   { tab: 'more',     title: '셀프 평가', back: true, kicker: 'SELF CHECK' },
         notes:       { tab: 'more',     title: '참고사항', back: true, kicker: 'NOTES' },
+        glossary:    { tab: 'more',     title: '용어 풀이', back: true, kicker: 'WORDS' },
         studio:      { tab: 'more',     title: '스튜디오', back: true, kicker: 'STUDIO' },
         changelog:   { tab: 'more',     title: '업데이트 공지', back: true, kicker: 'UPDATES' },
         settings:    { tab: 'more',     title: '설정', back: true, kicker: 'SETTINGS' },
@@ -151,6 +153,7 @@
         host.insertBefore(buildAbout(), firstSection);
         host.insertBefore(buildRecord(), firstSection);
         host.insertBefore(el('<section id="history-section" class="section"></section>'), firstSection);
+        host.insertBefore(buildGlossary(), firstSection);
 
         // 88건반은 음이름·센트 카드 바로 아래
         const pitchCards = document.querySelectorAll('#pitch-section > .card');
@@ -229,6 +232,7 @@
                     <span class="vf-li-txt"><b>코치 피드백 신청</b><small>내 소리를 보내고 코치에게 피드백 받기 (웹에서 열려요)</small></span>
                     <span class="vf-li-chev">${ICON.chevron}</span></a>
                 ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
+                ${listItem('glossary', '용어 풀이', '립트릴, 스케일, 센트 같은 말 쉽게 보기')}
                 ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
             </div>
             <div class="vf-list">
@@ -710,7 +714,7 @@
             ['처음 5단계', '처음이면 위에서부터 하나씩 눌러 따라 해요. 해 본 것은 자동으로 체크돼요.'],
             ['목 상태 고르기', '매일 목 상태를 고르면 루틴 화면에 오늘 해 볼 루틴이 표시돼요.'],
             ['오늘 연습 보기', '오늘 한 루틴 수, 연습 시간, 연속 연습한 날이 보여요.'],
-        ], tip: '자세한 기록은 더보기 › 연습 기록에 있어요.' },
+        ], tip: '모르는 말은 더보기 › 용어 풀이에 쉽게 풀어 두었어요.' },
         routine: { title: '보컬 루틴 쓰는 법', steps: [
             ['빠르기와 소리 고르기', '빠르기는 느리게·보통·빠르게, 피아노 소리는 작게·보통·크게 중에서 골라요. 모든 루틴에 같이 적용돼요.'],
             ['루틴 펼치기', '번호 줄을 누르면 펼쳐져요. 남성·여성을 고르고, 필요하면 최저음·최고음을 정해요.'],
@@ -1224,6 +1228,47 @@
     }
 
 
+
+
+    // ───────────────────────── 36차: 용어 풀이 ─────────────────────────
+    // 앱에 나오는 말 중 초보가 막히는 것만 쉬운 말로. 의료 용어는 쓰지 않는다.
+    const GLOSSARY = [
+        ['연습 흐름', [
+            ['워밍업', '본격적으로 부르기 전에 목과 호흡을 가볍게 푸는 연습이에요.'],
+            ['웜다운', '연습을 마친 뒤 작고 편한 소리로 목을 정리하는 연습이에요. 연습 끝에 3~5분 꼭 넣어 주세요.'],
+            ['립트릴 (Lip Trill)', "입술을 가볍게 다물고 숨을 내보내 '부르르' 떨며 소리 내는 연습이에요. 목에 힘을 빼고 숨과 소리를 고르게 잇는 데 좋아요."],
+            ['무거운 목소리', '말할 때처럼 단단하고 꽉 찬 쪽의 소리를 연습하는 루틴이에요.'],
+            ['가벼운 목소리', '힘을 빼고 가볍게 띄우는 쪽의 소리를 연습하는 루틴이에요.'],
+        ]],
+        ['음과 음정', [
+            ['스케일', '도레미처럼 정해진 순서로 음을 오르내리는 연습 모양이에요.'],
+            ['아르페지오 (Arpeggio)', '도·미·솔·도처럼 음을 하나씩 건너뛰며 부르는 모양이에요.'],
+            ['옥타브', '같은 이름의 음 사이 거리예요. 낮은 도에서 높은 도까지가 1옥타브예요.'],
+            ['반음', '피아노에서 바로 옆 건반(검은 건반 포함)까지의 거리예요.'],
+            ['음역', '내가 편하게 낼 수 있는 가장 낮은 음부터 가장 높은 음까지의 범위예요.'],
+            ['센트 (cent)', '음이 얼마나 정확한지 나타내는 단위예요. 반음 하나를 100으로 나눠요. 0에 가까울수록 정확해요.'],
+            ['C4, A4 같은 이름', '음 이름(C=도, D=레 …)과 높이 번호예요. 피아노 가운데 도가 C4예요.'],
+        ]],
+        ['소리', [
+            ['성구 전환', '낮은 소리에서 높은 소리로 갈 때 목소리 느낌이 바뀌는 구간이에요. 이 구간을 부드럽게 넘기는 연습을 해요.'],
+            ['믹스', '단단한 소리와 가벼운 소리의 느낌을 섞어 쓰는 소리예요.'],
+            ['비브라토', '길게 낸 음이 일정하게 살짝 흔들리는 거예요. 음정 체크에서 표시가 조금 흔들려도 괜찮아요.'],
+            ['리프 (Riff)', '노래 중간에 여러 음을 빠르게 이어 꾸미는 짧은 선율이에요. R&B·가스펠에서 많이 써요.'],
+        ]],
+        ['화면', [
+            ['음정 체크', '지금 내는 음의 이름과 정확도를 보여 줘요. 초록 칸 안이면 정확해요.'],
+            ['심화 분석 (스펙트로그램)', '소리를 시간에 따라 그림으로 보여 줘요. 밝을수록 센 소리, 위쪽일수록 높은 소리예요.'],
+            ['녹음 비교', '연습 전과 후에 같은 소절을 녹음해 달라진 소리를 들어 보는 곳이에요.'],
+        ]],
+    ];
+    function buildGlossary() {
+        const s = el(`<section id="glossary-section" class="section">
+            <p class="vf-gl-lead">앱에 나오는 말을 쉽게 풀었어요. 궁금한 말을 눌러 보세요.</p>
+            ${GLOSSARY.map(([g, items]) => `<div class="vf-gl-group"><div class="vf-gl-h">${g}</div>
+                ${items.map(([t, d]) => `<details class="vf-gl-item"><summary>${t}</summary><p>${d}</p></details>`).join('')}</div>`).join('')}
+        </section>`);
+        return s;
+    }
 
     // ───────────────────────── 31~33차: 마이크 안내 ─────────────────────────
     // 31: 권한이 꺼져 있을 때 '브라우저에서 허용' 대신 휴대폰 설정에서 켜는 법을 보여 준다.
