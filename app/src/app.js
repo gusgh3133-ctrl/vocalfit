@@ -1625,6 +1625,22 @@
             try { h.focus({ preventScroll: true }); } catch (e) {}
         });
     }
+    // 53차: 음정 체크·녹음 중에는 화면이 꺼지지 않게 (재생 중 화면 유지는 웹앱이 이미 함)
+    let awakeByMic = false, awakeTimer = 0;
+    function keepAwake() {
+        if (typeof window.acquireWakeLock !== 'function') return;
+        window.acquireWakeLock(); awakeByMic = true;
+        clearInterval(awakeTimer);
+        awakeTimer = setInterval(() => {
+            if (anyLiveMic() || (window.VF && VF.micStream && VF.micStream.active)) return;
+            clearInterval(awakeTimer);
+            if (!awakeByMic) return;
+            awakeByMic = false;
+            let playing = false;
+            try { playing = Function('return !!(isPlaying || wuActive || wu2Active || hvActive || lvActive)')(); } catch (e) {}
+            if (!playing && typeof window.releaseWakeLock === 'function') window.releaseWakeLock();
+        }, 3000);
+    }
     async function setupMicGuide() {
         micAsked = (await store.get('micIntro')) === '1';
         const md = navigator.mediaDevices;
@@ -1636,7 +1652,7 @@
                     if (!ok) { micCancelAt = Date.now(); const e = new Error('cancelled'); e.name = 'AbortError'; throw e; }
                     micAsked = true; store.set('micIntro', '1');
                 }
-                try { return await g(c); }
+                try { const st = await g(c); if (c && c.audio) keepAwake(); return st; }
                 catch (e) {
                     if (e && (e.name === 'NotAllowedError' || e.name === 'SecurityError' || e.name === 'PermissionDeniedError')) micSheet('denied');
                     throw e;
