@@ -334,7 +334,7 @@
             <div class="card vf-coach">
                 <div class="vf-coach-k">COACH FEEDBACK</div>
                 <b>코치에게 봐달라고 하기</b>
-                <p>내 소리를 보컬핏 코치에게 보내고 잘하는 점·고칠 점·다음 과제를 받아요. 보컬핏 웹사이트의 '개인 피드백'에서 녹음하거나 파일을 올려 신청해요.</p>
+                <p>내 소리를 보컬핏 코치에게 보내고 잘하는 점·고칠 점·다음 과제를 받아요. 버튼을 누르면 보컬핏 웹의 개인 피드백이 열리고, 거기서 녹음하거나 파일을 올려 신청해요.</p>
                 <a class="btn btn-purple vf-coach-btn" href="${COACH_URL}" target="_blank" rel="noopener">개인 피드백 신청하러 가기</a>
             </div>
         </section>`);
