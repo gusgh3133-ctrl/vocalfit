@@ -715,6 +715,7 @@
     <link rel="stylesheet" href="vf-plus.css">
     <link rel="stylesheet" href="practice.css">
     <link rel="stylesheet" href="app-grid.css">
+    <link rel="stylesheet" href="routine-admin.css">
     <link rel="stylesheet" href="first-warmup.css">
 </head>
 <body>
@@ -1247,11 +1248,12 @@
                 </div>
                 <div id="wu-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;">남성 기본: C3 ~ G3 / Arpeggio: C3 ~ C4</div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="wu-low-toggle" onclick="wuToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="wu-high-toggle" onclick="wuToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu-low-toggle" onclick="wuToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu-high-toggle" onclick="wuToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="wu-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="wu-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="wu-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1294,11 +1296,12 @@
                 </div>
                 <div id="wu2-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;">남성 기본: C3 ~ G3 / Arpeggio: C3 ~ C4</div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="wu2-low-toggle" onclick="wu2ToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="wu2-high-toggle" onclick="wu2ToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu2-low-toggle" onclick="wu2ToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu2-high-toggle" onclick="wu2ToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="wu2-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="wu2-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="wu2-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1341,11 +1344,12 @@
                 </div>
                 <div id="hv-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;">남성 기본: C3 ~ G3 / Arpeggio: C3 ~ C4</div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="hv-low-toggle" onclick="hvToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="hv-high-toggle" onclick="hvToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="hv-low-toggle" onclick="hvToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="hv-high-toggle" onclick="hvToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="hv-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="hv-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="hv-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1394,11 +1398,12 @@
                 </div>
                 <div id="lv-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;"></div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="lv-low-toggle" onclick="lvToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="lv-high-toggle" onclick="lvToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="lv-low-toggle" onclick="lvToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="lv-high-toggle" onclick="lvToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="lv-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="lv-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="lv-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1681,7 +1686,7 @@
         <div class="card">
             <div class="card-label">키 자동 진행</div>
             <div class="two-toggle" id="prog-toggle">
-                <button class="ttoggle active" onclick="setProgMode('auto')">🔁 자동 진행 (1.5 oct)</button>
+                <button class="ttoggle active" onclick="setProgMode('auto')">🔁 자동 진행</button>
                 <button class="ttoggle"        onclick="setProgMode('loop')">🔂 한 키 반복</button>
             </div>
         </div>
@@ -1691,7 +1696,7 @@
             <div class="card-label">빠르기 (BPM)</div>
             <div class="bpm-row">
                 <span style="font-size:.78rem;color:var(--muted);">느리게</span>
-                <input type="range" id="bpm-slider" min="40" max="160" value="115" oninput="updateBPM(this.value)">
+                <input type="range" id="bpm-slider" min="30" max="200" value="115" oninput="updateBPM(this.value)">
                 <span class="bpm-val" id="bpm-val">115 BPM</span>
             </div>
         </div>
@@ -2563,6 +2568,7 @@ function switchTab(tab) {
     if (tab !== 'routine' && wu2Active) wu2Stop();
     if (tab !== 'routine' && hvActive)  hvStop();
     if (tab !== 'routine' && lvActive)  lvStop();
+    if (tab !== 'exercise' && isPlaying) stopEx();
     if (tab !== 'riff' && riffActive) riffStop();
     if (tab === 'riff') setTimeout(riffInit, 50);
     if (tab === 'practice' && window.practiceInit) setTimeout(window.practiceInit, 30);
@@ -2793,8 +2799,9 @@ function selKey(i) {
         if (document.getElementById('play-card').style.display !== 'none') {
             noteIdx = 0;
             progSequence = buildProgSequence();
-            seqPos = 0;
-            curKeyIdx = progSequence[0];
+            seqPos = Math.max(0, progSequence.indexOf(i));
+            pingPongDir = seqPos === progSequence.length - 1 ? -1 : 1;
+            curKeyIdx = progSequence[seqPos];
             renderKeyProgRow(progSequence, seqPos);
             document.getElementById('play-key-label').textContent = '키: ' + keys[curKeyIdx].label;
             renderScaleDots(keys[curKeyIdx].midi);
@@ -3025,6 +3032,7 @@ async function startEx() {
     await ensurePianoReady();      // 2) Tone.setContext() 이후 piano 초기화
 
     // 처음 시작인지 이어서 시작인지 구분
+    if (currentTab !== 'exercise') { releaseWakeLock(); return; }
     const isResume = (progSequence.length > 0 && document.getElementById('play-card').style.display !== 'none');
 
     if (!isResume) {
@@ -3335,6 +3343,28 @@ function toggleAccordion(id) {
     if (arrow) arrow.classList.toggle('open', !isOpen);
 }
 
+// 관리자가 항목별로 정한 시작음(남/여) 반영. 학생이 직접 고른 최저·최고 키가 있으면 그쪽이 우선.
+function vfRoutineStepRange(step, voice, cLo, cHi, lo, hi, isDesc) {
+    const start = step?.start?.[voice];
+    if (typeof start === 'number') {
+        if (cLo === null && cHi === null) {
+            const shift = start - (isDesc ? hi : lo);
+            return { lo: lo + shift, hi: hi + shift };
+        }
+        if (isDesc && cHi === null) hi = start;
+        if (!isDesc && cLo === null) lo = start;
+    }
+    // 학생이 한쪽만 고르면 관리자 시작음과 기본 키 모두 그 경계를 넘지 않도록 한다.
+    if (cHi !== null) lo = Math.min(lo, cHi);
+    if (cLo !== null) hi = Math.max(hi, cLo);
+    return { lo, hi };
+}
+
+function vfRoutineRangeLabel({ lo, hi }) {
+    const label = midi => NOTE_EN[midi % 12] + (Math.floor(midi / 12) - 1);
+    return `${label(lo)} ~ ${label(hi)}`;
+}
+
 // Warmup state
 let wuActive    = false;
 let wuStepIdx   = 0;
@@ -3360,7 +3390,7 @@ function wuGetEffectiveRange(sType) {
     const def = WU_DEFAULTS[wuVoice];
     const lo = wuCustomLow  !== null ? wuCustomLow  : (is1358 ? def.low1358 : def.low);
     const hi = wuCustomHigh !== null ? wuCustomHigh : (is1358 ? def.high1358 : def.high);
-    return { lo, hi };
+    return vfRoutineStepRange(WARMUP_STEPS[wuStepIdx], wuVoice, wuCustomLow, wuCustomHigh, lo, hi, false);
 }
 
 function wuBuildKeysFromRange(sType) {
@@ -3375,6 +3405,7 @@ function wuBuildKeysFromRange(sType) {
 }
 
 function wuSetVoice(v) {
+    const changed = v !== wuVoice || wuCustomLow !== null || wuCustomHigh !== null;
     wuVoice = v;
     wuCustomLow = null;
     wuCustomHigh = null;
@@ -3383,29 +3414,26 @@ function wuSetVoice(v) {
     );
     wuUpdateRangeDisplay();
     if (wuRangeMode) wuRenderRangeGrid();
+    if (wuActive && changed) wuJumpToStep(wuStepIdx);
 }
 
 function wuUpdateRangeDisplay() {
     const r15 = wuGetEffectiveRange('1.5oct');
     const rAr = wuGetEffectiveRange('1358');
-    const lo15 = WU_ALL_NOTES.find(n => n.midi === r15.lo);
-    const hi15 = WU_ALL_NOTES.find(n => n.midi === r15.hi);
-    const loAr = WU_ALL_NOTES.find(n => n.midi === rAr.lo);
-    const hiAr = WU_ALL_NOTES.find(n => n.midi === rAr.hi);
 
     const isCustom = wuCustomLow !== null || wuCustomHigh !== null;
     const prefix = isCustom ? '커스텀' : (wuVoice === 'male' ? '남성 기본' : '여성 기본');
 
     document.getElementById('wu-range-hint').textContent =
-        `${prefix}: ${lo15?.label || '?'} ~ ${hi15?.label || '?'} / Arp: ${loAr?.label || '?'} ~ ${hiAr?.label || '?'}`;
+        `${prefix}: ${vfRoutineRangeLabel(r15)} / Arp: ${vfRoutineRangeLabel(rAr)}`;
 
     const dispEl = document.getElementById('wu-range-display');
     if (isCustom) {
         const lo = wuCustomLow !== null ? WU_ALL_NOTES.find(n => n.midi === wuCustomLow) : null;
         const hi = wuCustomHigh !== null ? WU_ALL_NOTES.find(n => n.midi === wuCustomHigh) : null;
         const parts = [];
-        if (lo) parts.push('최저음: ' + lo.label);
-        if (hi) parts.push('최고음: ' + hi.label);
+        if (lo) parts.push('최저 키: ' + lo.label);
+        if (hi) parts.push('최고 키: ' + hi.label);
         dispEl.textContent = parts.join(' · ');
         dispEl.style.display = 'block';
     } else {
@@ -3427,7 +3455,7 @@ function wuToggleRange(mode) {
     document.getElementById('wu-high-toggle').classList.toggle('toggled', mode === 'high');
     document.getElementById('wu-range-picker').style.display = 'block';
     document.getElementById('wu-range-label').textContent =
-        mode === 'low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+        mode === 'low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('wu-range-warn').style.display = 'none';
     wuRenderRangeGrid();
 }
@@ -3460,19 +3488,20 @@ function wuRenderRangeGrid() {
 }
 
 function wuSelectNote(midi) {
+    const prevLow = wuCustomLow, prevHigh = wuCustomHigh;
     const warn = document.getElementById('wu-range-warn');
     warn.style.display = 'none';
 
     if (wuRangeMode === 'low') {
         if (wuCustomHigh !== null && midi >= wuCustomHigh) {
-            warn.textContent = '최저음은 최고음보다 낮아야 합니다';
+            warn.textContent = '최저 키는 최고 키보다 낮아야 합니다';
             warn.style.display = 'block';
             return;
         }
         wuCustomLow = midi;
     } else if (wuRangeMode === 'high') {
         if (wuCustomLow !== null && midi <= wuCustomLow) {
-            warn.textContent = '최고음은 최저음보다 높아야 합니다';
+            warn.textContent = '최고 키는 최저 키보다 높아야 합니다';
             warn.style.display = 'block';
             return;
         }
@@ -3481,9 +3510,11 @@ function wuSelectNote(midi) {
 
     wuUpdateRangeDisplay();
     wuRenderRangeGrid();
+    if (wuActive && (prevLow !== wuCustomLow || prevHigh !== wuCustomHigh)) wuJumpToStep(wuStepIdx);
 }
 
 function renderWuSteps() {
+    wuUpdateRangeDisplay();
     const list = document.getElementById('wu-step-list');
     list.innerHTML = WARMUP_STEPS.map((s, i) => {
         let cls = 'wu-step';
@@ -3664,7 +3695,9 @@ function wuPlayNote() {
         const fromMidi = keys[wuKeySeq[prev]].midi, toMidi = keys[wuKeySeq[wuKeyIdx]].midi;
         document.getElementById('wu-status').textContent =
             `🎵 ${keys[wuKeySeq[prev]].label} → ${keys[wuKeySeq[wuKeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (wuActive) wuPlayNote(); }, () => wuActive);
+        // 새 키 목록으로 재시작한 뒤에는 이전 전환의 예약 화음과 콜백을 무시한다.
+        const sequence = wuKeySeq;
+        playChordTransition(fromMidi, toMidi, wuPlayNote, () => wuActive && wuKeySeq === sequence);
         return;
     }
     const rootMidi   = keys[wuKeySeq[wuKeyIdx]].midi;
@@ -3722,7 +3755,7 @@ function wu2GetEffectiveRange(sType) {
     const def = WU2_DEFAULTS[wu2Voice];
     const lo = wu2CustomLow  !== null ? wu2CustomLow  : (is1358 ? def.low1358 : def.low);
     const hi = wu2CustomHigh !== null ? wu2CustomHigh : (is1358 ? def.high1358 : def.high);
-    return { lo, hi };
+    return vfRoutineStepRange(WARMUP2_STEPS[wu2StepIdx], wu2Voice, wu2CustomLow, wu2CustomHigh, lo, hi, false);
 }
 
 function wu2BuildKeysFromRange(sType) {
@@ -3737,6 +3770,7 @@ function wu2BuildKeysFromRange(sType) {
 }
 
 function wu2SetVoice(v) {
+    const changed = v !== wu2Voice || wu2CustomLow !== null || wu2CustomHigh !== null;
     wu2Voice = v;
     wu2CustomLow = null;
     wu2CustomHigh = null;
@@ -3746,26 +3780,23 @@ function wu2SetVoice(v) {
     });
     wu2UpdateRangeDisplay();
     if (wu2RangeMode) wu2RenderRangeGrid();
+    if (wu2Active && changed) wu2JumpToStep(wu2StepIdx);
 }
 
 function wu2UpdateRangeDisplay() {
     const r15 = wu2GetEffectiveRange('1.5oct');
     const rAr = wu2GetEffectiveRange('1358');
-    const lo15 = WU_ALL_NOTES.find(n => n.midi === r15.lo);
-    const hi15 = WU_ALL_NOTES.find(n => n.midi === r15.hi);
-    const loAr = WU_ALL_NOTES.find(n => n.midi === rAr.lo);
-    const hiAr = WU_ALL_NOTES.find(n => n.midi === rAr.hi);
     const isCustom = wu2CustomLow !== null || wu2CustomHigh !== null;
     const prefix = isCustom ? '커스텀' : (wu2Voice === 'male' ? '남성 기본' : '여성 기본');
     document.getElementById('wu2-range-hint').textContent =
-        `${prefix}: ${lo15?.label || '?'} ~ ${hi15?.label || '?'} / Arp: ${loAr?.label || '?'} ~ ${hiAr?.label || '?'}`;
+        `${prefix}: ${vfRoutineRangeLabel(r15)} / Arp: ${vfRoutineRangeLabel(rAr)}`;
     const dispEl = document.getElementById('wu2-range-display');
     if (isCustom) {
         const lo = wu2CustomLow !== null ? WU_ALL_NOTES.find(n => n.midi === wu2CustomLow) : null;
         const hi = wu2CustomHigh !== null ? WU_ALL_NOTES.find(n => n.midi === wu2CustomHigh) : null;
         const parts = [];
-        if (lo) parts.push('최저음: ' + lo.label);
-        if (hi) parts.push('최고음: ' + hi.label);
+        if (lo) parts.push('최저 키: ' + lo.label);
+        if (hi) parts.push('최고 키: ' + hi.label);
         dispEl.textContent = parts.join(' · ');
         dispEl.style.display = 'block';
     } else {
@@ -3786,7 +3817,7 @@ function wu2ToggleRange(mode) {
     document.getElementById('wu2-high-toggle').classList.toggle('toggled', mode === 'high');
     document.getElementById('wu2-range-picker').style.display = 'block';
     document.getElementById('wu2-range-label').textContent =
-        mode === 'low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+        mode === 'low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('wu2-range-warn').style.display = 'none';
     wu2RenderRangeGrid();
 }
@@ -3809,26 +3840,29 @@ function wu2RenderRangeGrid() {
 }
 
 function wu2SelectNote(midi) {
+    const prevLow = wu2CustomLow, prevHigh = wu2CustomHigh;
     const warn = document.getElementById('wu2-range-warn');
     warn.style.display = 'none';
     if (wu2RangeMode === 'low') {
         if (wu2CustomHigh !== null && midi >= wu2CustomHigh) {
-            warn.textContent = '최저음은 최고음보다 낮아야 합니다';
+            warn.textContent = '최저 키는 최고 키보다 낮아야 합니다';
             warn.style.display = 'block'; return;
         }
         wu2CustomLow = midi;
     } else if (wu2RangeMode === 'high') {
         if (wu2CustomLow !== null && midi <= wu2CustomLow) {
-            warn.textContent = '최고음은 최저음보다 높아야 합니다';
+            warn.textContent = '최고 키는 최저 키보다 높아야 합니다';
             warn.style.display = 'block'; return;
         }
         wu2CustomHigh = midi;
     }
     wu2UpdateRangeDisplay();
     wu2RenderRangeGrid();
+    if (wu2Active && (prevLow !== wu2CustomLow || prevHigh !== wu2CustomHigh)) wu2JumpToStep(wu2StepIdx);
 }
 
 function renderWu2Steps() {
+    wu2UpdateRangeDisplay();
     const list = document.getElementById('wu2-step-list');
     list.innerHTML = WARMUP2_STEPS.map((s, i) => {
         let cls = 'wu-step';
@@ -3996,7 +4030,8 @@ function wu2PlayNote() {
         const fromMidi = keys[wu2KeySeq[prev]].midi, toMidi = keys[wu2KeySeq[wu2KeyIdx]].midi;
         document.getElementById('wu2-status').textContent =
             `🎵 ${keys[wu2KeySeq[prev]].label} → ${keys[wu2KeySeq[wu2KeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (wu2Active) wu2PlayNote(); }, () => wu2Active);
+        const sequence = wu2KeySeq;
+        playChordTransition(fromMidi, toMidi, wu2PlayNote, () => wu2Active && wu2KeySeq === sequence);
         return;
     }
     const rootMidi   = keys[wu2KeySeq[wu2KeyIdx]].midi;
@@ -4044,7 +4079,7 @@ function hvGetEffectiveRange(sType) {
     const d = HV_DEFAULTS[hvVoice];
     const lo = hvCustomLow !== null ? hvCustomLow : (isDesc ? d.lowDesc : is1358 ? d.low1358 : d.low);
     const hi = hvCustomHigh !== null ? hvCustomHigh : (isDesc ? d.highDesc : is1358 ? d.high1358 : d.high);
-    return { lo, hi };
+    return vfRoutineStepRange(HEAVY_STEPS[hvStepIdx], hvVoice, hvCustomLow, hvCustomHigh, lo, hi, isDesc);
 }
 
 function hvBuildKeysFromRange(sType) {
@@ -4066,26 +4101,26 @@ function hvBuildKeysFromRange(sType) {
 }
 
 function hvSetVoice(v) {
+    const changed = v !== hvVoice || hvCustomLow !== null || hvCustomHigh !== null;
     hvVoice = v; hvCustomLow = null; hvCustomHigh = null;
     document.querySelectorAll('#hv-voice-toggle .vtoggle').forEach((b,i) =>
         b.classList.toggle('active', (i===0&&v==='male')||(i===1&&v==='female'))
     );
     hvUpdateRangeDisplay();
     if (hvRangeMode) hvRenderRangeGrid();
+    if (hvActive && changed) hvJumpToStep(hvStepIdx);
 }
 
 function hvUpdateRangeDisplay() {
     const isCustom = hvCustomLow !== null || hvCustomHigh !== null;
-    const r = hvGetEffectiveRange('1.5oct');
-    const lo = WU_ALL_NOTES.find(n=>n.midi===r.lo);
-    const hi = WU_ALL_NOTES.find(n=>n.midi===r.hi);
+    const r = hvGetEffectiveRange(HEAVY_STEPS[hvStepIdx]?.scaleType || '1.5oct');
     const prefix = isCustom ? '커스텀' : (hvVoice==='male' ? '남성 기본' : '여성 기본');
-    document.getElementById('hv-range-hint').textContent = `${prefix}: ${lo?.label||'?'} ~ ${hi?.label||'?'}`;
+    document.getElementById('hv-range-hint').textContent = `${prefix}: ${vfRoutineRangeLabel(r)}`;
     const dispEl = document.getElementById('hv-range-display');
     if (isCustom) {
         const parts = [];
-        if (hvCustomLow !== null) parts.push('최저음: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomLow)?.label||''));
-        if (hvCustomHigh !== null) parts.push('최고음: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomHigh)?.label||''));
+        if (hvCustomLow !== null) parts.push('최저 키: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomLow)?.label||''));
+        if (hvCustomHigh !== null) parts.push('최고 키: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomHigh)?.label||''));
         dispEl.textContent = parts.join(' · '); dispEl.style.display = 'block';
     } else { dispEl.style.display = 'none'; }
 }
@@ -4102,7 +4137,7 @@ function hvToggleRange(mode) {
     document.getElementById('hv-low-toggle').classList.toggle('toggled', mode==='low');
     document.getElementById('hv-high-toggle').classList.toggle('toggled', mode==='high');
     document.getElementById('hv-range-picker').style.display = 'block';
-    document.getElementById('hv-range-label').textContent = mode==='low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+    document.getElementById('hv-range-label').textContent = mode==='low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('hv-range-warn').style.display = 'none';
     hvRenderRangeGrid();
 }
@@ -4122,19 +4157,22 @@ function hvRenderRangeGrid() {
 }
 
 function hvSelectNote(midi) {
+    const prevLow = hvCustomLow, prevHigh = hvCustomHigh;
     const warn = document.getElementById('hv-range-warn');
     warn.style.display = 'none';
     if (hvRangeMode==='low') {
-        if (hvCustomHigh!==null && midi>=hvCustomHigh) { warn.textContent='최저음은 최고음보다 낮아야 합니다'; warn.style.display='block'; return; }
+        if (hvCustomHigh!==null && midi>=hvCustomHigh) { warn.textContent='최저 키는 최고 키보다 낮아야 합니다'; warn.style.display='block'; return; }
         hvCustomLow = midi;
     } else {
-        if (hvCustomLow!==null && midi<=hvCustomLow) { warn.textContent='최고음은 최저음보다 높아야 합니다'; warn.style.display='block'; return; }
+        if (hvCustomLow!==null && midi<=hvCustomLow) { warn.textContent='최고 키는 최저 키보다 높아야 합니다'; warn.style.display='block'; return; }
         hvCustomHigh = midi;
     }
     hvUpdateRangeDisplay(); hvRenderRangeGrid();
+    if (hvActive && (prevLow !== hvCustomLow || prevHigh !== hvCustomHigh)) hvJumpToStep(hvStepIdx);
 }
 
 function renderHvSteps() {
+    hvUpdateRangeDisplay();
     const list = document.getElementById('hv-step-list');
     list.innerHTML = HEAVY_STEPS.map((s,i) => {
         let cls = 'wu-step';
@@ -4264,7 +4302,8 @@ function hvPlayNote() {
         const fromMidi = keys[hvKeySeq[prev]].midi, toMidi = keys[hvKeySeq[hvKeyIdx]].midi;
         document.getElementById('hv-status').textContent =
             `🎵 ${keys[hvKeySeq[prev]].label} → ${keys[hvKeySeq[hvKeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (hvActive) hvPlayNote(); }, () => hvActive);
+        const sequence = hvKeySeq;
+        playChordTransition(fromMidi, toMidi, hvPlayNote, () => hvActive && hvKeySeq === sequence);
         return;
     }
     const rootMidi   = keys[hvKeySeq[hvKeyIdx]].midi;
@@ -4311,7 +4350,7 @@ function lvGetEffectiveRange(sType) {
     const d = LV_DEFAULTS[lvVoice];
     const lo = lvCustomLow !== null ? lvCustomLow : (is1358 ? d.low1358 : d.low);
     const hi = lvCustomHigh !== null ? lvCustomHigh : (is1358 ? d.high1358 : d.high);
-    return { lo, hi };
+    return vfRoutineStepRange(LIGHT_STEPS[lvStepIdx], lvVoice, lvCustomLow, lvCustomHigh, lo, hi, false);
 }
 
 function lvBuildKeysFromRange(sType) {
@@ -4325,26 +4364,26 @@ function lvBuildKeysFromRange(sType) {
 }
 
 function lvSetVoice(v) {
+    const changed = v !== lvVoice || lvCustomLow !== null || lvCustomHigh !== null;
     lvVoice = v; lvCustomLow = null; lvCustomHigh = null;
     document.querySelectorAll('#lv-voice-toggle .vtoggle').forEach((b,i) =>
         b.classList.toggle('active', (i===0&&v==='male')||(i===1&&v==='female'))
     );
     lvUpdateRangeDisplay();
     if (lvRangeMode) lvRenderRangeGrid();
+    if (lvActive && changed) lvJumpToStep(lvStepIdx);
 }
 
 function lvUpdateRangeDisplay() {
     const isCustom = lvCustomLow !== null || lvCustomHigh !== null;
-    const r = lvGetEffectiveRange('5tone');
-    const lo = WU_ALL_NOTES.find(n=>n.midi===r.lo);
-    const hi = WU_ALL_NOTES.find(n=>n.midi===r.hi);
+    const r = lvGetEffectiveRange(LIGHT_STEPS[lvStepIdx]?.scaleType || '5tone');
     const prefix = isCustom ? '커스텀' : (lvVoice==='male' ? '남성 기본' : '여성 기본');
-    document.getElementById('lv-range-hint').textContent = `${prefix}: ${lo?.label||'?'} ~ ${hi?.label||'?'}`;
+    document.getElementById('lv-range-hint').textContent = `${prefix}: ${vfRoutineRangeLabel(r)}`;
     const dispEl = document.getElementById('lv-range-display');
     if (isCustom) {
         const parts = [];
-        if (lvCustomLow !== null) parts.push('최저음: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomLow)?.label||''));
-        if (lvCustomHigh !== null) parts.push('최고음: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomHigh)?.label||''));
+        if (lvCustomLow !== null) parts.push('최저 키: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomLow)?.label||''));
+        if (lvCustomHigh !== null) parts.push('최고 키: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomHigh)?.label||''));
         dispEl.textContent = parts.join(' · '); dispEl.style.display = 'block';
     } else { dispEl.style.display = 'none'; }
 }
@@ -4361,7 +4400,7 @@ function lvToggleRange(mode) {
     document.getElementById('lv-low-toggle').classList.toggle('toggled', mode==='low');
     document.getElementById('lv-high-toggle').classList.toggle('toggled', mode==='high');
     document.getElementById('lv-range-picker').style.display = 'block';
-    document.getElementById('lv-range-label').textContent = mode==='low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+    document.getElementById('lv-range-label').textContent = mode==='low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('lv-range-warn').style.display = 'none';
     lvRenderRangeGrid();
 }
@@ -4381,19 +4420,22 @@ function lvRenderRangeGrid() {
 }
 
 function lvSelectNote(midi) {
+    const prevLow = lvCustomLow, prevHigh = lvCustomHigh;
     const warn = document.getElementById('lv-range-warn');
     warn.style.display = 'none';
     if (lvRangeMode==='low') {
-        if (lvCustomHigh!==null && midi>=lvCustomHigh) { warn.textContent='최저음은 최고음보다 낮아야 합니다'; warn.style.display='block'; return; }
+        if (lvCustomHigh!==null && midi>=lvCustomHigh) { warn.textContent='최저 키는 최고 키보다 낮아야 합니다'; warn.style.display='block'; return; }
         lvCustomLow = midi;
     } else {
-        if (lvCustomLow!==null && midi<=lvCustomLow) { warn.textContent='최고음은 최저음보다 높아야 합니다'; warn.style.display='block'; return; }
+        if (lvCustomLow!==null && midi<=lvCustomLow) { warn.textContent='최고 키는 최저 키보다 높아야 합니다'; warn.style.display='block'; return; }
         lvCustomHigh = midi;
     }
     lvUpdateRangeDisplay(); lvRenderRangeGrid();
+    if (lvActive && (prevLow !== lvCustomLow || prevHigh !== lvCustomHigh)) lvJumpToStep(lvStepIdx);
 }
 
 function renderLvSteps() {
+    lvUpdateRangeDisplay();
     const list = document.getElementById('lv-step-list');
     list.innerHTML = LIGHT_STEPS.map((s,i) => {
         let cls = 'wu-step';
@@ -4523,7 +4565,8 @@ function lvPlayNote() {
         const fromMidi = keys[lvKeySeq[prev]].midi, toMidi = keys[lvKeySeq[lvKeyIdx]].midi;
         document.getElementById('lv-status').textContent =
             `🎵 ${keys[lvKeySeq[prev]].label} → ${keys[lvKeySeq[lvKeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (lvActive) lvPlayNote(); }, () => lvActive);
+        const sequence = lvKeySeq;
+        playChordTransition(fromMidi, toMidi, lvPlayNote, () => lvActive && lvKeySeq === sequence);
         return;
     }
     const rootMidi   = keys[lvKeySeq[lvKeyIdx]].midi;
@@ -4831,13 +4874,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderKeys();
     renderNoteGrid();
     renderWuSteps();
-    wuUpdateRangeDisplay();
     renderWu2Steps();
-    wu2UpdateRangeDisplay();
     renderHvSteps();
-    hvUpdateRangeDisplay();
     renderLvSteps();
-    lvUpdateRangeDisplay();
     // init two-toggle button references correctly
     const autoBtn = document.querySelector('#prog-toggle .ttoggle:first-child');
     if (autoBtn) autoBtn.classList.add('active');
@@ -6075,6 +6114,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 <script src="vf-plus.js"></script>
 <script src="practice.js"></script>
+<script src="routine-admin.js"></script>
 <script src="first-warmup.js"></script>
 </body>
 </html>

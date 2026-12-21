@@ -50,10 +50,44 @@
     const fmtSize = n => n > 1048576 ? (n / 1048576).toFixed(1) + 'MB' : Math.max(1, Math.round(n / 1024)) + 'KB';
     const root = () => document.getElementById('practice-section');
 
+    // 두 편집 화면은 같은 탭에서 관리자 세션을 공유한다.
+    // 로그아웃 전에 시작한 응답이 관리자 글이나 권한을 복원하지 않도록 한다.
+    let sessionVersion = 0;
+    function endAdminSession(forced = false) {
+        if (!forced) {
+            if ((S.dirty || S.pending.length || S.rec) &&
+                !confirm('저장하지 않은 플랜이나 녹음이 있어요. 변경을 버리고 로그아웃할까요?')) return;
+            if (!window.dispatchEvent(new Event('vf-before-logout', { cancelable: true }))) return;
+        }
+        sessionVersion++;
+        setAdminPw('');
+        try { sessionStorage.removeItem('vfAdminEntry'); } catch {}
+        if (S.rec) recStop();
+        clearPending();
+        Object.assign(S, {
+            role: null, pw: '', post: null, posts: [], others: [], authId: null,
+            view: 'home', backTo: 'home', adminAsk: false, mineOnly: false,
+            planDraft: null, coachDraft: null, dirty: false, cmtDraft: '',
+            filter: 'all', coachF: '', q: '', progress: '', busy: false,
+            msg: forced ? '관리자 로그인이 만료됐어요.' : '로그아웃했어요.'
+        });
+        render();
+        window.dispatchEvent(new Event('vf-admin-logout'));
+    }
+    window.vfEndAdminSession = endAdminSession;
+    window.addEventListener('pageshow', e => {
+        if (e.persisted && !adminPw() && (S.role === 'admin' || S.posts.some(p => p.title))) {
+            endAdminSession(true);
+        }
+    });
+
     async function call(body) {
+        const version = sessionVersion;
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = {};
         try { j = await r.json(); } catch {}
+        if (version !== sessionVersion) throw new Error('로그아웃했어요.');
+        if (r.status === 403 && S.role === 'admin') endAdminSession(true);
         if (!r.ok) throw new Error(j.error || '연결이 불안정해요. 잠시 후 다시 시도해 주세요.');
         return j;
     }
@@ -141,8 +175,8 @@
             ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버 예약으로 결제하기</a>` : ''}
         </div>
         <div class="pr-foot">${admin
-            ? `<button class="pr-link" data-act="admin-out">관리자 모드 끄기</button>`
-            : `<button class="pr-link" data-act="admin">관리자</button>`}</div>
+            ? `<button class="pr-link" data-act="admin-out">관리자 로그아웃</button>`
+            : ''}</div>
         ${S.adminAsk ? `
         <div class="card">
             <div class="pr-field-label">관리자 비밀번호</div>
@@ -287,43 +321,113 @@
         return `<div class="pr-slot"><div class="pr-slot-no">${i + 1}</div><div class="pr-slot-body">
             <div class="pr-slot-scale">${esc(scaleLabel(s)) || '스케일 미정'}</div>
             <div class="pr-slot-grid">
-                ${s.low || s.top ? `<span><em>음역</em>${esc(s.low)}${s.low ? ` (${noteKo(s.low)})` : ''} → ${esc(s.top)}${s.top ? ` (${noteKo(s.top)})` : ''}</span>` : ''}
+                ${s.low || s.top ? `<span><em>시작 키 → 목표 탑 노트</em>${s.low ? `${esc(s.low)} (${esc(noteKo(s.low))})` : '—'} → ${s.top ? `${esc(s.top)} (${esc(noteKo(s.top))})` : '—'}</span>` : ''}
                 ${s.bpm ? `<span><em>속도</em>${s.bpm} BPM</span>` : ''}
-                ${s.vowel ? `<span><em>발음</em>${esc(s.vowel)}</span>` : ''}
+                ${s.vowel ? `<span><em>발음</em>${esc(s.vowel)}${pronExtras(s.pron) ? ` <small>(${esc(pronExtras(s.pron))})</small>` : ''}</span>` : ''}
                 ${s.reps ? `<span><em>횟수</em>${esc(s.reps)}</span>` : ''}
             </div>
             ${s.note ? `<div class="pr-slot-note">${esc(s.note)}</div>` : ''}
-            ${canPlay ? `<button class="btn pr-mini pr-go" data-act="go-practice" data-slot="${i}">▶ 이 설정으로 연습하기</button>` : ''}
+            ${canPlay && s.scale !== 'riff' ? `<div class="pr-help">스케일과 지정한 속도·시작 키를 적용해요. 탑 노트는 목표이며 자동 진행은 그 위로 올라갈 수 있어요.</div>` : ''}
+            ${canPlay ? `<button class="btn pr-mini pr-go" data-act="go-practice" data-slot="${i}">${s.scale === 'riff' ? '리프 연습 열기' : '▶ 이 설정으로 연습하기'}</button>` : ''}
         </div></div>`;
     }
 
+    // ── 코치 연습 플랜 칸 편집 (스케일·음·발음을 네모 칸으로) ──
+    // 저장 형식은 기존과 같음: scale, scaleCustom, low, top('C3' 같은 음 이름, C2~C6), bpm, vowel(표시용 발음 글자), reps, note
+    // + 선택: pron(발음 조합 메모 — 루틴 편집과 같은 규칙). 예전 플랜(pron 없음)은 '직접 입력'으로 열림.
+    const P = () => window.vfPron || null;
+    function pronModeOf(s) {
+        if (s.pron && s.pron.mode) return s.pron.mode;
+        const v = P();
+        return v && v.SYLLABLES.includes(s.vowel) ? 'preset' : 'custom';
+    }
+    function pronExtras(pr) {
+        const v = P(); if (!pr || !v) return '';
+        const voicing = pr.mode === 'combo' && v.CONS_NOTE[pr.c] ? v.CONS_NOTE[pr.c] : '';
+        return [pr.read, voicing, v.FEEL_SHORT[pr.feel]].filter(Boolean).join(', ');
+    }
     function slotEdit(s, i) {
-        const so = scaleOptions().map(([k, t]) => `<option value="${k}" ${s.scale === k ? 'selected' : ''}>${esc(t)}</option>`).join('');
-        const no = sel => `<option value="">—</option>` + NOTES.map(n => `<option value="${n}" ${sel === n ? 'selected' : ''}>${n} ${noteKo(n)}</option>`).join('');
+        const v = P();
+        const mode = pronModeOf(s), pr = s.pron || {};
+        const opts = scaleOptions();
+        const noteTiles = (field, cur) => {
+            const octs = [2, 3, 4, 5, 6];
+            return `<div class="pf-notes" role="radiogroup">
+                <button class="pf-k pf-none${!cur ? ' on' : ''}" data-pf="${field}" data-v="" aria-pressed="${!cur}">—</button>
+                ${octs.map(o => `<div class="pf-oct"><span>${o}</span>${NOTES.filter(n => n.endsWith(String(o)) && !n.endsWith('#' + o) || n.match(new RegExp('^[A-G]#' + o + '$'))).filter(n => +n.slice(-1) === o)
+                    .map(n => `<button class="pf-k pf-n${cur === n ? ' on' : ''}" data-pf="${field}" data-v="${n}" aria-pressed="${cur === n}"><b>${n.replace(/\d$/, '')}</b><i>${noteKo(n)}</i></button>`).join('')}</div>`).join('')}
+            </div>`;
+        };
+        const pronUI = !v ? `<input class="pr-input" data-f="vowel" maxlength="80" value="${esc(s.vowel)}" placeholder="예: 냐 / 구 / 립트릴">` : `
+            <div class="pf-seg">${[['preset', '프리셋'], ['combo', '자음+모음 조합'], ['custom', '직접 입력']].map(([k, t]) =>
+                `<button class="pf-seg-b${mode === k ? ' on' : ''}" data-pf="mode" data-v="${k}">${t}</button>`).join('')}</div>
+            ${mode === 'preset' ? `<div class="pf-chips">${v.SYLLABLES.map(x => `<button class="pf-k${s.vowel === x ? ' on' : ''}" data-pf="preset" data-v="${esc(x)}">${esc(x)}</button>`).join('')}</div>`
+            : mode === 'combo' ? `<div class="pf-combo">
+                <div class="pf-sub">① 자음 <span>(없음 = 모음만)</span></div>
+                <div class="pf-cons"><button class="pf-k${!pr.c ? ' on' : ''}" data-pf="c" data-v="">없음</button>
+                    ${v.CONS_GROUPS.map(([g, list]) => `<span class="pf-grp"><span class="pf-g">${g}</span>${list.map(([id, sp, hint]) => `<button class="pf-k pf-c${pr.c === id ? ' on' : ''}" data-pf="c" data-v="${id}" title="${esc(v.CONS_NOTE[id] || hint)}"><b>${sp}</b><i>${esc(hint)}</i></button>`).join('')}</span>`).join('')}</div>
+                <div class="pf-sub">② 모음 <span>(작은 글씨는 참고 읽기)</span></div>
+                <div class="pf-vows">${v.VOWELS.map(([id, sp, , ko]) => `<button class="pf-k pf-c${pr.v === id ? ' on' : ''}" data-pf="v" data-v="${id}"><b>${sp}</b><i>${ko}</i></button>`).join('')}</div>
+                <div class="pf-sub">③ 끝소리 (선택)</div>
+                <div class="pf-ends">${v.ENDS.map(x => `<button class="pf-k${(pr.end || '') === x ? ' on' : ''}" data-pf="end" data-v="${x}">${x || '없음'}</button>`).join('')}</div>
+            </div>` : `<input class="pr-input" data-f="vowel" maxlength="80" value="${esc(s.vowel)}" placeholder="예: 냐 / 구 / 립트릴 / Bree">`}
+            ${mode !== 'preset' ? `<div class="pr-row pf-extra">
+                <div style="flex:1;"><span class="pf-sub">한글 읽기 (선택)</span><input class="pr-input" data-pfx="read" maxlength="10" value="${esc(pr.read || '')}" placeholder="예: 네이"></div>
+                <div style="flex:1;"><span class="pf-sub">자음 느낌 (선택)</span><select class="pr-input" data-pfx="feel">${v.FEELS.map(([k, t]) => `<option value="${k}" ${(pr.feel || '') === k ? 'selected' : ''}>${t}</option>`).join('')}</select></div>
+            </div>` : ''}
+            ${mode !== 'custom' ? `<input type="hidden" data-f="vowel" value="${esc(s.vowel)}">` : ''}`;
         return `<div class="pr-slot edit" data-slot="${i}">
             <div class="pr-slot-no">${i + 1}</div>
             <div class="pr-slot-body">
+                <input type="hidden" data-f="scale" value="${esc(s.scale)}">
+                <input type="hidden" data-f="low" value="${esc(s.low)}">
+                <input type="hidden" data-f="top" value="${esc(s.top)}">
+                <input type="hidden" data-f="pron" value="${esc(s.pron ? JSON.stringify(s.pron) : '')}">
                 <label class="pr-l">스케일 설정</label>
-                <select class="pr-input" data-f="scale"><option value="">선택 안 함</option>${so}</select>
-                <input class="pr-input" data-f="scaleCustom" maxlength="60" value="${esc(s.scaleCustom)}" placeholder="패턴 이름이나 메모 (예: 리프 65321, 1-3-5-3-1)">
-                <label class="pr-l">음역 설정 (시작음 → 탑 노트)</label>
-                <div class="pr-row">
-                    <select class="pr-input" data-f="low">${no(s.low)}</select>
-                    <span class="pr-arrow">→</span>
-                    <select class="pr-input" data-f="top">${no(s.top)}</select>
+                <div class="pf-scales">
+                    <button class="pf-k pf-sc${!s.scale ? ' on' : ''}" data-pf="scale" data-v=""><b>선택 안 함</b></button>
+                    ${opts.map(([k, t]) => { const [nm, sm] = t.split(' · '); return `<button class="pf-k pf-sc${s.scale === k ? ' on' : ''}" data-pf="scale" data-v="${k}"><b>${esc(nm)}</b>${sm ? `<i>${esc(sm)}</i>` : ''}</button>`; }).join('')}
                 </div>
+                <input class="pr-input" data-f="scaleCustom" maxlength="60" value="${esc(s.scaleCustom)}" placeholder="패턴 이름이나 메모 (예: 리프 65321, 1-3-5-3-1)">
+                <label class="pr-l">음역 설정 <span class="pf-sub">시작 키 ${esc(s.low || '—')} → 탑 노트 ${esc(s.top || '—')}</span></label>
+                <div class="pf-sub">시작 키</div>${noteTiles('low', s.low)}
+                <div class="pf-sub">탑 노트 · 목표 음이며 재생 상한에는 적용되지 않아요.</div>${noteTiles('top', s.top)}
+                ${s.low && s.top && NOTES.indexOf(s.top) < NOTES.indexOf(s.low) ? '<div class="pf-warn">탑 노트가 시작음보다 낮아요. 의도한 게 아니면 다시 골라 주세요.</div>' : ''}
                 <div class="pr-row">
                     <div style="flex:1;"><label class="pr-l">속도 (BPM)</label>
                         <input class="pr-input" data-f="bpm" type="number" inputmode="numeric" min="30" max="200" value="${s.bpm ?? ''}" placeholder="예: 80"></div>
-                    <div style="flex:2;"><label class="pr-l">발음</label>
-                        <input class="pr-input" data-f="vowel" maxlength="80" value="${esc(s.vowel)}" placeholder="예: 냐 / 구 / 립트릴"></div>
+                    <div style="flex:2;"><label class="pr-l">횟수·세트</label>
+                        <input class="pr-input" data-f="reps" maxlength="40" value="${esc(s.reps)}" placeholder="예: 3세트 · 하루 2번"></div>
                 </div>
-                <label class="pr-l">횟수·세트</label>
-                <input class="pr-input" data-f="reps" maxlength="40" value="${esc(s.reps)}" placeholder="예: 3세트 · 하루 2번">
+                <label class="pr-l">발음 <span class="pf-result">지금 표기: <b>${esc(s.vowel) || '—'}</b>${pronExtras(s.pron) ? ` (${esc(pronExtras(s.pron))})` : ''}</span></label>
+                ${pronUI}
                 <label class="pr-l">메모</label>
                 <textarea class="pr-input pr-text sm" data-f="note" maxlength="300" placeholder="예: 탑에서 턱 힘 빼기">${esc(s.note)}</textarea>
             </div>
         </div>`;
+    }
+
+    // 칸 클릭 → 그 칸의 값을 바꾸고 다시 그림 (저장 전까지는 화면 초안만 바뀜)
+    function pfChange(slot, key, val) {
+        const plan = collectPlan();
+        const s = plan[slot] || {};
+        const v = P();
+        const setPron = pr => { s.pron = pr; };
+        if (key === 'scale' || key === 'low' || key === 'top') s[key] = val;
+        else if (key === 'mode') {
+            const prev = s.pron || {};
+            if (val === 'preset') { if (!v.SYLLABLES.includes(s.vowel)) s.vowel = v.SYLLABLES[0]; setPron({ mode: 'preset' }); }
+            else if (val === 'combo') { const pr = { ...prev, mode: 'combo', v: prev.v || 'ah', c: prev.c || '', end: prev.end || '' }; setPron(pr); s.vowel = v.buildSyllable(pr); }
+            else setPron({ ...prev, mode: 'custom' });
+        }
+        else if (key === 'preset') { s.vowel = val; setPron({ mode: 'preset' }); }
+        else if (key === 'c' || key === 'v' || key === 'end') {
+            const pr = { ...(s.pron || {}), mode: 'combo', [key]: val }; if (!pr.v) pr.v = 'ah';
+            setPron(pr); s.vowel = v.buildSyllable(pr);
+        }
+        plan[slot] = s;
+        S.planDraft = plan; S.coachDraft = collectCoach(); S.dirty = true;
+        const y = window.scrollY; render(); window.scrollTo(0, y);
     }
 
     function mediaItem(v, n, canDel) {
@@ -412,6 +516,7 @@
 
     // ═══════════ 동작 ═══════════
     async function loadList(view) {
+        const version = sessionVersion;
         if (S.rec) recStop();
         clearPending(); S.progress = '';
         S.view = view || 'home'; S.post = null; S.role = null; S.pw = '';
@@ -419,17 +524,20 @@
         setBusy(true, '');
         try {
             const r = await call({ action: 'list', password: adminPw() });
+            if (version !== sessionVersion) return;
+            if (adminPw() && !r.admin) return endAdminSession(true);
             S.posts = r.posts || [];
-            if (adminPw() && !r.admin) setAdminPw('');
         }
         catch (e) { S.msg = e.message; }
         setBusy(false);
     }
 
     async function openPost(id, pw) {
+        const version = sessionVersion;
         setBusy(true, '');
         try {
             const r = await call({ action: 'open', id, password: pw });
+            if (version !== sessionVersion) return;
             S.post = r.post; S.role = r.role; S.pw = pw; S.view = 'post'; S.msg = '';
             S.planDraft = null; S.coachDraft = null; S.dirty = false; S.cmtDraft = '';
             S.others = r.role === 'admin' ? S.posts.filter(o => o.id !== id && o.planned) : [];
@@ -437,6 +545,7 @@
             setTimeout(() => { const el = root(); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
             if (r.role === 'admin') setAdminPw(pw);
         } catch (e) {
+            if (version !== sessionVersion) return;
             S.msg = e.message;
             if (myPosts()[id] === pw) saveMyPost(id, '');
             if (S.view !== 'auth') { S.authId = id; S.view = 'auth'; }
@@ -448,6 +557,9 @@
         return Array.from(document.querySelectorAll('#practice-section .pr-slot.edit')).map(el => {
             const o = {};
             el.querySelectorAll('[data-f]').forEach(f => { o[f.dataset.f] = f.value; });
+            if (o.pron) { try { o.pron = JSON.parse(o.pron); } catch { delete o.pron; } } else delete o.pron;
+            // 한글 읽기·자음 느낌 입력칸 반영
+            el.querySelectorAll('[data-pfx]').forEach(f => { o.pron = { ...(o.pron || { mode: 'custom' }), [f.dataset.pfx]: f.value.trim() }; });
             return o;
         });
     }
@@ -463,7 +575,10 @@
     // 플랜 칸 → 발성/리프 탭으로 바로 연습
     function goPractice(s) {
         try {
+            if (isPlaying) stopEx();
             if (s.scale === 'riff') { switchTab('riff'); return; }
+            // 새 플랜은 이전 재생 위치를 이어받지 않는다.
+            resetToStart();
             switchTab('exercise');
             setScaleType(s.scale);
             try { closeScaleSheet(); } catch {}
@@ -476,6 +591,9 @@
                     let best = 0;
                     keys.forEach((k, i) => { if (Math.abs(k.midi - midi) < Math.abs(keys[best].midi - midi)) best = i; });
                     selKey(best);
+                    if (keys[best].midi !== midi) {
+                        vfToast(`현재 음역에서 ${s.low}에 가장 가까운 ${keys[best].label}로 시작해요.`, 5000);
+                    }
                 }
             }
         } catch (e) { console.warn('goPractice', e); }
@@ -551,11 +669,13 @@
 
     // ── 녹음 ──
     async function recStart() {
+        const version = sessionVersion;
         if (!navigator.mediaDevices || !window.MediaRecorder) { S.msg = '이 브라우저는 바로 녹음을 지원하지 않아요. 폰 녹음 앱으로 녹음한 뒤 파일로 올려 주세요.'; showMsg(); return; }
         let stream;
         try {
             stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
         } catch (e) { S.msg = '마이크를 쓸 수 없어요. 브라우저 설정에서 마이크를 허용해 주세요.'; showMsg(); return; }
+        if (version !== sessionVersion) { stream.getTracks().forEach(t => t.stop()); return; }
         const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
         const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
         const mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
@@ -565,6 +685,7 @@
             stream.getTracks().forEach(t => t.stop());
             const r = S.rec; S.rec = null;
             clearInterval(r && r.timer);
+            if (version !== sessionVersion) return;
             const type = (mr.mimeType || mt || 'audio/webm').split(';')[0];
             const blob = new Blob(chunks, { type });
             const d = new Date();
@@ -689,6 +810,12 @@
         if (q) q.oninput = () => { S.q = q.value; const pos = q.selectionStart; render(); const q2 = document.getElementById('pr-q'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
         const planInput = () => { S.planDraft = collectPlan(); S.coachDraft = collectCoach(); if (!S.dirty) { S.dirty = true; const sb = el.querySelector('[data-act=save-plan]'); if (sb) sb.textContent = '플랜 저장 (저장 안 된 변경 있음)'; } };
         el.querySelectorAll('.pr-slot.edit [data-f], [data-c]').forEach(i => i.oninput = i.onchange = planInput);
+        el.querySelectorAll('.pr-slot.edit [data-pfx]').forEach(i => i.oninput = planInput);
+        el.querySelectorAll('.pr-slot.edit select[data-pfx]').forEach(i => i.onchange = () => { planInput(); const y = window.scrollY; render(); window.scrollTo(0, y); });
+        el.querySelectorAll('.pr-slot.edit [data-pf]').forEach(b => b.onclick = e => {
+            e.preventDefault();
+            pfChange(+b.closest('.pr-slot.edit').dataset.slot, b.dataset.pf, b.dataset.v);
+        });
         const cm = document.getElementById('pr-cmt');
         if (cm) cm.oninput = () => { S.cmtDraft = cm.value; };
         bindMedia();
@@ -740,7 +867,7 @@
             break;
         }
         case 'admin': S.adminAsk = true; S.msg = ''; render(); setTimeout(() => { const i = document.getElementById('pr-admin-pw'); if (i) i.focus(); }, 50); break;
-        case 'admin-out': setAdminPw(''); await loadList('home'); S.msg = '관리자 모드를 껐어요.'; render(); break;
+        case 'admin-out': endAdminSession(); break;
         case 'admin-go': {
             const pw = v('pr-admin-pw');
             if (!pw) return;
@@ -787,12 +914,18 @@
             break;
         }
         case 'save-plan': {
+            if (S.role !== 'admin' || !adminPw()) return endAdminSession(true);
+            if (S.busy) return;
+            const version = sessionVersion;
             const plan = collectPlan(), coach = collectCoach();
             setBusy(true, '');
             try {
                 S.post = (await call({ action: 'savePlan', id: S.post.id, password: S.pw, plan, ...coach })).post;
                 S.planDraft = null; S.coachDraft = null; S.dirty = false; S.msg = '플랜을 저장했어요.';
-            } catch (e) { S.planDraft = plan; S.coachDraft = coach; S.msg = e.message; }
+            } catch (e) {
+                if (version !== sessionVersion) return;
+                S.planDraft = plan; S.coachDraft = coach; S.dirty = true; S.msg = e.message;
+            }
             setBusy(false);
             break;
         }
@@ -823,6 +956,7 @@
 
     // 탭 진입 시 목록 새로고침
     window.practiceInit = function () {
+        if (S.role === 'admin' && !adminPw()) return endAdminSession(true);
         if (S.view === 'home' || S.view === 'list' || !S.posts.length) loadList(S.view === 'list' ? 'list' : 'home');
     };
 })();

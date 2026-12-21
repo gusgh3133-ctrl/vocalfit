@@ -149,3 +149,35 @@
 #practice-section .pr-class-coach { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
 #practice-section .pr-class-coach b { font-size: .9rem; color: var(--text); }
 #practice-section .pr-class-coach span { font-size: .72rem; color: var(--muted); line-height: 1.35; }
+/* v5: 코치 연습 플랜 — 스케일·음·발음 네모 칸 */
+#practice-section .pf-sub { display: block; font-size: .7rem; font-weight: 700; color: var(--text2); margin: 6px 0 4px; }
+#practice-section .pf-sub span, #practice-section .pr-l .pf-sub { display: inline; font-weight: 500; color: var(--muted); margin: 0 0 0 4px; }
+#practice-section .pf-k { min-width: 36px; height: 36px; padding: 0 5px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: .7rem; font-weight: 700; cursor: pointer; }
+#practice-section .pf-k.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+#practice-section .pf-k b { font-size: .7rem; }
+#practice-section .pf-k i { font-style: normal; font-size: .5rem; opacity: .75; }
+#practice-section .pf-c, #practice-section .pf-n, #practice-section .pf-sc { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+#practice-section .pf-scales { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; margin-bottom: 6px; }
+#practice-section .pf-sc { height: 38px; padding: 2px 3px; }
+#practice-section .pf-sc b { font-size: .66rem; }
+#practice-section .pf-notes { display: flex; flex-direction: column; gap: 3px; }
+#practice-section .pf-none { align-self: flex-start; }
+#practice-section .pf-oct { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+#practice-section .pf-oct > span { width: 14px; font-size: .62rem; color: var(--muted); font-weight: 800; }
+#practice-section .pf-n { min-width: 34px; width: 34px; height: 34px; padding: 0; }
+#practice-section .pf-warn { font-size: .74rem; color: var(--red); margin-top: 4px; }
+#practice-section .pf-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+#practice-section .pf-seg-b { height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
+#practice-section .pf-seg-b.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+#practice-section .pf-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
+#practice-section .pf-chips .pf-k { height: 34px; font-size: .66rem; }
+#practice-section .pf-cons { display: flex; flex-direction: column; gap: 4px; }
+#practice-section .pf-cons > .pf-k { align-self: flex-start; }
+#practice-section .pf-grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+#practice-section .pf-g { width: 52px; font-size: .6rem; color: var(--muted); }
+#practice-section .pf-vows { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+#practice-section .pf-ends { display: flex; flex-wrap: wrap; gap: 4px; }
+#practice-section .pf-result { font-weight: 500; color: var(--muted); font-size: .72rem; margin-left: 4px; }
+#practice-section .pf-result b { color: var(--text); font-size: .88rem; }
+#practice-section .pf-extra { margin-top: 6px; align-items: flex-start; }
+#practice-section .pr-slot-grid small { color: var(--muted); }

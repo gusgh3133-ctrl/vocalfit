@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Vocal Fit Pro 관리자</title>
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#0f1722);--card:light-dark(#fff,#18222f);--ink:light-dark(#0b1b33,#e8eef6);--mut:light-dark(#526276,#9fb0c4);--line:light-dark(#dde4ee,#2a3646);--acc:#12305a;--red:#c62828}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans KR",system-ui,sans-serif;padding:16px}
+main{width:100%;max-width:360px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:22px}
+h1{font-size:1.15rem;margin:0 0 4px}
+p{margin:0 0 14px;color:var(--mut);font-size:.85rem}
+label{display:block;font-size:.8rem;font-weight:700;margin-bottom:6px}
+input{width:100%;font:inherit;font-size:16px;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:transparent;color:var(--ink)}
+button{width:100%;margin-top:10px;font:inherit;font-weight:800;padding:12px;border-radius:10px;border:0;background:var(--acc);color:#fff;cursor:pointer;min-height:44px}
+button.sub{background:transparent;color:var(--ink);border:1px solid var(--line)}
+#msg{min-height:1.4em;font-size:.82rem;margin-top:10px;color:var(--red)}
+a{color:var(--mut);font-size:.8rem}
+</style>
+</head>
+<body>
+<main>
+  <h1>Vocal Fit Pro 관리자</h1>
+  <p>보컬 루틴 수정과 개인 피드백 연습 플랜 작성은 여기서 로그인한 뒤 할 수 있어요.</p>
+  <form id="f" autocomplete="off">
+    <label for="pw">관리자 비밀번호</label>
+    <input id="pw" type="password" inputmode="numeric" autocomplete="current-password" required>
+    <button type="submit" id="go">로그인</button>
+  </form>
+  <div id="in" hidden>
+    <p>이 브라우저 탭에서 관리자로 로그인돼 있어요.</p>
+    <button type="button" id="open">관리자로 앱 열기</button>
+    <button type="button" class="sub" id="out">로그아웃</button>
+  </div>
+  <div id="msg" role="status"></div>
+  <a href="../">← 일반 화면으로</a>
+</main>
+<script>
+{
+  // 비밀번호 확인은 항상 서버(/api/practice)가 합니다. 이 주소를 아는 것만으로는 아무 권한도 생기지 않아요.
+  const KEY = 'vfPracticeAdmin', ENTRY = 'vfAdminEntry';
+  const $ = id => document.getElementById(id);
+  const get = k => { try { return sessionStorage.getItem(k) || ''; } catch { return ''; } };
+  const set = (k, v) => { try { v ? sessionStorage.setItem(k, v) : sessionStorage.removeItem(k); } catch {} };
+  const target = '../?tab=routine';
+  async function check(pw) {
+    const r = await fetch('/api/practice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action: 'admin', password: pw }) });
+    return r.ok;
+  }
+  function show(inState) { $('f').hidden = inState; $('in').hidden = !inState; }
+  (async () => {
+    const pw = get(KEY);
+    if (pw) { try { if (await check(pw)) { show(true); return; } } catch {} set(KEY, ''); set(ENTRY, ''); }
+    show(false);
+  })();
+  $('f').addEventListener('submit', async e => {
+    e.preventDefault();
+    const pw = $('pw').value;
+    $('go').disabled = true; $('msg').textContent = '';
+    try {
+      if (await check(pw)) { set(KEY, pw); set(ENTRY, '1'); location.href = target; return; }
+      $('msg').textContent = '관리자 비밀번호가 맞지 않아요.';
+    } catch { $('msg').textContent = '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'; }
+    $('go').disabled = false;
+  });
+  $('open').addEventListener('click', () => { location.href = target; });
+  $('out').addEventListener('click', () => { set(KEY, ''); set(ENTRY, ''); show(false); $('msg').textContent = ''; });
+}
+</script>
+</body>
+</html>

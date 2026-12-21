@@ -1,6 +1,7 @@
 // 개인 연습 게시판 API — POST JSON { action, ... }
 import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmin, role, sleep, postKey, validId, newId, readBody, send } from './_store.js';
 import crypto from 'node:crypto';
+import { cleanPron } from './_pron.js';
 
 const SLOT_COUNT = 5;
 const COACHES = ['kei', 'ryueun'];
@@ -13,6 +14,7 @@ function publicPost(p) {
     const { pwHash, salt, ...rest } = p;
     return rest;
 }
+function safeJSON(t) { try { return JSON.parse(t); } catch { return null; } }
 function cleanPlan(plan) {
     const arr = Array.isArray(plan) ? plan : [];
     return Array.from({ length: SLOT_COUNT }, (_, i) => {
@@ -27,6 +29,7 @@ function cleanPlan(plan) {
             vowel: str(s.vowel, 80),
             reps: str(s.reps, 40),
             note: str(s.note, 300),
+            ...(cleanPron(typeof s.pron === 'string' ? safeJSON(s.pron) : s.pron) ? { pron: cleanPron(typeof s.pron === 'string' ? safeJSON(s.pron) : s.pron) } : {}),
         };
     });
 }

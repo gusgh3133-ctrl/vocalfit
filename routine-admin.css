@@ -1,0 +1,116 @@
+/* 보컬 루틴 관리자 편집 */
+.ra-bar { margin: 6px 0 10px; }
+.ra-edit-btn { width: 100%; padding: 10px 12px; border-radius: 10px; border: 1.5px dashed var(--purple); background: transparent; color: var(--text); font: inherit; font-size: .88rem; font-weight: 800; cursor: pointer; }
+.ra-edit-btn span { font-weight: 500; color: var(--muted); font-size: .75rem; }
+.ra-foot { display: flex; align-items: center; justify-content: center; gap: 8px; flex-wrap: wrap; margin: 10px 0 24px; font-size: .78rem; color: var(--muted); }
+.ra-link { background: none; border: none; color: var(--muted); font: inherit; font-size: .78rem; text-decoration: underline; cursor: pointer; padding: 6px; }
+.ra-login { display: flex; gap: 8px; width: 100%; max-width: 360px; }
+.ra-login input { flex: 1; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 16px; }
+.ra-editor { border: 1.5px solid var(--purple); border-radius: 14px; padding: 14px; margin: 4px 0 12px; background: var(--card); }
+.ra-head { display: flex; flex-direction: column; gap: 2px; margin-bottom: 6px; }
+.ra-head b { font-size: .95rem; color: var(--text); }
+.ra-head span, .ra-sub { font-size: .72rem; color: var(--muted); font-weight: 500; }
+.ra-l { display: block; font-size: .78rem; font-weight: 800; color: var(--text2); margin: 12px 0 6px; }
+.ra-input { width: 100%; box-sizing: border-box; padding: 9px 11px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 16px; margin-bottom: 4px; }
+.ra-text { min-height: 60px; resize: vertical; line-height: 1.5; }
+.ra-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.ra-tile { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; aspect-ratio: 1 / 1; padding: 6px 4px; border-radius: 12px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text); font: inherit; cursor: pointer; text-align: center; }
+.ra-tile b { font-size: .82rem; line-height: 1.15; word-break: break-word; }
+.ra-tile-no { position: absolute; top: 4px; left: 6px; font-size: .62rem; font-weight: 800; color: var(--muted); }
+.ra-tile-sc { font-size: .6rem; color: var(--muted); line-height: 1.2; }
+.ra-tile-dot { position: absolute; top: 3px; right: 6px; font-size: .55rem; color: var(--purple); }
+.ra-tile.on { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); background: var(--card); }
+.ra-panel { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card2); }
+.ra-panel .ra-input { background: var(--card); }
+.ra-panel-t { font-weight: 800; color: var(--text); font-size: .9rem; }
+.ra-order { display: flex; gap: 8px; margin-top: 8px; }
+.ra-mini { width: auto; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
+.ra-mini:disabled { opacity: .35; cursor: default; }
+.ra-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 6px; }
+.ra-chip { aspect-ratio: 1.4 / 1; padding: 4px 2px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; line-height: 1.1; }
+.ra-chip.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+.ra-scales { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.ra-scale { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; aspect-ratio: 1.3 / 1; padding: 4px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; cursor: pointer; text-align: center; }
+.ra-scale b { font-size: .74rem; line-height: 1.15; }
+.ra-scale span { font-size: .6rem; color: var(--muted); line-height: 1.2; }
+.ra-scale.on { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); }
+.ra-row { display: flex; gap: 8px; }
+.ra-row > div { flex: 1; min-width: 0; }
+.ra-actions { display: flex; gap: 8px; margin-top: 12px; align-items: center; flex-wrap: wrap; }
+.ra-save { flex: 1; width: auto; min-width: 110px; }
+.ra-msg { font-size: .8rem; color: var(--text); background: var(--card2); border-left: 3px solid var(--green); border-radius: 6px; padding: 8px 10px; margin: 8px 0; }
+.ra-msg.err { color: var(--red); border-left-color: var(--red); }
+@media (max-width: 380px) { .ra-tiles { grid-template-columns: repeat(3, 1fr); } .ra-chips { grid-template-columns: repeat(4, 1fr); } }
+/* 시작음 네모 칸 */
+.ra-voice-l { font-size: .78rem; font-weight: 800; color: var(--text); margin: 10px 0 6px; }
+.ra-notes { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.ra-note { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; aspect-ratio: 1 / 1; padding: 2px; border-radius: 10px; border: 1.5px solid var(--border); background: var(--card); color: var(--text); font: inherit; cursor: pointer; }
+.ra-note b { font-size: .8rem; line-height: 1.1; }
+.ra-note span { font-size: .6rem; color: var(--muted); line-height: 1.1; }
+.ra-note.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+.ra-note.on span { color: var(--on-accent); opacity: .85; }
+.ra-note-def b { font-size: .74rem; }
+@media (max-width: 380px) { .ra-notes { grid-template-columns: repeat(4, 1fr); } }
+
+/* ── v3: 더 작고 촘촘하게 (터치 영역은 40px 이상 유지) ── */
+.ra-editor { padding: 12px; }
+.ra-l { margin: 10px 0 5px; }
+.ra-tiles { grid-template-columns: repeat(auto-fill, minmax(52px, 1fr)); gap: 5px; }
+.ra-tile { aspect-ratio: auto; height: 52px; padding: 3px 2px; border-radius: 9px; gap: 0; }
+.ra-tile b { font-size: .74rem; }
+.ra-tile-no { top: 2px; left: 4px; font-size: .56rem; }
+.ra-tile-sc { font-size: .54rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.ra-tile-dot { top: 1px; right: 4px; }
+.ra-panel { padding: 10px; margin-top: 10px; }
+.ra-chips { grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 4px; }
+.ra-chip { aspect-ratio: auto; height: 40px; border-radius: 8px; font-size: .7rem; padding: 0 2px; }
+.ra-scales { grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 4px; }
+.ra-scale { aspect-ratio: auto; height: 44px; padding: 2px 3px; border-radius: 8px; gap: 0; }
+.ra-scale b { font-size: .68rem; }
+.ra-scale span { font-size: .55rem; }
+.ra-voice-l { margin: 8px 0 4px; font-size: .74rem; }
+.ra-notes { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+.ra-note { aspect-ratio: auto; height: 40px; border-radius: 8px; padding: 0; }
+.ra-note b { font-size: .7rem; }
+.ra-note span { font-size: .52rem; }
+.ra-note-def b { font-size: .64rem; }
+/* 발음 조합 */
+.ra-result { font-weight: 500; color: var(--muted); font-size: .72rem; margin-left: 4px; }
+.ra-result b { color: var(--text); font-size: .9rem; font-weight: 800; }
+.ra-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+.ra-seg-b { height: 36px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
+.ra-seg-b.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+.ra-combo .ra-sub { display: block; margin: 6px 0 4px; font-weight: 700; color: var(--text2); }
+.ra-combo .ra-sub span { font-weight: 500; color: var(--muted); }
+.ra-cons, .ra-ends { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.ra-kg { font-size: .6rem; color: var(--muted); margin: 0 2px 0 6px; }
+.ra-vows { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; }
+.ra-k { min-width: 40px; height: 40px; padding: 0 6px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: .74rem; font-weight: 700; cursor: pointer; }
+.ra-k.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+.ra-v { display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 0; line-height: 1.1; }
+.ra-v b { font-size: .74rem; }
+.ra-v i { font-style: normal; font-size: .55rem; opacity: .75; }
+.ra-row-tight { margin-top: 6px; }
+.ra-row-tight .ra-input { font-size: 16px; padding: 7px 9px; }
+@media (max-width: 380px) { .ra-tiles { grid-template-columns: repeat(auto-fill, minmax(48px, 1fr)); } }
+/* v3 조정: 한 단계 더 작게 (최소 36px) */
+.ra-tiles { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
+.ra-tile { height: 46px; }
+.ra-chips { grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); }
+.ra-chip { height: 34px; font-size: .66rem; }
+.ra-scales { grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); }
+.ra-scale { height: 38px; }
+.ra-notes { grid-template-columns: repeat(auto-fill, minmax(36px, 1fr)); }
+.ra-note { height: 36px; }
+.ra-k { min-width: 36px; height: 36px; padding: 0 5px; font-size: .7rem; }
+.ra-vows { grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); }
+.ra-seg-b { height: 32px; }
+@media (max-width: 380px) { .ra-tiles { grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); } }
+/* v4: 자음 그룹과 소리 힌트 */
+.ra-cons { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.ra-cons > .ra-k { align-self: flex-start; }
+.ra-kgrp { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.ra-kgrp .ra-kg { width: 52px; margin: 0; flex-shrink: 0; }
+.ra-kc { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; padding: 0 4px; min-width: 40px; }
+.ra-kc b { font-size: .72rem; }
+.ra-kc i { font-style: normal; font-size: .5rem; opacity: .7; }
