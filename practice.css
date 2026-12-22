@@ -63,12 +63,6 @@
 #practice-section .pr-media-btns .btn { flex: 1; width: auto; min-height: 44px; }
 #practice-section .pr-pick { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 #practice-section .pr-pick.disabled { opacity: .4; pointer-events: none; }
-#practice-section .pr-rec { display: flex; align-items: center; gap: 10px; margin-top: 8px; padding: 10px 12px; border-radius: 10px; border: 1px solid var(--red); background: rgba(239,68,68,.08); }
-#practice-section .pr-rec-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--red); animation: prBlink 1s infinite; }
-#practice-section .pr-rec-time { font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
-#practice-section .pr-rec .pr-muted { flex: 1; font-size: .75rem; }
-#practice-section .pr-mini-solid { width: auto; padding: 8px 14px; font-size: .85rem; }
-@keyframes prBlink { 50% { opacity: .25; } }
 #practice-section .pr-pend { padding: 10px 0; border-top: 1px dashed var(--border); margin-top: 8px; }
 #practice-section .pr-pend .pr-mini { margin-top: 6px; }
 #practice-section .pr-media-el { width: 100%; margin-top: 8px; max-height: 360px; border-radius: 8px; background: #000; }
@@ -111,12 +105,24 @@
 #practice-section .pr-hero { padding: 20px 18px; border-radius: 18px; margin-bottom: 12px; background: linear-gradient(135deg, #12305a, #1d4f8a); color: #fff; }
 #practice-section .pr-hero-t { font-size: 1.15rem; font-weight: 800; }
 #practice-section .pr-hero-s { font-size: .85rem; line-height: 1.6; margin-top: 6px; opacity: .9; }
-#practice-section .pr-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
-#practice-section .pr-tile { display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between; gap: 6px; aspect-ratio: 1 / 1; padding: 16px 14px; border-radius: 18px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(15,33,57,.06); transition: transform .12s; }
+#practice-section .pr-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+#practice-section .pr-tile { display: flex; border-radius: 18px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(15,33,57,.06); transition: transform .12s; }
 #practice-section .pr-tile:active { transform: scale(.97); }
 #practice-section .pr-tile-ic { font-size: 1.9rem; line-height: 1; }
 #practice-section .pr-tile b { font-size: 1rem; font-weight: 800; margin-top: auto; }
 #practice-section .pr-tile span:not(.pr-tile-ic) { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+#practice-section .pr-tile:not(.admin) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 5px 7px; padding: 13px 12px; min-height: 76px; border-radius: 12px; word-break: keep-all; overflow-wrap: anywhere; }
+#practice-section .pr-tile:not(.admin) .pr-tile-ic { font-size: 1.25rem; }
+#practice-section .pr-tile:not(.admin) b { margin: 0; font-size: .92rem; line-height: 1.35; }
+#practice-section .pr-tile:not(.admin) span:not(.pr-tile-ic) { grid-column: 1 / -1; }
+@media (min-width: 768px) {
+    #practice-section .pr-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #practice-section .pr-tile:not(.admin) { padding: 15px 14px; }
+}
+@media (max-width: 374px) {
+    #practice-section .pr-tile:not(.admin) { padding: 10px 8px; column-gap: 4px; }
+    #practice-section .pr-tile:not(.admin) b { font-size: .84rem; }
+}
 #practice-section .pr-tile.main { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
 #practice-section .pr-tile.main span:not(.pr-tile-ic) { color: var(--on-accent); opacity: .8; }
 #practice-section .pr-tile.admin { grid-column: 1 / -1; aspect-ratio: auto; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 14px; }
@@ -163,6 +169,11 @@
 #practice-section .pf-oct > span { width: 14px; font-size: .62rem; color: var(--muted); font-weight: 800; }
 #practice-section .pf-n { min-width: 34px; width: 34px; height: 34px; padding: 0; }
 #practice-section .pf-warn { font-size: .74rem; color: var(--red); margin-top: 4px; }
+#practice-section .pf-copy-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 0 4px; }
+#practice-section .pf-copy-btn { min-height: 38px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--card2); color: var(--text); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+#practice-section .pf-copy-btn:active { background: var(--purple); color: var(--on-accent); }
+#practice-section .pf-copy-btn:disabled { opacity: .5; cursor: default; }
+#practice-section .pf-copy-status { font-size: .72rem; color: var(--text2); overflow-wrap: anywhere; }
 #practice-section .pf-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
 #practice-section .pf-seg-b { height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
 #practice-section .pf-seg-b.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }

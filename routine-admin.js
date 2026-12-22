@@ -9,12 +9,13 @@
     const API = '/api/routines';
     const ADMIN_KEY = 'vfPracticeAdmin';      // 개인 피드백 관리자 모드와 공유
     const R = {
-        wu:  { arr: () => WARMUP_STEPS,  render: () => renderWuSteps(),  stop: () => wuStop(),  active: () => wuActive,  play: 'wu-play-btn' },
-        wu2: { arr: () => WARMUP2_STEPS, render: () => renderWu2Steps(), stop: () => wu2Stop(), active: () => wu2Active, play: 'wu2-play-btn' },
+        wu:  { arr: () => WARMUP_STEPS,  render: () => renderWuSteps(),  stop: () => wuStop(),  active: () => wuActive || warmupPending.has('wu'),  play: 'wu-play-btn',  rewind: () => { wuStepIdx = 0; } },
+        wu2: { arr: () => WARMUP2_STEPS, render: () => renderWu2Steps(), stop: () => wu2Stop(), active: () => wu2Active || warmupPending.has('wu2'), play: 'wu2-play-btn', rewind: () => { wu2StepIdx = 0; } },
         hv:  { arr: () => HEAVY_STEPS,   render: () => renderHvSteps(),  stop: () => hvStop(),  active: () => hvActive,  play: 'hv-play-btn' },
         lv:  { arr: () => LIGHT_STEPS,   render: () => renderLvSteps(),  stop: () => lvStop(),  active: () => lvActive,  play: 'lv-play-btn' },
     };
     const IDS = Object.keys(R);
+    const isWarmup = id => id === 'wu' || id === 'wu2';
     // 루틴별 기본 음역(코드에 있는 값) — 시작음은 이 안에서만 고를 수 있음
     const RANGE_DEF = { wu: () => WU_DEFAULTS, wu2: () => WU2_DEFAULTS, hv: () => HV_DEFAULTS, lv: () => LV_DEFAULTS };
     function validRange(id, voice, sType) {
@@ -91,6 +92,8 @@
         DEFAULTS[id] = { title: getTitle(id), steps: clone(R[id].arr()).map(s => ({ ...s, start: { male: null, female: null } })) };
     });
     let saved = {};          // 서버에 저장된 설정
+    const applied = { ...DEFAULTS }; // 최초 재생 목록에는 선택 필드인 start가 없을 수 있다.
+    let loadState = 'idle';
     const S = { editing: null, sel: 0, draft: null, busy: false, msg: '', ask: false };
 
     function header(id) { const b = document.getElementById(id + '-body'); return b && b.parentElement.querySelector('.accordion-title'); }
@@ -112,17 +115,35 @@
     function parseTitle(t) { return t.replace(/^\s*🎯\s*\d+\.\s*/, '').trim(); }
     function routineNo(id) { return IDS.indexOf(id) + 1; }
 
+    // 이전 형식의 start, pron은 선택 사항. 짧은 루틴도 그대로 사용한다.
+    function validSteps(steps) {
+        return Array.isArray(steps) && steps.length > 0 && steps.length <= 20 &&
+            steps.every(s => typeof s?.name === 'string' && s.name.trim() &&
+                typeof s.syllable === 'string' && s.syllable.trim() && SCALE_TYPES.includes(s.scaleType));
+    }
+    function currentRoutine(id) {
+        return validSteps(saved[id]?.steps) ? saved[id] : DEFAULTS[id];
+    }
+    function dirty() {
+        return S.editing && JSON.stringify(S.draft) !== JSON.stringify(currentRoutine(S.editing));
+    }
+
     // ── 설정 반영 (배열은 기존 참조를 유지한 채 내용만 바꿈) ──
-    function apply(id, cfg) {
-        const src = cfg || DEFAULTS[id];
+    function apply(id) {
+        const src = currentRoutine(id);
         const arr = R[id].arr();
-        arr.splice(0, arr.length, ...clone(src.steps));
+        if (JSON.stringify(applied[id].steps) !== JSON.stringify(src.steps)) {
+            // 재생 중이던 단계나 준비 중인 피아노가 이전 순서를 참조하지 않도록 한다.
+            if (R[id].active()) R[id].stop();
+            R[id].rewind?.();
+            arr.splice(0, arr.length, ...clone(src.steps));
+            applied[id] = src;
+        }
         setTitle(id, src.title || DEFAULTS[id].title);
         const badge = header(id) && header(id).querySelector('.routine-badge');
         if (badge && /자동 재생/.test(badge.textContent)) badge.textContent = `자동 재생 · ${arr.length}단계`;
         try { R[id].render(); } catch {}
     }
-    function applyAll() { IDS.forEach(id => { if (!(S.editing === id)) apply(id, saved[id]); }); }
 
     async function call(body) {
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
@@ -139,9 +160,19 @@
         } catch {}
     }
     async function load() {
+        if (S.editing || loadState === 'loading') return;
+        loadState = 'loading';
         await verifyAdmin();
-        try { saved = (await call({ action: 'get' })).config || {}; } catch { saved = {}; }
-        applyAll();
+        try {
+            const { config } = await call({ action: 'get' });
+            if (!config || typeof config !== 'object' || Array.isArray(config)) throw new Error();
+            saved = config;
+            loadState = 'ready';
+        } catch {
+            // 마지막으로 확인한 목록을 유지하고, 불러오기 실패 시 기본값으로 덮어쓰지 않는다.
+            loadState = 'failed';
+        }
+        IDS.forEach(apply);
         renderAdminBars();
     }
 
@@ -157,8 +188,10 @@
                 const list = document.getElementById(id + '-step-list');
                 list.parentNode.insertBefore(bar, list);
             }
+            const label = loadState === 'failed' ? '루틴 불러오기 실패 · 다시 시도' :
+                loadState === 'ready' ? '✏️ 수정하기 <span>(관리자)</span>' : '루틴 불러오는 중…';
             bar.innerHTML = admin && S.editing !== id
-                ? `<button class="ra-edit-btn" data-ra-edit="${id}">✏️ 수정하기 <span>(관리자)</span></button>` : '';
+                ? `<button class="ra-edit-btn" data-ra-edit="${id}" ${loadState === 'loading' ? 'disabled' : ''}>${label}</button>` : '';
             bar.style.display = admin && S.editing !== id ? '' : 'none';
         });
         let foot = document.getElementById('ra-foot');
@@ -173,8 +206,7 @@
 
     // ── 편집기 ──
     window.addEventListener('vf-before-logout', e => {
-        if (S.editing && JSON.stringify(S.draft) !== JSON.stringify(saved[S.editing] || DEFAULTS[S.editing])
-            && !confirm('저장하지 않은 루틴 변경을 버리고 로그아웃할까요?')) e.preventDefault();
+        if (dirty() && !confirm('저장하지 않은 루틴 변경을 버리고 로그아웃할까요?')) e.preventDefault();
     });
     function clearAdminEditor() {
         S.ask = false; S.busy = false; S.msg = '';
@@ -186,11 +218,15 @@
         if (e.persisted && !adminPw()) clearAdminEditor();
     });
     function openEditor(id) {
-        if (!adminPw()) return;
-        if (S.editing && S.editing !== id) closeEditor();
+        if (!adminPw() || S.busy || S.editing === id) return;
+        if (loadState === 'failed') return load();
+        if (loadState !== 'ready') return;
+        if (dirty() && !confirm('저장하지 않은 변경을 버리고 다른 루틴을 열까요?')) return;
+        if (S.editing) closeEditor();
         if (R[id].active()) R[id].stop();
         S.editing = id; S.sel = 0; S.msg = '';
-        S.draft = clone(saved[id] || DEFAULTS[id]);
+        S.draft = clone(currentRoutine(id));
+        if (saved[id] && !validSteps(saved[id].steps)) S.msg = '저장된 항목을 읽지 못해 기본 루틴을 열었어요. 저장하기 전까지 기존 설정은 유지돼요.';
         const list = document.getElementById(id + '-step-list');
         list.style.display = 'none';
         const play = document.getElementById(R[id].play);
@@ -240,7 +276,13 @@
     }
 
     function renderEditor() {
-        const id = S.editing, d = S.draft, s = d.steps[S.sel];
+        const id = S.editing;
+        if (!S.draft.steps[S.sel]) {
+            S.draft = clone(currentRoutine(id));
+            S.sel = 0;
+            S.msg = '항목을 확인하지 못해 마지막으로 불러온 루틴을 복원했어요.';
+        }
+        const d = S.draft, s = d.steps[S.sel];
         let ed = document.getElementById('ra-editor');
         if (!ed) {
             ed = document.createElement('div'); ed.id = 'ra-editor'; ed.className = 'ra-editor';
@@ -263,9 +305,9 @@
             <label class="ra-l">카테고리 제목</label>
             <input class="ra-input" data-ra-f="title" maxlength="30" value="${esc(d.title)}" placeholder="${esc(DEFAULTS[id].title)}">
 
-            <label class="ra-l">항목 <span class="ra-sub">네모 칸을 눌러 고르세요</span></label>
+            <div class="ra-l" role="status">항목 ${d.steps.length}개 <span class="ra-sub">네모 칸을 눌러 고르세요</span></div>
             <div class="ra-tiles">${d.steps.map((x, i) => `
-                <button class="ra-tile${i === S.sel ? ' on' : ''}" data-ra-sel="${i}">
+                <button class="ra-tile${i === S.sel ? ' on' : ''}" data-ra-sel="${i}" aria-pressed="${i === S.sel}">
                     <span class="ra-tile-no">${i + 1}</span>
                     <b>${esc(x.syllable)}</b>
                     <span class="ra-tile-sc">${esc(scaleName(x.scaleType))}</span>
@@ -273,11 +315,13 @@
                 </button>`).join('')}</div>
 
             <div class="ra-panel">
-                <div class="ra-panel-t">${S.sel + 1}번 항목</div>
+                <div class="ra-panel-t">${S.sel + 1}번 항목 <span class="ra-sub">/ 총 ${d.steps.length}개</span></div>
                 <div class="ra-order">
                     <button class="ra-mini" data-ra="up" ${S.sel === 0 ? 'disabled' : ''}>◀ 앞으로</button>
                     <button class="ra-mini" data-ra="down" ${S.sel === d.steps.length - 1 ? 'disabled' : ''}>뒤로 ▶</button>
+                    ${isWarmup(id) ? `<button type="button" class="ra-mini ra-delete" data-ra="delete" aria-label="${S.sel + 1}번 항목 삭제" ${d.steps.length === 1 ? 'disabled' : ''}>항목 삭제</button>` : ''}
                 </div>
+                ${isWarmup(id) && d.steps.length === 1 ? '<div class="ra-sub">워밍업은 최소 1개 항목이 필요해요.</div>' : ''}
 
                 <label class="ra-l">발음 <span class="ra-result">지금 표기: <b data-ra-result>${esc(s.syllable)}</b>${s.pron && (s.pron.read || s.pron.feel) ? ` <span>(${esc([s.pron.read, FEEL_SHORT[s.pron.feel]].filter(Boolean).join(', '))})</span>` : ''}</span></label>
                 <div class="ra-seg">${[['preset', '프리셋'], ['combo', '자음+모음 조합'], ['custom', '직접 입력']].map(([k, t]) =>
@@ -313,13 +357,14 @@
                 <button class="ra-mini" data-ra="defaults">원래 루틴 불러오기</button>
                 <button class="btn btn-green ra-save" data-ra="save" ${S.busy ? 'disabled' : ''}>${S.busy ? '저장 중…' : '저장'}</button>
             </div>`;
+        if (S.busy) ed.querySelectorAll('button, input, textarea, select').forEach(el => { el.disabled = true; });
         bindAll();
     }
 
     async function save() {
         if (!adminPw() || !S.editing || S.busy) return;
         const id = S.editing, d = S.draft;
-        if (d.steps.some(s => !s.syllable || !s.name)) { S.msg = '항목마다 발음과 이름이 있어야 해요.'; renderEditor(); return; }
+        if (!validSteps(d.steps)) { S.msg = '항목은 1~20개여야 하고, 발음·이름·스케일이 있어야 해요.'; renderEditor(); return; }
         S.busy = true; S.msg = ''; renderEditor();
         try {
             const isDefault = JSON.stringify(d) === JSON.stringify(DEFAULTS[id]);
@@ -327,12 +372,15 @@
                 ? { action: 'save', password: adminPw(), config: {}, reset: [id] }
                 : { action: 'save', password: adminPw(), config: { [id]: d } });
             if (S.draft !== d) return;
-            saved = r.config || {};
+            if (!r.config || typeof r.config !== 'object' || Array.isArray(r.config) ||
+                (isDefault ? id in r.config : !validSteps(r.config[id]?.steps) || r.config[id].steps.length !== d.steps.length)) {
+                throw new Error('저장 결과를 확인하지 못했어요. 다시 시도해 주세요.');
+            }
+            saved = r.config;
             S.busy = false;
-            const keepId = id;
             closeEditor();
-            apply(keepId, saved[keepId]);
-            flash(keepId, '저장했어요. 이미 열어 둔 학생 화면은 새로고침하면 반영돼요.');
+            apply(id);
+            flash(id, '저장했어요. 이미 열어 둔 학생 화면은 새로고침하면 반영돼요.');
         } catch (e) {
             if (S.draft !== d) return;
             S.busy = false; S.msg = e.message;
@@ -398,7 +446,19 @@
 
     async function act(a) {
         const d = S.draft;
+        if (S.busy && a !== 'admin-out') return;
         switch (a) {
+        case 'delete': {
+            if (!isWarmup(S.editing) || !d || d.steps.length <= 1) return;
+            const step = d.steps[S.sel];
+            if (!step || !confirm(`${S.sel + 1}번 ‘${step.name || step.syllable}’ 항목을 삭제할까요?\n저장하면 학생 화면에 반영돼요.`)) return;
+            d.steps.splice(S.sel, 1);
+            S.sel = Math.min(S.sel, d.steps.length - 1);
+            S.msg = '';
+            renderEditor();
+            document.querySelector(`[data-ra-sel="${S.sel}"]`)?.focus({ preventScroll: true });
+            break;
+        }
         case 'up': case 'down': {
             const j = a === 'up' ? S.sel - 1 : S.sel + 1;
             if (j < 0 || j >= d.steps.length) return;
@@ -407,7 +467,7 @@
         }
         case 'cancel': closeEditor(); break;
         case 'defaults': S.draft = clone(DEFAULTS[S.editing]); S.sel = 0; S.msg = '원래 루틴을 불러왔어요. 저장하면 원래대로 돌아가요.'; renderEditor(); break;
-        case 'save': save(); break;
+        case 'save': return save();
         case 'admin': S.ask = true; S.msg = ''; renderAdminBars(); setTimeout(() => { const i = document.getElementById('ra-admin-pw'); if (i) i.focus(); }, 30); break;
         case 'admin-out': window.vfEndAdminSession(); break;
         case 'admin-go': {

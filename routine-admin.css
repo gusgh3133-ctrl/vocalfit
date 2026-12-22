@@ -23,7 +23,9 @@
 .ra-panel { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card2); }
 .ra-panel .ra-input { background: var(--card); }
 .ra-panel-t { font-weight: 800; color: var(--text); font-size: .9rem; }
-.ra-order { display: flex; gap: 8px; margin-top: 8px; }
+.ra-order { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0 4px; }
+.ra-order .ra-mini { min-height: 40px; padding-inline: 9px; }
+.ra-order .ra-delete { margin-left: auto; color: var(--red); border-color: currentColor; }
 .ra-mini { width: auto; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: .82rem; font-weight: 700; cursor: pointer; }
 .ra-mini:disabled { opacity: .35; cursor: default; }
 .ra-chips { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; margin-bottom: 6px; }
