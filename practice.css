@@ -1,0 +1,191 @@
+/* 개인 연습 게시판 */
+#practice-section .pr-sub { font-size: .85rem; color: var(--text2); line-height: 1.6; }
+#practice-section .pr-sub b { color: var(--text); }
+#practice-section .pr-actions { display: flex; gap: 8px; align-items: center; margin-top: 4px; }
+#practice-section .pr-actions .btn { width: auto; flex: 1; }
+#practice-section .pr-actions .pr-mini { flex: 0 0 auto; }
+#practice-section .pr-mini { width: auto; padding: 8px 14px; font-size: .85rem; min-height: 38px; background: var(--card2); color: var(--text); border: 1px solid var(--border); }
+#practice-section .pr-admin-btn { flex: 0 0 auto !important; width: auto; padding: 8px 14px; font-size: .8rem; background: transparent; color: var(--muted); border: 1px solid var(--border); }
+#practice-section .pr-admin-btn.on { color: var(--text); border-color: var(--purple); }
+#practice-section .pr-admin-on { font-size: .75rem; color: var(--text2); margin-top: 8px; }
+#practice-section .pr-list { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+#practice-section .pr-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card2); color: var(--text); cursor: pointer; font: inherit; }
+#practice-section .pr-no { font-size: .75rem; color: var(--muted); min-width: 20px; text-align: center; }
+#practice-section .pr-item-main { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#practice-section .pr-item-title { font-weight: 700; font-size: .92rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#practice-section .pr-item-meta { font-size: .75rem; color: var(--muted); }
+#practice-section .pr-badges { display: flex; flex-direction: column; align-items: flex-end; gap: 4px; flex-shrink: 0; }
+#practice-section .pr-badge { font-size: .66rem; font-weight: 700; padding: 2px 7px; border-radius: 6px; border: 1px solid var(--border); color: var(--muted); white-space: nowrap; }
+#practice-section .pr-badge.done { border-color: var(--green); color: var(--green); }
+#practice-section .pr-badge.voice { border-color: var(--purple); color: var(--text); }
+#practice-section .pr-empty { font-size: .85rem; color: var(--muted); padding: 18px 4px; text-align: center; line-height: 1.6; }
+#practice-section .pr-muted { color: var(--muted); font-size: .82rem; }
+#practice-section .pr-msg { font-size: .82rem; color: var(--text); background: var(--card2); border-radius: 8px; padding: 8px 10px; margin: 10px 0 4px; }
+#practice-section .pr-msg.err { color: var(--red); }
+#practice-section .pr-field-label { font-size: .85rem; font-weight: 800; color: var(--text); margin: 14px 0 6px; }
+#practice-section .pr-form .pr-field-label:first-child { margin-top: 0; }
+#practice-section .pr-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 16px; margin-bottom: 6px; }
+#practice-section select.pr-input { padding-right: 6px; }
+#practice-section .pr-text { min-height: 120px; resize: vertical; line-height: 1.5; }
+#practice-section .pr-text.sm { min-height: 60px; }
+#practice-section .pr-help { font-size: .76rem; color: var(--muted); line-height: 1.6; }
+#practice-section .pr-help b { color: var(--text2); }
+#practice-section .pr-row { display: flex; gap: 8px; align-items: center; }
+#practice-section .pr-row .pr-input { flex: 1; }
+#practice-section .pr-arrow { color: var(--muted); margin-bottom: 6px; }
+#practice-section .pr-l { display: block; font-size: .74rem; font-weight: 700; color: var(--text2); margin: 8px 0 4px; }
+#practice-section .pr-auth-title { font-weight: 800; font-size: 1rem; color: var(--text); }
+#practice-section .pr-post-title { font-weight: 800; font-size: 1.1rem; color: var(--text); margin: 12px 0 4px; word-break: keep-all; overflow-wrap: anywhere; }
+#practice-section .pr-content { white-space: pre-wrap; font-size: .9rem; line-height: 1.7; color: var(--text); margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--border); overflow-wrap: anywhere; }
+#practice-section .pr-admin-tag { color: var(--purple); }
+#practice-section .pr-slot { display: flex; gap: 10px; padding: 12px 0; border-top: 1px solid var(--border); }
+#practice-section .pr-slot:first-of-type { border-top: none; }
+#practice-section .pr-slot-no { width: 28px; height: 28px; border-radius: 50%; background: var(--purple); color: var(--on-accent); font-weight: 800; font-size: .85rem; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+#practice-section .pr-slot.empty .pr-slot-no { background: var(--card2); color: var(--muted); }
+#practice-section .pr-slot-body { flex: 1; min-width: 0; }
+#practice-section .pr-slot-scale { font-weight: 800; font-size: .92rem; color: var(--text); margin-top: 3px; }
+#practice-section .pr-slot-grid { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: .82rem; color: var(--text); }
+#practice-section .pr-slot-grid em { font-style: normal; color: var(--muted); font-size: .72rem; margin-right: 5px; }
+#practice-section .pr-slot-note { font-size: .8rem; color: var(--text2); margin-top: 6px; white-space: pre-wrap; }
+#practice-section .pr-coach { font-size: .85rem; color: var(--text); background: var(--card2); border-radius: 8px; padding: 10px 12px; margin-top: 10px; white-space: pre-wrap; line-height: 1.6; }
+#practice-section .pr-upload { display: inline-flex; width: auto; margin-top: 10px; cursor: pointer; }
+#practice-section .pr-voices { margin-top: 6px; }
+#practice-section .pr-voice { padding: 10px 0; border-top: 1px solid var(--border); }
+#practice-section .pr-voice-meta { display: flex; flex-direction: column; gap: 2px; font-size: .85rem; color: var(--text); overflow-wrap: anywhere; }
+#practice-section .pr-voice-meta span { font-size: .72rem; color: var(--muted); }
+#practice-section .pr-voice-ctl { display: flex; gap: 8px; margin-top: 6px; }
+#practice-section .pr-audio { width: 100%; margin-top: 8px; }
+#practice-section .pr-del { color: var(--red); }
+#practice-section .pr-foot { text-align: center; margin: 4px 0 20px; }
+#practice-section .pr-book-btn { display: flex; width: 100%; margin-top: 10px; text-decoration: none; }
+#practice-section .pr-opt { font-weight: 500; color: var(--muted); font-size: .75rem; }
+#practice-section .pr-media-btns { display: flex; gap: 8px; margin-top: 8px; }
+#practice-section .pr-media-btns .btn { flex: 1; width: auto; min-height: 44px; }
+#practice-section .pr-pick { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+#practice-section .pr-pick.disabled { opacity: .4; pointer-events: none; }
+#practice-section .pr-pend { padding: 10px 0; border-top: 1px dashed var(--border); margin-top: 8px; }
+#practice-section .pr-pend .pr-mini { margin-top: 6px; }
+#practice-section .pr-media-el { width: 100%; margin-top: 8px; max-height: 360px; border-radius: 8px; background: #000; }
+#practice-section audio.pr-media-el { background: transparent; }
+#practice-section .pr-progress { margin-top: 8px; font-weight: 700; color: var(--text2); }
+#practice-section .pr-limit { margin-top: 4px; color: var(--text2); font-weight: 600; }
+/* v2 */
+#practice-section .pr-steps-card { padding: 12px 14px; }
+#practice-section .pr-steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; text-align: center; }
+#practice-section .pr-steps div { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: .72rem; color: var(--text2); line-height: 1.3; }
+#practice-section .pr-steps b { width: 24px; height: 24px; border-radius: 50%; background: var(--purple); color: var(--on-accent); display: flex; align-items: center; justify-content: center; font-size: .78rem; }
+#practice-section .pr-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 4px; }
+#practice-section .pr-chips.static { margin-top: 10px; }
+#practice-section .pr-chip { padding: 6px 11px; border-radius: 999px; border: 1px solid var(--border); background: var(--card2); color: var(--text2); font: inherit; font-size: .8rem; cursor: pointer; }
+#practice-section .pr-chip.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); font-weight: 700; }
+#practice-section .pr-filter { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+#practice-section .pr-search { margin: 0; }
+#practice-section .pr-check { display: flex; align-items: flex-start; gap: 8px; font-size: .8rem; color: var(--text); margin: 8px 0 2px; line-height: 1.5; cursor: pointer; }
+#practice-section .pr-check input { margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; }
+#practice-section .pr-consent { margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--card2); }
+#practice-section .pr-row-top { align-items: flex-start; margin-top: 4px; }
+#practice-section .pr-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
+#practice-section .pr-status span.on { color: var(--green); font-weight: 700; }
+#practice-section .pr-status i { width: 14px; height: 1px; background: var(--border); }
+#practice-section .pr-badge.seen { border-color: var(--purple); color: var(--text2); }
+#practice-section .pr-badge.hot { border-color: var(--red); color: var(--red); }
+#practice-section .pr-item.mine { border-color: var(--purple); }
+#practice-section .pr-take { display: inline-block; font-size: .66rem; font-weight: 800; padding: 1px 6px; border-radius: 5px; background: var(--card2); color: var(--text2); margin-right: 6px; border: 1px solid var(--border); }
+#practice-section .pr-go { margin-top: 8px; }
+#practice-section .pr-coach-edit { margin-top: 6px; padding-top: 6px; border-top: 1px solid var(--border); }
+#practice-section .pr-cmts { display: flex; flex-direction: column; gap: 8px; margin: 6px 0 10px; }
+#practice-section .pr-cmt { padding: 8px 10px; border-radius: 8px; background: var(--card2); font-size: .84rem; color: var(--text); }
+#practice-section .pr-cmt.admin { border-left: 3px solid var(--purple); }
+#practice-section .pr-cmt b { margin-right: 8px; }
+#practice-section .pr-cmt span { font-size: .7rem; color: var(--muted); }
+#practice-section .pr-cmt div { margin-top: 4px; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.6; }
+#practice-section .card-label .pr-opt { margin-left: 6px; }
+#practice-section .pr-msg-top { margin: 0 0 12px; border-left: 3px solid var(--green); }
+/* 앱 스타일 홈 */
+#practice-section .pr-hero { padding: 20px 18px; border-radius: 18px; margin-bottom: 12px; background: linear-gradient(135deg, #12305a, #1d4f8a); color: #fff; }
+#practice-section .pr-hero-t { font-size: 1.15rem; font-weight: 800; }
+#practice-section .pr-hero-s { font-size: .85rem; line-height: 1.6; margin-top: 6px; opacity: .9; }
+#practice-section .pr-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 12px; }
+#practice-section .pr-tile { display: flex; border-radius: 18px; border: 1px solid var(--border); background: var(--card); color: var(--text); text-align: left; font: inherit; cursor: pointer; box-shadow: 0 1px 3px rgba(15,33,57,.06); transition: transform .12s; }
+#practice-section .pr-tile:active { transform: scale(.97); }
+#practice-section .pr-tile-ic { font-size: 1.9rem; line-height: 1; }
+#practice-section .pr-tile b { font-size: 1rem; font-weight: 800; margin-top: auto; }
+#practice-section .pr-tile span:not(.pr-tile-ic) { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+#practice-section .pr-tile:not(.admin) { display: grid; grid-template-columns: auto minmax(0, 1fr); align-content: center; align-items: center; gap: 5px 7px; padding: 13px 12px; min-height: 76px; border-radius: 12px; word-break: keep-all; overflow-wrap: anywhere; }
+#practice-section .pr-tile:not(.admin) .pr-tile-ic { font-size: 1.25rem; }
+#practice-section .pr-tile:not(.admin) b { margin: 0; font-size: .92rem; line-height: 1.35; }
+#practice-section .pr-tile:not(.admin) span:not(.pr-tile-ic) { grid-column: 1 / -1; }
+@media (min-width: 768px) {
+    #practice-section .pr-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    #practice-section .pr-tile:not(.admin) { padding: 15px 14px; }
+}
+@media (max-width: 374px) {
+    #practice-section .pr-tile:not(.admin) { padding: 10px 8px; column-gap: 4px; }
+    #practice-section .pr-tile:not(.admin) b { font-size: .84rem; }
+}
+#practice-section .pr-tile.main { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+#practice-section .pr-tile.main span:not(.pr-tile-ic) { color: var(--on-accent); opacity: .8; }
+#practice-section .pr-tile.admin { grid-column: 1 / -1; aspect-ratio: auto; flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; padding: 14px; }
+#practice-section .pr-tile.admin b { margin-top: 0; }
+#practice-section .pr-tile.admin span:not(.pr-tile-ic) { margin-left: auto; color: var(--red); font-weight: 700; }
+#practice-section .pr-topbar { display: flex; align-items: center; gap: 8px; margin: 0 0 10px; font-size: 1.05rem; color: var(--text); }
+#practice-section .pr-back { width: 38px; height: 38px; border-radius: 12px; border: 1px solid var(--border); background: var(--card); color: var(--text); font-size: 1.5rem; line-height: 1; cursor: pointer; padding: 0 0 3px; }
+#practice-section .pr-link { background: none; border: none; color: var(--muted); font: inherit; font-size: .78rem; text-decoration: underline; cursor: pointer; padding: 8px; }
+#practice-section .pr-chev { color: var(--muted); font-size: 1.3rem; margin-left: 2px; }
+#practice-section .pr-steps-card .card-label { margin-bottom: 10px; }
+#practice-section .pr-hero-s b { color: #fff; }
+#practice-section .pr-class { border: 1px solid var(--purple); }
+#practice-section .pr-class-tag { display: inline-block; font-size: .7rem; font-weight: 800; padding: 3px 9px; border-radius: 999px; background: var(--purple); color: var(--on-accent); }
+#practice-section .pr-class-t { font-size: 1rem; font-weight: 800; color: var(--text); line-height: 1.5; margin: 10px 0 8px; }
+#practice-section .pr-class-list { margin: 0; padding-left: 18px; font-size: .84rem; color: var(--text2); line-height: 1.8; }
+#practice-section .pr-class-list b { color: var(--text); }
+#practice-section .pr-class-box { margin-top: 12px; padding: 12px; border-radius: 12px; background: var(--card2); }
+#practice-section .pr-class-box-t { font-size: .74rem; font-weight: 800; color: var(--muted); margin-bottom: 8px; }
+#practice-section .pr-class-items { display: flex; flex-direction: column; gap: 6px; font-size: .9rem; font-weight: 700; color: var(--text); }
+#practice-section .pr-coach-pick { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 4px; }
+#practice-section .pr-coach-opt { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 12px; border-radius: 14px; border: 1.5px solid var(--border); background: var(--card2); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+#practice-section .pr-coach-opt b { font-size: .95rem; }
+#practice-section .pr-coach-opt span { font-size: .74rem; color: var(--muted); line-height: 1.35; }
+#practice-section .pr-coach-opt em, #practice-section .pr-class-coach em { font-style: normal; font-size: .74rem; font-weight: 800; color: var(--text2); margin-top: 4px; }
+#practice-section .pr-coach-opt.on { border-color: var(--purple); box-shadow: inset 0 0 0 1px var(--purple); background: var(--card); }
+#practice-section .pr-class-coaches { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 12px; }
+#practice-section .pr-class-coach { display: flex; flex-direction: column; gap: 3px; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
+#practice-section .pr-class-coach b { font-size: .9rem; color: var(--text); }
+#practice-section .pr-class-coach span { font-size: .72rem; color: var(--muted); line-height: 1.35; }
+/* v5: 코치 연습 플랜 — 스케일·음·발음 네모 칸 */
+#practice-section .pf-sub { display: block; font-size: .7rem; font-weight: 700; color: var(--text2); margin: 6px 0 4px; }
+#practice-section .pf-sub span, #practice-section .pr-l .pf-sub { display: inline; font-weight: 500; color: var(--muted); margin: 0 0 0 4px; }
+#practice-section .pf-k { min-width: 36px; height: 36px; padding: 0 5px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text); font: inherit; font-size: .7rem; font-weight: 700; cursor: pointer; }
+#practice-section .pf-k.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+#practice-section .pf-k b { font-size: .7rem; }
+#practice-section .pf-k i { font-style: normal; font-size: .5rem; opacity: .75; }
+#practice-section .pf-c, #practice-section .pf-n, #practice-section .pf-sc { display: inline-flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.05; }
+#practice-section .pf-scales { display: grid; grid-template-columns: repeat(auto-fill, minmax(70px, 1fr)); gap: 4px; margin-bottom: 6px; }
+#practice-section .pf-sc { height: 38px; padding: 2px 3px; }
+#practice-section .pf-sc b { font-size: .66rem; }
+#practice-section .pf-notes { display: flex; flex-direction: column; gap: 3px; }
+#practice-section .pf-none { align-self: flex-start; }
+#practice-section .pf-oct { display: flex; flex-wrap: wrap; gap: 3px; align-items: center; }
+#practice-section .pf-oct > span { width: 14px; font-size: .62rem; color: var(--muted); font-weight: 800; }
+#practice-section .pf-n { min-width: 34px; width: 34px; height: 34px; padding: 0; }
+#practice-section .pf-warn { font-size: .74rem; color: var(--red); margin-top: 4px; }
+#practice-section .pf-copy-row { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; margin: 8px 0 4px; }
+#practice-section .pf-copy-btn { min-height: 38px; padding: 7px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--card2); color: var(--text); font: inherit; font-size: .76rem; font-weight: 700; cursor: pointer; }
+#practice-section .pf-copy-btn:active { background: var(--purple); color: var(--on-accent); }
+#practice-section .pf-copy-btn:disabled { opacity: .5; cursor: default; }
+#practice-section .pf-copy-status { font-size: .72rem; color: var(--text2); overflow-wrap: anywhere; }
+#practice-section .pf-seg { display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px; margin-bottom: 6px; }
+#practice-section .pf-seg-b { height: 32px; border-radius: 8px; border: 1px solid var(--border); background: var(--card); color: var(--text2); font: inherit; font-size: .72rem; font-weight: 700; cursor: pointer; }
+#practice-section .pf-seg-b.on { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+#practice-section .pf-chips { display: grid; grid-template-columns: repeat(auto-fill, minmax(46px, 1fr)); gap: 4px; }
+#practice-section .pf-chips .pf-k { height: 34px; font-size: .66rem; }
+#practice-section .pf-cons { display: flex; flex-direction: column; gap: 4px; }
+#practice-section .pf-cons > .pf-k { align-self: flex-start; }
+#practice-section .pf-grp { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+#practice-section .pf-g { width: 52px; font-size: .6rem; color: var(--muted); }
+#practice-section .pf-vows { display: grid; grid-template-columns: repeat(auto-fill, minmax(40px, 1fr)); gap: 4px; }
+#practice-section .pf-ends { display: flex; flex-wrap: wrap; gap: 4px; }
+#practice-section .pf-result { font-weight: 500; color: var(--muted); font-size: .72rem; margin-left: 4px; }
+#practice-section .pf-result b { color: var(--text); font-size: .88rem; }
+#practice-section .pf-extra { margin-top: 6px; align-items: flex-start; }
+#practice-section .pr-slot-grid small { color: var(--muted); }

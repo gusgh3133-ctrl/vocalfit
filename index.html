@@ -419,6 +419,16 @@
         .riff-dot.active { background:var(--cyan); border-color:var(--cyan); transform:scale(1.15); box-shadow:0 0 8px rgba(6,182,212,.5); }
         .riff-dot.active .rd-en,.riff-dot.active .rd-ko { color:#fff; }
         .riff-dot.done { border-color:var(--purple); }
+        .riff-dot.orn { min-width:22px; padding:4px 2px; opacity:.7; border-style:dashed; }
+        .riff-dot.orn .rd-en { font-size:.6rem; }
+        .riff-dot.land { border-color:var(--green,#10b981); }
+        .riff-dot.active.orn { opacity:1; }
+        .rd-deg { font-size:.6rem; color:var(--text2); margin-top:2px; line-height:1; }
+        .riff-dot.active .rd-deg { color:#fff; }
+        .rd-mark { font-size:.55rem; font-weight:800; color:var(--amber,#f59e0b); margin-top:2px; line-height:1; }
+        .riff-train-pattern { font-size:.82rem; font-weight:700; color:var(--cyan); margin:2px 0 4px; word-break:keep-all; overflow-wrap:anywhere; }
+        .riff-train-desc { font-size:.78rem; color:var(--muted); margin-bottom:4px; }
+        .riff-hint { font-size:.72rem; color:var(--muted); margin:-4px 0 10px 34px; }
         .riff-dot.done .rd-en,.riff-dot.done .rd-ko { color:var(--purple); }
         .rd-ko { font-size:.65rem; font-weight:700; color:var(--muted); line-height:1; }
         .rd-en { font-size:.58rem; color:var(--muted); line-height:1; }
@@ -426,7 +436,8 @@
         .riff-ctrl-row { display:flex; align-items:center; gap:6px; margin-bottom:10px; flex-wrap:wrap; }
         .riff-ctrl-label { font-size:.78rem; font-weight:700; color:var(--text2); min-width:28px; }
         .riff-ctrl-val { font-size:.9rem; font-weight:700; color:var(--cyan); min-width:40px; text-align:center; }
-        .riff-key-btn { min-width:0; padding:4px 10px; font-size:.9rem; }
+        .riff-key-btn { width:auto; flex:0 0 auto; min-width:40px; padding:6px 12px; font-size:.9rem; }
+        .riff-back-btn { width:auto; flex:0 0 auto; white-space:nowrap; }
         .riff-bpm-btn { padding:5px 12px; border-radius:8px; border:1.5px solid var(--border); background:var(--card2); color:var(--text2); font-size:.8rem; font-weight:600; cursor:pointer; transition:all .15s; }
         .riff-bpm-btn.active { background:var(--green); border-color:var(--green); color:#fff; }
         .riff-tog { padding:5px 14px; border-radius:8px; border:1.5px solid var(--border); background:var(--card2); color:var(--text2); font-size:.8rem; font-weight:700; cursor:pointer; transition:all .15s; min-width:52px; }
@@ -701,6 +712,12 @@
             .spec-expanded #spec-bar { height: 200px; }
         }
     </style>
+    <link rel="stylesheet" href="vf-plus.css">
+    <link rel="stylesheet" href="practice.css">
+    <link rel="stylesheet" href="app-grid.css">
+    <link rel="stylesheet" href="routine-admin.css">
+    <link rel="stylesheet" href="first-warmup.css">
+    <link rel="stylesheet" href="pitch-piano.css">
 </head>
 <body>
 <div id="app">
@@ -713,15 +730,15 @@
 
     <!-- Desktop top nav -->
     <nav class="tabs desk-tabs" id="desk-tabs">
-        <button class="tab active" onclick="switchTab('routine')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>보컬 루틴</button>
-        <button class="tab"        onclick="switchTab('exercise')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성 연습</button>
-        <button class="tab"        onclick="switchTab('riff')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
-        <button class="tab"        onclick="switchTab('pitch')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정 체크</button>
-        <button class="tab"        onclick="switchTab('selfcheck')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
-        <button class="tab"        onclick="switchTab('notes')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
-        <button class="tab"        onclick="switchTab('spectrogram')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>스펙트로그램</button>
-        <button class="tab"        onclick="switchTab('studio')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
-        <button class="tab"        onclick="switchTab('changelog')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트</button>
+        <button class="tab active" data-screen="routine" onclick="switchTab('routine')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>보컬 루틴</button>
+        <button class="tab"        data-screen="exercise" onclick="switchTab('exercise')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성 연습</button>
+        <button class="tab"        data-screen="riff" onclick="switchTab('riff')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
+        <button class="tab"        data-screen="pitch" onclick="switchTab('pitch')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정 체크</button>
+        <button class="tab"        data-screen="practice" onclick="switchTab('practice')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
+        <a class="tab voice-check-link" href="https://vocalfit-check.scentedclock512.chatgpt.site/?mode=voice" target="_blank" rel="noopener noreferrer" aria-label="셀프 평가 · 내 목소리 체크 (새 창)"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가 ↗</a>
+        <button class="tab"        data-screen="notes" onclick="switchTab('notes')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
+        <button class="tab"        data-screen="studio" onclick="switchTab('studio')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
+        <button class="tab"        data-screen="changelog" onclick="switchTab('changelog')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트</button>
     </nav>
 
     <!-- Mobile top nav -->
@@ -739,7 +756,7 @@
             <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg></span><span class="mob-label">음정</span>
         </button>
         <button class="mob-tab" data-tab="more" onclick="toggleMobMore()">
-            <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg></span><span class="mob-label">더보기</span>
+            <span class="mob-icon"><svg class="nav-ic mob" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg></span><span class="mob-label">전체</span>
         </button>
     </nav>
 
@@ -756,9 +773,13 @@
     <!-- Mobile more menu overlay -->
     <div class="mob-more-overlay" id="mob-more-overlay" onclick="closeMobMore()"></div>
     <div class="mob-more-sheet" id="mob-more-sheet">
-        <div class="mob-more-header">메뉴<button class="mob-more-close" onclick="closeMobMore()">✕</button></div>
-        <button class="mob-more-item" onclick="switchTab('spectrogram');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>분석</button>
-        <button class="mob-more-item" onclick="switchTab('selfcheck');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
+        <div class="mob-more-header">전체 메뉴<button class="mob-more-close" onclick="closeMobMore()" aria-label="닫기">✕</button></div>
+        <button class="mob-more-item" onclick="switchTab('routine');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>루틴</button>
+        <button class="mob-more-item" onclick="switchTab('exercise');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성</button>
+        <button class="mob-more-item" onclick="switchTab('riff');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
+        <button class="mob-more-item" onclick="switchTab('pitch');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정</button>
+        <button class="mob-more-item" onclick="switchTab('practice');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
+        <a class="mob-more-item voice-check-link" href="https://vocalfit-check.scentedclock512.chatgpt.site/?mode=voice" target="_blank" rel="noopener noreferrer" aria-label="셀프 평가 · 내 목소리 체크 (새 창)" onclick="closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가 ↗</a>
         <button class="mob-more-item" onclick="switchTab('notes');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
         <button class="mob-more-item" onclick="switchTab('studio');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
         <button class="mob-more-item" onclick="switchTab('changelog');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트 공지</button>
@@ -769,6 +790,77 @@
         <div class="card" style="padding:14px 16px 6px;">
             <div style="font-size:1rem;font-weight:800;color:var(--text);margin-bottom:2px;">📢 업데이트 공지</div>
             <div style="font-size:.75rem;color:var(--muted);">앱 개선 기록을 확인하세요</div>
+        </div>
+
+        <!-- v0.11 -->
+        <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.11</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--text);">개인 피드백</span>
+                <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.12.20</span>
+            </div>
+            <div class="cl-item">✏️ <strong>피드백 요청 글쓰기</strong> — 닉네임과 비밀번호로 비밀글 남기기</div>
+            <div class="cl-item">🎼 <strong>연습 플랜 1~5</strong> — 코치가 스케일·음역·속도·발음을 짜 드려요</div>
+            <div class="cl-item">🎟 <strong>피드백 레슨반</strong> — 레슨 없는 날에도 피드백, 레슨생이 아니어도 매 회 결제 후 신청 (발성 연습 루틴 5가지 + 피드백), 케이·류은 코치 중 선택</div>
+            <div class="cl-item">🔲 <strong>전체 메뉴를 네모 칸으로</strong> — 아래 '전체' 버튼에서 모든 메뉴를 한눈에</div>
+            <div class="cl-item">📱 <strong>개인 피드백 첫 화면</strong> — 신청 · 내 피드백 · 내 글 찾기 · 녹음 팁 칸으로 바로 들어가기</div>
+            <div class="cl-item">🧭 <strong>진행 단계 표시</strong> — 접수 → 코치 확인 → 플랜 완료</div>
+            <div class="cl-item">🏷 <strong>고민 고르기</strong> — 고음·목 쉼·음정 등 체크, 곡과 하루 연습 시간 적기</div>
+            <div class="cl-item">🗣 <strong>코치 피드백</strong> — 잘하는 점·고칠 점·다음 과제, 코치 녹음·시범 영상</div>
+            <div class="cl-item">💬 <strong>질문·답변</strong> — 플랜 보고 궁금한 점 바로 묻기</div>
+            <div class="cl-item">▶ <strong>이 설정으로 연습하기</strong> — 플랜 칸에서 발성 탭으로 바로 이동</div>
+            <div class="cl-item">📁 <strong>음성·동영상 올리기</strong> — 기기에 저장된 파일을 선택해 올리면 코치가 확인해요</div>
+        </div>
+
+        <!-- v0.10 -->
+        <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.10</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--text);">리프 패턴 새로 짜기</span>
+                <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.12.20</span>
+            </div>
+            <div class="cl-item">🎶 <strong>리프 19종으로 교체</strong> — 실제 가수·코치들이 쓰는 펜타토닉·블루스·가스펠 패턴 (65321, 마이너 펜타 왕복, ♭5 블루스 드롭, 2옥타브 펜타 등)</div>
+            <div class="cl-item">🧹 <strong>과하게 길던 패턴 정리</strong> — 온음계 위주·4마디 풀런 패턴을 빼고, 콤보 체인은 2마디·4마디 두 개만</div>
+            <div class="cl-item">🎯 <strong>도착음은 강박에</strong> — 마지막 음이 1박·3박에 떨어지도록 시작 박을 패턴마다 맞춤</div>
+            <div class="cl-item">🧩 <strong>구간 연습</strong> — 3·4·6개씩 덩어리로 나눠 그 부분만 반복</div>
+            <div class="cl-item">✨ <strong>장식 옵션</strong> — 턴·그레이스·스쿱·폴·플립을 패턴과 따로 켜고 끄기</div>
+        </div>
+
+        <!-- v0.9 -->
+        <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.9</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--text);">밝은 화면 · 읽기 쉬운 글자</span>
+                <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.12.19</span>
+            </div>
+            <div class="cl-item">🤍 <strong>밝은 화면</strong> — 흰 바탕에 보컬핏 남색으로 화면 전체를 바꿨어요</div>
+            <div class="cl-item">🔤 <strong>글자 가독성</strong> — 기본 글자를 키우고, 작은 글자와 흐린 글자를 진하게</div>
+            <div class="cl-item">▶️ <strong>이어서 하기</strong> — 마지막으로 한 루틴을 위에 보여 주고 바로 펼치기</div>
+            <div class="cl-item">⏱ <strong>오늘 연습 시간</strong> — 재생한 시간을 분 단위로 기록, 연습 기록에 표시</div>
+            <div class="cl-item">🌿 <strong>목 상태 기록</strong> — 날짜별 목 상태를 연습 기록에 표시하고, 피곤한 날이 많으면 쉬기 안내</div>
+            <div class="cl-item">🎯 <strong>음정 막대</strong> — 정확한 구간을 초록·노랑으로 칠해 바로 읽기</div>
+            <div class="cl-item">🎤 <strong>녹음 소리 크기 막대</strong> — 녹음 중 너무 크거나 작으면 알려 줌</div>
+            <div class="cl-item">🎹 <strong>발성 연습 정리</strong> — 시작 음을 칸 모양으로, 고른 스케일을 남색으로</div>
+            <div class="cl-item">🎶 <strong>리프 난이도 고르기</strong> — 입문~최상급 중 원하는 단계만 보기</div>
+            <div class="cl-item">📖 <strong>셀프 평가·참고사항·분석 정리</strong> — 타입 바로 가기, 핵심 문장 강조, 설명을 한 줄씩</div>
+        </div>
+
+        <!-- v0.8 -->
+        <div class="card" style="padding:14px 16px;">
+            <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+                <span style="background:var(--purple);color: var(--on-accent);font-size:.68rem;font-weight:800;padding:2px 8px;border-radius:10px;">v0.8</span>
+                <span style="font-size:.78rem;font-weight:700;color:var(--text);">연습 기록 · 녹음 비교 · 루틴 정리</span>
+                <span style="margin-left:auto;font-size:.7rem;color:var(--muted);">2026.12.19</span>
+            </div>
+            <div class="cl-item">🎹 <strong>루틴 가이드 건반</strong> — 루틴 재생 중 지금 불러야 할 음을 아래 건반에 표시</div>
+            <div class="cl-item">✅ <strong>오늘의 연습 기록</strong> — 재생한 루틴에 체크, 연속 연습 일수, 최근 2주 연습 기록 화면</div>
+            <div class="cl-item">🌿 <strong>오늘 목 상태</strong> — 좋음·보통·피곤함을 고르면 해 볼 루틴을 추천</div>
+            <div class="cl-item">🎚 <strong>빠르기·피아노 소리 간단 설정</strong> — 느리게·보통·빠르게, 작게·보통·크게 중에서 한 번에 선택</div>
+            <div class="cl-item">🎤 <strong>녹음 비교</strong> — 연습 전·후 같은 소절을 녹음해 비교 (저장·전송 없음)</div>
+            <div class="cl-item">📈 <strong>내 음역 기록</strong> — 음정 체크에서 가장 낮은 음·높은 음을 기록</div>
+            <div class="cl-item">❓ <strong>사용법 안내</strong> — 각 화면 위 '사용법'으로 쓰는 법 확인</div>
+            <div class="cl-item">🎨 <strong>디자인 정리</strong> — 루틴 번호 목록, 버튼과 글자를 홈페이지와 같은 형식으로</div>
+            <div class="cl-item">🗑 <strong>미니게임 삭제</strong> — 연습에 집중할 수 있도록 미니게임을 뺐어요</div>
         </div>
 
         <!-- v0.7 -->
@@ -1094,6 +1186,20 @@
             </div>
         </div>
 
+        <section class="vf-first-warmup" id="vf-first-warmup" aria-labelledby="vf-fw-title">
+            <p class="vf-fw-kicker">첫 발성 연습</p>
+            <h2 id="vf-fw-title">처음이라면, 한 번만 따라 해보세요.</h2>
+            <p>피아노 한 음을 듣고, 같은 음을 ‘우(Woo)’로 편하게 길게 내보세요.</p>
+            <div class="vf-fw-actions">
+                <button type="button" class="vf-fw-play" data-fw-play="g3" aria-label="남성 G3 예시 듣기">남성 G3 듣기</button>
+                <button type="button" class="vf-fw-play" data-fw-play="d4" aria-label="여성 D4 예시 듣기">여성 D4 듣기</button>
+                <button type="button" class="vf-fw-more" data-fw-more>워밍업 1 전체 보기</button>
+            </div>
+            <p class="vf-fw-status" data-fw-status role="status">높거나 불편하면 억지로 따라 하지 않아도 돼요.</p>
+            <audio data-fw-audio="g3" src="assets/first-warmup-g3.mp3" preload="none"></audio>
+            <audio data-fw-audio="d4" src="assets/first-warmup-d4.mp3" preload="none"></audio>
+        </section>
+
         <!-- 🎚 전역 빠르기 컨트롤 -->
         <div class="card routine-bpm-card">
             <div style="font-size:.78rem;font-weight:700;color:var(--text2);margin-bottom:8px;letter-spacing:.03em;">🎚 전체 루틴 빠르기</div>
@@ -1123,7 +1229,7 @@
         <div class="card accordion-item">
             <div class="accordion-header" onclick="toggleAccordion('wu')">
                 <span class="accordion-title">🎯 1. 워밍업 1
-                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생 · 8단계</span>
+                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생</span>
                     <span style="font-size:.7rem;color:var(--blue);font-weight:700;margin-left:6px;">👉 처음이면 여기서 시작</span>
                 </span>
                 <span class="accordion-arrow" id="wu-arrow">▶</span>
@@ -1141,11 +1247,12 @@
                 </div>
                 <div id="wu-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;">남성 기본: C3 ~ G3 / Arpeggio: C3 ~ C4</div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="wu-low-toggle" onclick="wuToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="wu-high-toggle" onclick="wuToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu-low-toggle" onclick="wuToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu-high-toggle" onclick="wuToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="wu-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="wu-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="wu-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1171,7 +1278,7 @@
         <div class="card accordion-item">
             <div class="accordion-header" onclick="toggleAccordion('wu2')">
                 <span class="accordion-title">🎯 2. 워밍업 2
-                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생 · 10단계</span>
+                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생</span>
                 </span>
                 <span class="accordion-arrow" id="wu2-arrow">▶</span>
             </div>
@@ -1188,11 +1295,12 @@
                 </div>
                 <div id="wu2-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;">남성 기본: C3 ~ G3 / Arpeggio: C3 ~ C4</div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="wu2-low-toggle" onclick="wu2ToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="wu2-high-toggle" onclick="wu2ToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu2-low-toggle" onclick="wu2ToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="wu2-high-toggle" onclick="wu2ToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="wu2-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="wu2-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="wu2-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1235,11 +1343,12 @@
                 </div>
                 <div id="hv-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;">남성 기본: C3 ~ G3 / Arpeggio: C3 ~ C4</div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="hv-low-toggle" onclick="hvToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="hv-high-toggle" onclick="hvToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="hv-low-toggle" onclick="hvToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="hv-high-toggle" onclick="hvToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="hv-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="hv-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="hv-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1288,11 +1397,12 @@
                 </div>
                 <div id="lv-range-hint" style="font-size:.75rem;color:var(--text2);margin-bottom:8px;text-align:center;"></div>
 
-                <!-- 최저음 / 최고음 설정 -->
+                <!-- 최저 키 / 최고 키 설정 -->
                 <div style="display:flex;gap:8px;margin-bottom:6px;">
-                    <button class="btn btn-sm btn-outline" id="lv-low-toggle" onclick="lvToggleRange('low')" style="flex:1;">🔽 최저음 설정</button>
-                    <button class="btn btn-sm btn-outline" id="lv-high-toggle" onclick="lvToggleRange('high')" style="flex:1;">🔼 최고음 설정</button>
+                    <button class="btn btn-sm btn-outline" id="lv-low-toggle" onclick="lvToggleRange('low')" style="flex:1;">🔽 최저 키 설정</button>
+                    <button class="btn btn-sm btn-outline" id="lv-high-toggle" onclick="lvToggleRange('high')" style="flex:1;">🔼 최고 키 설정</button>
                 </div>
+                <div class="range-hint">각 스케일의 시작 키 범위예요. 스케일 안의 음은 이 범위를 벗어날 수 있어요.</div>
                 <div id="lv-range-display" style="font-size:.78rem;color:var(--purple);text-align:center;margin-bottom:8px;font-weight:700;"></div>
                 <div id="lv-range-picker" style="display:none;margin-bottom:12px;">
                     <div id="lv-range-label" style="font-size:.75rem;color:var(--text2);margin-bottom:6px;text-align:center;"></div>
@@ -1376,6 +1486,19 @@
                     <span>+25</span><span>♯ +50</span>
                 </div>
                 <div class="cents-val" id="cents-val">-- cents</div>
+            </div>
+
+            <div id="pitch-piano" hidden>
+                <div class="pp-head">
+                    <span class="card-label">피아노</span>
+                    <span class="pp-indicator">감지음 <b id="pp-input">—</b></span>
+                    <span class="pp-indicator pp-choice">선택음 <b id="pp-output">—</b></span>
+                </div>
+                <div class="pp-scroll">
+                    <div class="pp-keys" role="group" aria-label="피아노 건반" aria-describedby="pp-hint"></div>
+                </div>
+                <div id="pp-hint">건반을 누르면 피아노 소리만 나요.<span> 좌우로 밀어 다른 음을 찾아보세요.</span></div>
+                <div id="pp-status" role="status"></div>
             </div>
 
             <!-- 음정 기준 체크 결과 (cents 카드 안에 인라인으로 표시) -->
@@ -1575,7 +1698,7 @@
         <div class="card">
             <div class="card-label">키 자동 진행</div>
             <div class="two-toggle" id="prog-toggle">
-                <button class="ttoggle active" onclick="setProgMode('auto')">🔁 자동 진행 (1.5 oct)</button>
+                <button class="ttoggle active" onclick="setProgMode('auto')">🔁 자동 진행</button>
                 <button class="ttoggle"        onclick="setProgMode('loop')">🔂 한 키 반복</button>
             </div>
         </div>
@@ -1585,7 +1708,7 @@
             <div class="card-label">빠르기 (BPM)</div>
             <div class="bpm-row">
                 <span style="font-size:.78rem;color:var(--muted);">느리게</span>
-                <input type="range" id="bpm-slider" min="40" max="160" value="115" oninput="updateBPM(this.value)">
+                <input type="range" id="bpm-slider" min="30" max="200" value="115" oninput="updateBPM(this.value)">
                 <span class="bpm-val" id="bpm-val">115 BPM</span>
             </div>
         </div>
@@ -1696,12 +1819,14 @@
             <!-- 헤더 -->
             <div class="card" style="padding-bottom:10px;">
                 <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-                    <button class="btn" style="padding:4px 10px;font-size:.8rem;min-width:0;" onclick="riffBackToList()">← 목록</button>
+                    <button class="btn riff-back-btn" style="padding:6px 10px;font-size:.8rem;min-width:0;" onclick="riffBackToList()">← 목록</button>
                     <div>
                         <div style="font-weight:700;font-size:1rem;" id="riff-train-name"></div>
                         <div style="font-size:.75rem;color:var(--text2);" id="riff-train-meta"></div>
                     </div>
                 </div>
+                <div class="riff-train-pattern" id="riff-train-pattern"></div>
+                <div class="riff-train-desc" id="riff-train-desc"></div>
 
                 <!-- 노트 디스플레이 -->
                 <div class="riff-note-display" id="riff-note-display">
@@ -1738,6 +1863,13 @@
                     <span class="riff-ctrl-val" id="riff-bpm-val" style="min-width:38px;">80 BPM</span>
                 </div>
 
+                <!-- 구간 (덩어리 연습) -->
+                <div class="riff-ctrl-row" id="riff-chunk-row"></div>
+                <div class="riff-hint" id="riff-chunk-hint"></div>
+
+                <!-- 장식 레이어 -->
+                <div class="riff-ctrl-row" id="riff-orn-row"></div>
+
                 <!-- 루프 길이 -->
                 <div class="riff-ctrl-row">
                     <span class="riff-ctrl-label">루프</span>
@@ -1762,6 +1894,9 @@
 
     </section>
 
+    <!-- ══════════════ 개인 피드백 TAB ══════════════ -->
+    <section id="practice-section" class="section"></section>
+
     <footer class="app-footer">
         <a class="ft-logo" href="https://www.vocalfitstudio.com/" target="_blank" rel="noopener">VOCAL FIT STUDIO</a>
         <div class="ft-links">
@@ -1775,8 +1910,9 @@
             보컬핏 스튜디오 · 대표 강현호 · 102-22-62997<br>
             <a href="mailto:vocalfit@naver.com">vocalfit@naver.com</a>
         </div>
-        <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.7-20260604-1019</div>
-    </footer>
+        <div class="ft-name">© 2026 Vocal Fit Studio · Vocal Fit Pro v0.11-20261220</div>
+        <p class="vf-piano-credit">피아노 음원: <a href="https://sfzinstruments.github.io/pianos/salamander/" target="_blank" rel="noopener">Salamander Grand Piano v3 · Alexander Holm</a> · <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> (길이·음량·페이드 편집, 첫 예시는 음높이도 조정)</p>
+</footer>
 
 </div>
 
@@ -1900,7 +2036,7 @@ async function vfEnsureCtx() {
     // ── STEP 4: Tone.setContext(VF.ctx) ─────────────────────────────
     // AudioContext 생성 직후에 한 번만 호출.
     // 이미 연결돼 있으면 건너뜀 (piano 재초기화 방지).
-    const toneRaw = Tone.context?.rawContext ?? Tone.context?._context;
+    const toneRaw = Tone.getContext().rawContext;
     if (toneRaw !== VF.ctx) {
         try {
             Tone.setContext(VF.ctx);
@@ -1910,6 +2046,9 @@ async function vfEnsureCtx() {
                 try { piano.dispose(); } catch(_) {}
                 piano = null;
                 pianoReady = false;
+                pianoLoadFailed = false;
+                try { pianoOutput?.dispose(); } catch(_) {}
+                pianoOutput = null;
                 console.log('[VF] ⚠️ Piano 리셋 — 올바른 context로 재초기화 예정');
             }
         } catch(e) {
@@ -2171,15 +2310,21 @@ let piano      = null, pianoReady = false;
 // WAKE LOCK — 재생 중 화면 꺼짐 방지
 // ════════════════════════════════════════════════
 let _wakeLock = null;
+let wakeLockVersion = 0;
 async function acquireWakeLock() {
     if (!('wakeLock' in navigator)) return;
     try {
         if (_wakeLock) return; // already held
-        _wakeLock = await navigator.wakeLock.request('screen');
-        _wakeLock.addEventListener('release', () => { _wakeLock = null; });
+        const version = wakeLockVersion;
+        const lock = await navigator.wakeLock.request('screen');
+        // 편집 진입으로 요청이 취소됐거나 다른 재생이 이미 잠금을 획득한 경우
+        if (version !== wakeLockVersion || _wakeLock) { await lock.release(); return; }
+        _wakeLock = lock;
+        lock.addEventListener('release', () => { if (_wakeLock === lock) _wakeLock = null; });
     } catch(e) { /* 권한 없음 or 지원 안 함 */ }
 }
 function releaseWakeLock() {
+    wakeLockVersion++;
     if (_wakeLock) { _wakeLock.release(); _wakeLock = null; }
 }
 // 페이지 다시 보일 때 자동 재획득 (백그라운드 후 복귀)
@@ -2341,91 +2486,82 @@ const FEMALE_KEYS_DESC = (function(){
 // ════════════════════════════════════════════════
 // PIANO INIT
 // ════════════════════════════════════════════════
-function initPiano() {
-    document.getElementById('piano-prog').style.width = '25%';
-
-    // ── 모바일/웹 볼륨 분리 ──────────────────────────────────────────────
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-
-    // ── 마스터링 체인: EQ → 컴프레서 → 리미터 → 출력 ─────────────────
-    // EQ: 피아노 중역대(존재감) + 고역(공기감) 약간 부스트
-    const pianoEQ = new Tone.EQ3({
-        low:           2,    // 저역 +2dB (두께감)
-        mid:           4,    // 중역 +4dB (피아노 존재감 핵심 대역)
-        high:          2,    // 고역 +2dB (공기감·선명도)
-        lowFrequency:  300,
-        highFrequency: 3500,
-    });
-    // 컴프레서: 다이나믹 정리 (makeup gain 역할)
-    const pianoComp = new Tone.Compressor({
-        threshold: -18,  // 낮게 잡아서 압축 후 전체 레벨 끌어올림
-        ratio:      4,
-        attack:     0.003,
-        release:    0.15,
-        knee:       8,
-    });
-    // 리미터: 브릭월(-1dB) — 클리핑 없이 최대 음압
-    const pianoLimiter = new Tone.Limiter(-1);
-
-    // 리미터 앞 게인 부스트: 평균 음압 극대화
-    const pianoPreGain = new Tone.Volume(12); // +12dB 밀어넣기
-    // 체인: EQ → 컴프 → PreGain(+12dB) → 리미터(-1dB) → 출력(+10dB)
-    pianoEQ.connect(pianoComp);
-    pianoComp.connect(pianoPreGain);
-    pianoPreGain.connect(pianoLimiter);
-    pianoLimiter.toDestination();
-    // 마스터 출력 +10dB
-    try { Tone.Destination.volume.value = 10; } catch(e) {}
-
-    try {
-        piano = new Tone.Sampler({
-            urls: {
+// Same local Yamaha C5 bank for every existing piano mode. See the audio
+// credit in the footer and assets/grand-piano/NOTICE.txt.
+let pianoOutput = null;
+let pianoLoadFailed = false;
+const pianoGainFor = dial => dial - 29;
+const pianoFiles = {
                 A0:'A0.mp3',  A1:'A1.mp3',  A2:'A2.mp3',  A3:'A3.mp3',
                 A4:'A4.mp3',  A5:'A5.mp3',  A6:'A6.mp3',  A7:'A7.mp3',
                 C1:'C1.mp3',  C2:'C2.mp3',  C3:'C3.mp3',  C4:'C4.mp3',
                 C5:'C5.mp3',  C6:'C6.mp3',  C7:'C7.mp3',  C8:'C8.mp3',
-                Ds1:'Ds1.mp3',Ds2:'Ds2.mp3',Ds3:'Ds3.mp3',Ds4:'Ds4.mp3',
-                Ds5:'Ds5.mp3',Ds6:'Ds6.mp3',Ds7:'Ds7.mp3',
-                Fs1:'Fs1.mp3',Fs2:'Fs2.mp3',Fs3:'Fs3.mp3',Fs4:'Fs4.mp3',
-                Fs5:'Fs5.mp3',Fs6:'Fs6.mp3',Fs7:'Fs7.mp3',
-            },
-            volume: 20,
-            release: 1.2,
-            baseUrl: 'https://tonejs.github.io/audio/salamander/',
-            onload: () => {
-                pianoReady = true;
-                document.getElementById('piano-prog').style.width = '100%';
-                document.getElementById('piano-msg').textContent = '✅ 피아노 로딩 완료!';
-                document.getElementById('ex-status').textContent = '발성 연습을 시작하세요';
-                setTimeout(() => {
-                    document.getElementById('piano-msg').style.display = 'none';
-                    document.querySelector('.progress-bar').style.display = 'none';
-                }, 1800);
-            }
-        }).connect(pianoEQ);
+                'D#1':'Ds1.mp3','D#2':'Ds2.mp3','D#3':'Ds3.mp3','D#4':'Ds4.mp3',
+                'D#5':'Ds5.mp3','D#6':'Ds6.mp3','D#7':'Ds7.mp3',
+                'F#1':'Fs1.mp3','F#2':'Fs2.mp3','F#3':'Fs3.mp3','F#4':'Fs4.mp3',
+                'F#5':'Fs5.mp3','F#6':'Fs6.mp3','F#7':'Fs7.mp3',
+};
+function pianoShowReady(sampled) {
+    pianoReady = true;
+    document.getElementById('piano-prog').style.width = '100%';
+    const msg = document.getElementById('piano-msg');
+    msg.textContent = sampled ? '그랜드피아노 준비 완료' : '피아노 음원을 불러오지 못해 기본 음색으로 재생합니다.';
+    document.getElementById('ex-status').textContent = '발성 연습을 시작하세요';
+    if (sampled) setTimeout(() => {
+        if (pianoReady && !pianoLoadFailed) {
+            msg.style.display = 'none';
+            document.querySelector('.progress-bar').style.display = 'none';
+        }
+    }, 1800);
+}
+function initPiano() {
+    const msg = document.getElementById('piano-msg');
+    msg.textContent = '그랜드피아노 소리를 불러오는 중…';
+    msg.style.display = '';
+    document.querySelector('.progress-bar').style.display = '';
+    document.getElementById('piano-prog').style.width = '25%';
+    pianoLoadFailed = false;
+
+    // Preserve the existing global mixer level for click/drums and iOS
+    // compensation. Only the piano gets this separate limiter and gain mapping.
+    try { Tone.Destination.volume.value = 10; } catch(e) {}
+    pianoOutput = new Tone.Limiter(-13).toDestination();
+    try {
+        const sampled = new Tone.Sampler({
+            urls: pianoFiles,
+            baseUrl: new URL('./assets/grand-piano/', document.baseURI).href,
+            volume: pianoGainFor(pianoVolume),
+            release: 0.38,
+            onload: () => { if (piano === sampled && !pianoLoadFailed) pianoShowReady(true); },
+            onerror: () => { if (piano === sampled) pianoLoadFailed = true; },
+        });
+        piano = sampled;
+        sampled.connect(pianoOutput);
         document.getElementById('piano-prog').style.width = '55%';
-    } catch(e) {
-        piano = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type:'triangle8' },
-            envelope: { attack:.02, decay:.6, sustain:.3, release:1.8 },
-            volume: 20
-        }).connect(pianoEQ);
-        pianoReady = true;
-        document.getElementById('piano-msg').textContent = '✅ 피아노 로딩 완료!';
-        document.getElementById('piano-prog').style.width = '100%';
-        document.getElementById('ex-status').textContent = '발성 연습을 시작하세요';
+    } catch(e) { console.warn('Grand piano could not initialize:', e.message);
+        pianoLoadFailed = true;
     }
+}
+function usePianoFallback() {
+    const old = piano;
+    piano = null;
+    try { old?.dispose(); } catch(e) {}
+    piano = new Tone.PolySynth(Tone.Synth, {
+        oscillator: { type: 'triangle8' },
+        envelope: { attack: .02, decay: .6, sustain: .35, release: .45 },
+        volume: pianoGainFor(pianoVolume),
+    }).connect(pianoOutput);
+    pianoShowReady(false);
 }
 
 // ════════════════════════════════════════════════
 // TAB SWITCH
 // ════════════════════════════════════════════════
-const TAB_ORDER = ['routine', 'exercise', 'riff', 'pitch', 'selfcheck', 'notes', 'spectrogram', 'studio', 'changelog'];
 function switchTab(tab) {
     currentTab = tab;
     // Desktop tabs
-    document.querySelectorAll('#desk-tabs .tab').forEach((b, i) =>
-        b.classList.toggle('active', i === TAB_ORDER.indexOf(tab))
+    document.querySelectorAll('#desk-tabs .tab').forEach(b =>
+        b.classList.toggle('active', (b.dataset.screen || b.dataset.vfTab) === tab)
     );
     // Mobile bottom tabs
     document.querySelectorAll('.mob-tab').forEach(b => {
@@ -2433,22 +2569,27 @@ function switchTab(tab) {
         b.classList.toggle('active', t === tab);
     });
     // If tab is in the "more" group, highlight the more button
-    const moreGroup = ['selfcheck', 'notes', 'studio', 'spectrogram', 'changelog'];
+    const moreGroup = ['practice', 'notes', 'studio', 'changelog'];
+    document.querySelectorAll('#mob-more-sheet .mob-more-item').forEach(b =>
+        b.classList.toggle('active', b.dataset.vfTab === tab || (b.getAttribute('onclick') || '').includes("'" + tab + "'")));
     const moreBtn = document.querySelector('.mob-tab[data-tab="more"]');
     if (moreBtn) moreBtn.classList.toggle('active', moreGroup.includes(tab));
 
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     document.getElementById(tab + '-section').classList.add('active');
+    globalThis.vfPitchPiano?.setActive(tab === 'pitch');
     // ✅ v5: initPiano()를 여기서 호출하지 않음.
     // Tone.setContext()가 gesture 이후에 실행되므로 그 전에 Sampler를
     // 생성하면 iOS에서 잘못된 AudioContext를 사용하게 됨.
     // piano는 각 play handler → ensurePianoReady()에서 자동 초기화됨.
-    if (tab !== 'routine' && wuActive)  wuStop();
-    if (tab !== 'routine' && wu2Active) wu2Stop();
+    if (tab !== 'routine' && (wuActive || warmupPending.has('wu')))  wuStop();
+    if (tab !== 'routine' && (wu2Active || warmupPending.has('wu2'))) wu2Stop();
     if (tab !== 'routine' && hvActive)  hvStop();
     if (tab !== 'routine' && lvActive)  lvStop();
+    if (tab !== 'exercise' && isPlaying) stopEx();
     if (tab !== 'riff' && riffActive) riffStop();
     if (tab === 'riff') setTimeout(riffInit, 50);
+    if (tab === 'practice' && window.practiceInit) setTimeout(window.practiceInit, 30);
     if (tab !== 'spectrogram' && specRunning) stopSpecMic();
     if (tab !== 'pitch' && isMicOn) stopMic();
 }
@@ -2458,6 +2599,8 @@ function toggleMobMore() {
     const sheet = document.getElementById('mob-more-sheet');
     const overlay = document.getElementById('mob-more-overlay');
     const open = sheet.classList.contains('open');
+    sheet.querySelectorAll('.mob-more-item').forEach(b =>
+        b.classList.toggle('active', b.dataset.vfTab === currentTab || (b.getAttribute('onclick') || '').includes("'" + currentTab + "'")));
     sheet.classList.toggle('open', !open);
     overlay.classList.toggle('open', !open);
 }
@@ -2519,6 +2662,7 @@ function stopMic() {
 }
 
 function resetPitchUI() {
+    globalThis.vfPitchPiano?.showInput(null);
     document.getElementById('note-big').textContent = '--';
     document.getElementById('note-big').className   = 'note-giant';
     document.getElementById('note-kor').textContent = '소리를 내보세요';
@@ -2537,6 +2681,7 @@ function detectPitch() {
     if (!info) return;
     vfEmitPitch({ midi: info.midi, cents: info.cents, freq });
 
+    globalThis.vfPitchPiano?.showInput(info.midi);
     const el = document.getElementById('note-big');
     el.textContent = info.en + info.oct;
     const abs = Math.abs(info.cents);
@@ -2626,6 +2771,7 @@ function getRangeHint() {
 }
 
 function setVoice(v) {
+    const changed = voice !== v;
     voice = v; keyIdx = 0;
     // ✅ 버그 수정: toggle() 대신 remove+add를 명시적으로 사용.
     // iOS Safari에서 classList.toggle(token, force)이 렌더링되지 않는
@@ -2636,7 +2782,9 @@ function setVoice(v) {
         if (shouldBeActive) b.classList.add('active');
     });
     document.getElementById('range-hint').textContent = getRangeHint();
-    renderKeys();
+    // 이전 음역의 전환 예약과 키 번호를 새 음역에서 이어 쓰지 않는다.
+    if (changed && progSequence.length) selKey(0);
+    else renderKeys();
 }
 
 function renderKeys() {
@@ -2681,8 +2829,9 @@ function selKey(i) {
         if (document.getElementById('play-card').style.display !== 'none') {
             noteIdx = 0;
             progSequence = buildProgSequence();
-            seqPos = 0;
-            curKeyIdx = progSequence[0];
+            seqPos = Math.max(0, progSequence.indexOf(i));
+            pingPongDir = seqPos === progSequence.length - 1 ? -1 : 1;
+            curKeyIdx = progSequence[seqPos];
             renderKeyProgRow(progSequence, seqPos);
             document.getElementById('play-key-label').textContent = '키: ' + keys[curKeyIdx].label;
             renderScaleDots(keys[curKeyIdx].midi);
@@ -2698,6 +2847,13 @@ function selKey(i) {
 
 function setProgMode(m) {
     progMode=m;
+    // 한 키 반복으로 시작했어도 자동 진행으로 돌아오면 현재 키에서 이어간다.
+    if (m === 'auto' && progSequence.length === 1) {
+        progSequence = buildProgSequence();
+        seqPos = Math.max(0, progSequence.indexOf(curKeyIdx));
+        pingPongDir = seqPos === progSequence.length - 1 ? -1 : 1;
+        renderKeyProgRow(progSequence, seqPos);
+    }
     document.querySelectorAll('#prog-toggle .ttoggle').forEach((b,i) =>
         b.classList.toggle('active', (i===0&&m==='auto')||(i===1&&m==='loop'))
     );
@@ -2840,9 +2996,7 @@ function setScaleType(type) {
         document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
         playNextNote();
     } else if (document.getElementById('play-card').style.display !== 'none') {
-        noteIdx = 0;
-        renderScaleDots(newKeys[curKeyIdx !== undefined ? curKeyIdx : keyIdx].midi);
-        document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
+        selKey(curKeyIdx);
     }
 }
 
@@ -2913,6 +3067,8 @@ async function startEx() {
     await ensurePianoReady();      // 2) Tone.setContext() 이후 piano 초기화
 
     // 처음 시작인지 이어서 시작인지 구분
+    if (currentTab !== 'exercise') { releaseWakeLock(); return; }
+    if (isPlaying) return; // 피아노 준비 중 시작을 연속으로 눌러도 재생은 한 번만
     const isResume = (progSequence.length > 0 && document.getElementById('play-card').style.display !== 'none');
 
     if (!isResume) {
@@ -2942,41 +3098,58 @@ async function startEx() {
     playNextNote();
 }
 
+function playExerciseTransition() {
+    const keys = getKeys(), sequence = progSequence;
+    let nextPos = seqPos + pingPongDir;
+    if (nextPos < 0 || nextPos >= sequence.length) {
+        pingPongDir *= -1;
+        nextPos = seqPos + pingPongDir;
+    }
+    const from = keys[curKeyIdx], to = keys[sequence[nextPos]];
+    document.getElementById('play-key-label').textContent = from.label + ' → ' + to.label;
+    document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done','sustain'));
+
+    // 다음 화음이 울릴 때 키를 옮긴다. 도중에 멈추면 아직 듣지 못한 화음을 건너뛰지 않는다.
+    playChordTransition(from.midi, to.midi, playNextNote, () => isPlaying && progSequence === sequence, {
+        tempo: bpm,
+        schedule(fn, delay) {
+            // 두 예약 모두 기존 정지·초기화·수동 키 선택 경로에서 취소할 수 있게 한다.
+            playTimer = setTimeout(() => {
+                if (progMode === 'loop' && keys[curKeyIdx] === from) {
+                    noteIdx = 0;
+                    playNextNote();
+                } else fn();
+            }, delay);
+        },
+        onChord(midi) {
+            const arriving = midi === to.midi;
+            const key = arriving ? to : from;
+            if (arriving) {
+                seqPos = nextPos;
+                curKeyIdx = sequence[seqPos];
+                noteIdx = 0;
+                renderKeyProgRow(sequence, seqPos);
+                renderScaleDots(to.midi);
+                renderKeys();
+            }
+            document.getElementById('play-note').textContent = key.label;
+            document.getElementById('play-solfege').textContent = key.kor;
+            document.getElementById('play-sub').textContent = arriving ? '다음 시작음' : '현재 키';
+            document.getElementById('dir-arrow').textContent = arriving ? '🎹 시작음을 들어보세요' : '🎹 키 전환 중';
+        },
+    });
+}
+
 function playNextNote() {
     if (!isPlaying) return;
 
     // All notes in current scale done?
     if (noteIdx >= curScale().notes.length) {
+        if (progMode === 'auto' && progSequence.length > 1) return playExerciseTransition();
         noteIdx = 0;
-        if (progMode==='auto') {
-            // 핑퐁 방향으로 다음 키 이동
-            seqPos += pingPongDir;
-            if (seqPos >= progSequence.length) {
-                // 끝에 도달 → 방향 반전, 한 칸 되돌아감
-                pingPongDir = -1;
-                seqPos = progSequence.length - 2;
-                if (seqPos < 0) seqPos = 0; // 키가 1개뿐인 엣지 케이스
-            } else if (seqPos < 0) {
-                // 처음에 도달 → 방향 반전, 한 칸 앞으로
-                pingPongDir = 1;
-                seqPos = 1;
-                if (seqPos >= progSequence.length) seqPos = 0;
-            }
-            curKeyIdx = progSequence[seqPos];
-            const keysNext = getKeys();
-            renderKeyProgRow(progSequence, seqPos);
-            renderScaleDots(keysNext[curKeyIdx].midi);   // 새 키의 음이름으로 도트 갱신
-            renderKeys();                                // 시작 음 그리드도 현재 키 강조 갱신
-            document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
-            // Small pause between keys
-            playTimer = setTimeout(playNextNote, (60000/bpm)*0.8);
-            return;
-        } else {
-            // Loop same key
-            document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
-            playTimer = setTimeout(playNextNote, (60000/bpm)*0.6);
-            return;
-        }
+        document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
+        playTimer = setTimeout(playNextNote, (60000/bpm)*0.6);
+        return;
     }
 
     const keys   = getKeys();
@@ -3070,7 +3243,7 @@ function setPianoVolume(val) {
     const display = document.getElementById('piano-vol-display');
     if (slider)  slider.value        = pianoVolume;
     if (display) display.textContent = pianoVolume + ' dB';
-    try { if (piano) piano.volume.value = pianoVolume; } catch(e) {}
+    try { if (piano) piano.volume.value = pianoGainFor(pianoVolume); } catch(e) {}
     console.log('[VOL] pianoVolume →', pianoVolume);
 }
 
@@ -3174,21 +3347,23 @@ function routineVisUpdate(prefix, sc, keys, keySeq, keyIdx, noteIdx) {
 
 // ════════════════════════════════════════════════
 // CHORD TRANSITION HELPER
-// 키 전환 시 "현재 키 코드 → 다음 키 코드" 아르페지오 재생 후 콜백
+// 키 전환 시 현재 키 장3화음 → 1박 뒤 다음 키 장3화음 → 2박 뒤 패턴 시작
 // 상행/하행 모두 동일 구조: fromMidi 코드 → toMidi 코드 → cb()
 // ════════════════════════════════════════════════
 /**
  * @param {number}   fromMidi  현재 키 루트 MIDI
  * @param {number}   toMidi    다음 키 루트 MIDI
  * @param {Function} cb        완료 후 호출할 콜백
- * @param {Function} isActive  () => boolean — 루틴 활성 여부
+ * @param {Function} isActive  () => boolean — 재생을 계속할 수 있는지 확인
+ * @param {Object} [options]   발성 연습은 자체 BPM, 취소 가능한 타이머, 화면 표시를 사용
  */
-function playChordTransition(fromMidi, toMidi, cb, isActive) {
-    const bpm      = ROUTINE_BPM;
+function playChordTransition(fromMidi, toMidi, cb, isActive, {
+    tempo = ROUTINE_BPM, schedule = setTimeout, onChord
+} = {}) {
     const CHORD    = [0, 4, 7];                        // 장3화음 (루트·장3도·완전5도)
-    const noteDur  = (60 / bpm) * 0.85;          // 코드 울림 길이 (초)
-    const chordGap = Math.round(60000 / bpm);        // 두 코드 사이 간격: 정확히 1박 (ms)
-    const postGap  = Math.round(60000 / bpm) * 2;   // 전환 후 루틴 재개 전 간격: 정확히 2박 (ms)
+    const noteDur  = (60 / tempo) * 0.85;
+    const chordGap = Math.round(60000 / tempo);
+    const postGap  = chordGap * 2;
 
     // 도-미-솔 동시에 쾅! 피아노 코드처럼
     function playChord(rootMidi) {
@@ -3197,14 +3372,15 @@ function playChordTransition(fromMidi, toMidi, cb, isActive) {
             const tNote = midiToTone(rootMidi + interval);
             try { piano.triggerAttackRelease(tNote, noteDur); } catch(e) {}
         });
+        onChord?.(rootMidi);
     }
 
     // 현재 키 코드 쾅 → (chordGap) → 다음 키 코드 쾅 → (postGap) → cb
     playChord(fromMidi);
-    setTimeout(() => {
+    schedule(() => {
         if (!isActive()) return;
         playChord(toMidi);
-        setTimeout(() => {
+        schedule(() => {
             if (!isActive()) return;
             cb();
         }, postGap);
@@ -3221,6 +3397,52 @@ function toggleAccordion(id) {
     const isOpen = body.classList.contains('open');
     body.classList.toggle('open', !isOpen);
     if (arrow) arrow.classList.toggle('open', !isOpen);
+}
+
+// 관리자가 항목별로 정한 시작음(남/여) 반영. 학생이 직접 고른 최저·최고 키가 있으면 그쪽이 우선.
+function vfRoutineStepRange(step, voice, cLo, cHi, lo, hi, isDesc) {
+    const start = step?.start?.[voice];
+    if (typeof start === 'number') {
+        if (cLo === null && cHi === null) {
+            const shift = start - (isDesc ? hi : lo);
+            return { lo: lo + shift, hi: hi + shift };
+        }
+        if (isDesc && cHi === null) hi = start;
+        if (!isDesc && cLo === null) lo = start;
+    }
+    // 학생이 한쪽만 고르면 관리자 시작음과 기본 키 모두 그 경계를 넘지 않도록 한다.
+    if (cHi !== null) lo = Math.min(lo, cHi);
+    if (cLo !== null) hi = Math.max(hi, cLo);
+    return { lo, hi };
+}
+
+function vfRoutineRangeLabel({ lo, hi }) {
+    const label = midi => NOTE_EN[midi % 12] + (Math.floor(midi / 12) - 1);
+    return `${label(lo)} ~ ${label(hi)}`;
+}
+
+// 오디오가 준비되는 동안 항목을 편집하거나 목록을 교체하면 이전 시작 요청을 취소한다.
+const warmupPending = new Map();
+function releaseWarmupIfIdle() {
+    if (!wuActive && !wu2Active && !hvActive && !lvActive && !warmupPending.size) releaseWakeLock();
+}
+async function prepareWarmup(id) {
+    if (document.getElementById(id + '-play-btn').disabled) return false;
+    const request = {};
+    warmupPending.set(id, request);
+    try {
+        acquireWakeLock();
+        await vfToneStart();
+        await ensurePianoReady();
+        return warmupPending.get(id) === request;
+    } catch (error) {
+        if (warmupPending.get(id) !== request) return false;
+        warmupPending.delete(id);
+        releaseWarmupIfIdle();
+        throw error;
+    } finally {
+        if (warmupPending.get(id) === request) warmupPending.delete(id);
+    }
 }
 
 // Warmup state
@@ -3248,7 +3470,7 @@ function wuGetEffectiveRange(sType) {
     const def = WU_DEFAULTS[wuVoice];
     const lo = wuCustomLow  !== null ? wuCustomLow  : (is1358 ? def.low1358 : def.low);
     const hi = wuCustomHigh !== null ? wuCustomHigh : (is1358 ? def.high1358 : def.high);
-    return { lo, hi };
+    return vfRoutineStepRange(WARMUP_STEPS[wuStepIdx], wuVoice, wuCustomLow, wuCustomHigh, lo, hi, false);
 }
 
 function wuBuildKeysFromRange(sType) {
@@ -3263,6 +3485,7 @@ function wuBuildKeysFromRange(sType) {
 }
 
 function wuSetVoice(v) {
+    const changed = v !== wuVoice || wuCustomLow !== null || wuCustomHigh !== null;
     wuVoice = v;
     wuCustomLow = null;
     wuCustomHigh = null;
@@ -3271,29 +3494,26 @@ function wuSetVoice(v) {
     );
     wuUpdateRangeDisplay();
     if (wuRangeMode) wuRenderRangeGrid();
+    if (wuActive && changed) wuJumpToStep(wuStepIdx);
 }
 
 function wuUpdateRangeDisplay() {
     const r15 = wuGetEffectiveRange('1.5oct');
     const rAr = wuGetEffectiveRange('1358');
-    const lo15 = WU_ALL_NOTES.find(n => n.midi === r15.lo);
-    const hi15 = WU_ALL_NOTES.find(n => n.midi === r15.hi);
-    const loAr = WU_ALL_NOTES.find(n => n.midi === rAr.lo);
-    const hiAr = WU_ALL_NOTES.find(n => n.midi === rAr.hi);
 
     const isCustom = wuCustomLow !== null || wuCustomHigh !== null;
     const prefix = isCustom ? '커스텀' : (wuVoice === 'male' ? '남성 기본' : '여성 기본');
 
     document.getElementById('wu-range-hint').textContent =
-        `${prefix}: ${lo15?.label || '?'} ~ ${hi15?.label || '?'} / Arp: ${loAr?.label || '?'} ~ ${hiAr?.label || '?'}`;
+        `${prefix}: ${vfRoutineRangeLabel(r15)} / Arp: ${vfRoutineRangeLabel(rAr)}`;
 
     const dispEl = document.getElementById('wu-range-display');
     if (isCustom) {
         const lo = wuCustomLow !== null ? WU_ALL_NOTES.find(n => n.midi === wuCustomLow) : null;
         const hi = wuCustomHigh !== null ? WU_ALL_NOTES.find(n => n.midi === wuCustomHigh) : null;
         const parts = [];
-        if (lo) parts.push('최저음: ' + lo.label);
-        if (hi) parts.push('최고음: ' + hi.label);
+        if (lo) parts.push('최저 키: ' + lo.label);
+        if (hi) parts.push('최고 키: ' + hi.label);
         dispEl.textContent = parts.join(' · ');
         dispEl.style.display = 'block';
     } else {
@@ -3315,7 +3535,7 @@ function wuToggleRange(mode) {
     document.getElementById('wu-high-toggle').classList.toggle('toggled', mode === 'high');
     document.getElementById('wu-range-picker').style.display = 'block';
     document.getElementById('wu-range-label').textContent =
-        mode === 'low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+        mode === 'low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('wu-range-warn').style.display = 'none';
     wuRenderRangeGrid();
 }
@@ -3348,19 +3568,20 @@ function wuRenderRangeGrid() {
 }
 
 function wuSelectNote(midi) {
+    const prevLow = wuCustomLow, prevHigh = wuCustomHigh;
     const warn = document.getElementById('wu-range-warn');
     warn.style.display = 'none';
 
     if (wuRangeMode === 'low') {
         if (wuCustomHigh !== null && midi >= wuCustomHigh) {
-            warn.textContent = '최저음은 최고음보다 낮아야 합니다';
+            warn.textContent = '최저 키는 최고 키보다 낮아야 합니다';
             warn.style.display = 'block';
             return;
         }
         wuCustomLow = midi;
     } else if (wuRangeMode === 'high') {
         if (wuCustomLow !== null && midi <= wuCustomLow) {
-            warn.textContent = '최고음은 최저음보다 높아야 합니다';
+            warn.textContent = '최고 키는 최저 키보다 높아야 합니다';
             warn.style.display = 'block';
             return;
         }
@@ -3369,9 +3590,11 @@ function wuSelectNote(midi) {
 
     wuUpdateRangeDisplay();
     wuRenderRangeGrid();
+    if (wuActive && (prevLow !== wuCustomLow || prevHigh !== wuCustomHigh)) wuJumpToStep(wuStepIdx);
 }
 
 function renderWuSteps() {
+    wuUpdateRangeDisplay();
     const list = document.getElementById('wu-step-list');
     list.innerHTML = WARMUP_STEPS.map((s, i) => {
         let cls = 'wu-step';
@@ -3396,9 +3619,7 @@ async function wuJumpToStep(idx) {
     if (idx < 0 || idx >= WARMUP_STEPS.length) return;
     // If not yet playing, start fresh from this step
     if (!wuActive) {
-        acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출
-        await vfToneStart();
-        await ensurePianoReady();
+        if (!await prepareWarmup('wu')) return;
         wuActive = true;
         wuStepIdx = idx;
         document.getElementById('wu-play-btn').textContent = '⏹ 정지';
@@ -3466,32 +3687,14 @@ function wuPrevStep() {
 }
 
 async function wuStart() {
-    if (wuActive) return;
-    acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출 (iOS Safari 필수)
-    console.log('[WU] play routine clicked — ctx.state:', VF.ctx?.state, 'unlocked:', window.__audioUnlocked);
-    await vfToneStart();      // FIRST: unlock audio within gesture chain (no delays)
-    console.log('[WU] after vfToneStart — ctx.state:', VF.ctx?.state);
-    await ensurePianoReady(); // THEN: wait for piano (may have setTimeout delays)
-    console.log('[WU] piano ready, starting routine');
-
-    wuActive  = true;
-    wuStepIdx = 0;
-    document.getElementById('wu-play-btn').textContent = '⏹ 정지';
-    document.getElementById('wu-play-btn').className   = 'btn btn-red';
-    document.getElementById('wu-play-btn').setAttribute('onclick', 'wuStop()');
-    document.getElementById('wu-status').textContent   = '🔥 워밍업 진행 중...';
-    document.getElementById('wu-status').style.display = 'block';
-    document.getElementById('wu-vis').style.display    = 'block';
-    wuUpdateNavButtons();
-    wuShowCtrlBar();
-
-    wuRunStep();
+    if (!wuActive) return wuJumpToStep(0);
 }
 
 function wuStop() {
+    warmupPending.delete('wu');
     wuActive = false;
     clearTimeout(wuTimer);
-    releaseWakeLock();
+    releaseWarmupIfIdle();
     try { if (piano) piano.releaseAll(); } catch(e) {}
     document.getElementById('wu-play-btn').textContent = '▶️ 워밍업 시작';
     document.getElementById('wu-play-btn').className   = 'btn btn-green';
@@ -3506,6 +3709,8 @@ function wuStop() {
 function wuRunStep() {
     if (!wuActive || wuStepIdx >= WARMUP_STEPS.length) {
         wuActive = false;
+        wuStepIdx = 0;
+        releaseWarmupIfIdle();
         document.getElementById('wu-play-btn').textContent = '▶️ 워밍업 시작';
         document.getElementById('wu-play-btn').className   = 'btn btn-green';
         document.getElementById('wu-play-btn').setAttribute('onclick', 'wuStart()');
@@ -3552,7 +3757,9 @@ function wuPlayNote() {
         const fromMidi = keys[wuKeySeq[prev]].midi, toMidi = keys[wuKeySeq[wuKeyIdx]].midi;
         document.getElementById('wu-status').textContent =
             `🎵 ${keys[wuKeySeq[prev]].label} → ${keys[wuKeySeq[wuKeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (wuActive) wuPlayNote(); }, () => wuActive);
+        // 새 키 목록으로 재시작한 뒤에는 이전 전환의 예약 화음과 콜백을 무시한다.
+        const sequence = wuKeySeq;
+        playChordTransition(fromMidi, toMidi, wuPlayNote, () => wuActive && wuKeySeq === sequence);
         return;
     }
     const rootMidi   = keys[wuKeySeq[wuKeyIdx]].midi;
@@ -3610,7 +3817,7 @@ function wu2GetEffectiveRange(sType) {
     const def = WU2_DEFAULTS[wu2Voice];
     const lo = wu2CustomLow  !== null ? wu2CustomLow  : (is1358 ? def.low1358 : def.low);
     const hi = wu2CustomHigh !== null ? wu2CustomHigh : (is1358 ? def.high1358 : def.high);
-    return { lo, hi };
+    return vfRoutineStepRange(WARMUP2_STEPS[wu2StepIdx], wu2Voice, wu2CustomLow, wu2CustomHigh, lo, hi, false);
 }
 
 function wu2BuildKeysFromRange(sType) {
@@ -3625,6 +3832,7 @@ function wu2BuildKeysFromRange(sType) {
 }
 
 function wu2SetVoice(v) {
+    const changed = v !== wu2Voice || wu2CustomLow !== null || wu2CustomHigh !== null;
     wu2Voice = v;
     wu2CustomLow = null;
     wu2CustomHigh = null;
@@ -3634,26 +3842,23 @@ function wu2SetVoice(v) {
     });
     wu2UpdateRangeDisplay();
     if (wu2RangeMode) wu2RenderRangeGrid();
+    if (wu2Active && changed) wu2JumpToStep(wu2StepIdx);
 }
 
 function wu2UpdateRangeDisplay() {
     const r15 = wu2GetEffectiveRange('1.5oct');
     const rAr = wu2GetEffectiveRange('1358');
-    const lo15 = WU_ALL_NOTES.find(n => n.midi === r15.lo);
-    const hi15 = WU_ALL_NOTES.find(n => n.midi === r15.hi);
-    const loAr = WU_ALL_NOTES.find(n => n.midi === rAr.lo);
-    const hiAr = WU_ALL_NOTES.find(n => n.midi === rAr.hi);
     const isCustom = wu2CustomLow !== null || wu2CustomHigh !== null;
     const prefix = isCustom ? '커스텀' : (wu2Voice === 'male' ? '남성 기본' : '여성 기본');
     document.getElementById('wu2-range-hint').textContent =
-        `${prefix}: ${lo15?.label || '?'} ~ ${hi15?.label || '?'} / Arp: ${loAr?.label || '?'} ~ ${hiAr?.label || '?'}`;
+        `${prefix}: ${vfRoutineRangeLabel(r15)} / Arp: ${vfRoutineRangeLabel(rAr)}`;
     const dispEl = document.getElementById('wu2-range-display');
     if (isCustom) {
         const lo = wu2CustomLow !== null ? WU_ALL_NOTES.find(n => n.midi === wu2CustomLow) : null;
         const hi = wu2CustomHigh !== null ? WU_ALL_NOTES.find(n => n.midi === wu2CustomHigh) : null;
         const parts = [];
-        if (lo) parts.push('최저음: ' + lo.label);
-        if (hi) parts.push('최고음: ' + hi.label);
+        if (lo) parts.push('최저 키: ' + lo.label);
+        if (hi) parts.push('최고 키: ' + hi.label);
         dispEl.textContent = parts.join(' · ');
         dispEl.style.display = 'block';
     } else {
@@ -3674,7 +3879,7 @@ function wu2ToggleRange(mode) {
     document.getElementById('wu2-high-toggle').classList.toggle('toggled', mode === 'high');
     document.getElementById('wu2-range-picker').style.display = 'block';
     document.getElementById('wu2-range-label').textContent =
-        mode === 'low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+        mode === 'low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('wu2-range-warn').style.display = 'none';
     wu2RenderRangeGrid();
 }
@@ -3697,26 +3902,29 @@ function wu2RenderRangeGrid() {
 }
 
 function wu2SelectNote(midi) {
+    const prevLow = wu2CustomLow, prevHigh = wu2CustomHigh;
     const warn = document.getElementById('wu2-range-warn');
     warn.style.display = 'none';
     if (wu2RangeMode === 'low') {
         if (wu2CustomHigh !== null && midi >= wu2CustomHigh) {
-            warn.textContent = '최저음은 최고음보다 낮아야 합니다';
+            warn.textContent = '최저 키는 최고 키보다 낮아야 합니다';
             warn.style.display = 'block'; return;
         }
         wu2CustomLow = midi;
     } else if (wu2RangeMode === 'high') {
         if (wu2CustomLow !== null && midi <= wu2CustomLow) {
-            warn.textContent = '최고음은 최저음보다 높아야 합니다';
+            warn.textContent = '최고 키는 최저 키보다 높아야 합니다';
             warn.style.display = 'block'; return;
         }
         wu2CustomHigh = midi;
     }
     wu2UpdateRangeDisplay();
     wu2RenderRangeGrid();
+    if (wu2Active && (prevLow !== wu2CustomLow || prevHigh !== wu2CustomHigh)) wu2JumpToStep(wu2StepIdx);
 }
 
 function renderWu2Steps() {
+    wu2UpdateRangeDisplay();
     const list = document.getElementById('wu2-step-list');
     list.innerHTML = WARMUP2_STEPS.map((s, i) => {
         let cls = 'wu-step';
@@ -3739,9 +3947,7 @@ function renderWu2Steps() {
 async function wu2JumpToStep(idx) {
     if (idx < 0 || idx >= WARMUP2_STEPS.length) return;
     if (!wu2Active) {
-        acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출
-        await vfToneStart();
-        await ensurePianoReady();
+        if (!await prepareWarmup('wu2')) return;
         wu2Active = true;
         wu2StepIdx = idx;
         document.getElementById('wu2-play-btn').textContent = '⏹ 정지';
@@ -3807,27 +4013,14 @@ function wu2PrevStep() {
 }
 
 async function wu2Start() {
-    if (wu2Active) return;
-    acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출
-    await vfToneStart();
-    await ensurePianoReady();
-    wu2Active  = true;
-    wu2StepIdx = 0;
-    document.getElementById('wu2-play-btn').textContent = '⏹ 정지';
-    document.getElementById('wu2-play-btn').className   = 'btn btn-red';
-    document.getElementById('wu2-play-btn').setAttribute('onclick', 'wu2Stop()');
-    document.getElementById('wu2-status').textContent   = '🔥 워밍업 2 진행 중...';
-    document.getElementById('wu2-status').style.display = 'block';
-    document.getElementById('wu2-vis').style.display    = 'block';
-    wu2UpdateNavButtons();
-    wu2ShowCtrlBar();
-    wu2RunStep();
+    if (!wu2Active) return wu2JumpToStep(0);
 }
 
 function wu2Stop() {
+    warmupPending.delete('wu2');
     wu2Active = false;
     clearTimeout(wu2Timer);
-    releaseWakeLock();
+    releaseWarmupIfIdle();
     try { if (piano) piano.releaseAll(); } catch(e) {}
     document.getElementById('wu2-play-btn').textContent = '▶️ 워밍업 2 시작';
     document.getElementById('wu2-play-btn').className   = 'btn btn-green';
@@ -3842,6 +4035,8 @@ function wu2Stop() {
 function wu2RunStep() {
     if (!wu2Active || wu2StepIdx >= WARMUP2_STEPS.length) {
         wu2Active = false;
+        wu2StepIdx = 0;
+        releaseWarmupIfIdle();
         document.getElementById('wu2-play-btn').textContent = '▶️ 워밍업 2 시작';
         document.getElementById('wu2-play-btn').className   = 'btn btn-green';
         document.getElementById('wu2-play-btn').setAttribute('onclick', 'wu2Start()');
@@ -3884,7 +4079,8 @@ function wu2PlayNote() {
         const fromMidi = keys[wu2KeySeq[prev]].midi, toMidi = keys[wu2KeySeq[wu2KeyIdx]].midi;
         document.getElementById('wu2-status').textContent =
             `🎵 ${keys[wu2KeySeq[prev]].label} → ${keys[wu2KeySeq[wu2KeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (wu2Active) wu2PlayNote(); }, () => wu2Active);
+        const sequence = wu2KeySeq;
+        playChordTransition(fromMidi, toMidi, wu2PlayNote, () => wu2Active && wu2KeySeq === sequence);
         return;
     }
     const rootMidi   = keys[wu2KeySeq[wu2KeyIdx]].midi;
@@ -3932,7 +4128,7 @@ function hvGetEffectiveRange(sType) {
     const d = HV_DEFAULTS[hvVoice];
     const lo = hvCustomLow !== null ? hvCustomLow : (isDesc ? d.lowDesc : is1358 ? d.low1358 : d.low);
     const hi = hvCustomHigh !== null ? hvCustomHigh : (isDesc ? d.highDesc : is1358 ? d.high1358 : d.high);
-    return { lo, hi };
+    return vfRoutineStepRange(HEAVY_STEPS[hvStepIdx], hvVoice, hvCustomLow, hvCustomHigh, lo, hi, isDesc);
 }
 
 function hvBuildKeysFromRange(sType) {
@@ -3954,26 +4150,26 @@ function hvBuildKeysFromRange(sType) {
 }
 
 function hvSetVoice(v) {
+    const changed = v !== hvVoice || hvCustomLow !== null || hvCustomHigh !== null;
     hvVoice = v; hvCustomLow = null; hvCustomHigh = null;
     document.querySelectorAll('#hv-voice-toggle .vtoggle').forEach((b,i) =>
         b.classList.toggle('active', (i===0&&v==='male')||(i===1&&v==='female'))
     );
     hvUpdateRangeDisplay();
     if (hvRangeMode) hvRenderRangeGrid();
+    if (hvActive && changed) hvJumpToStep(hvStepIdx);
 }
 
 function hvUpdateRangeDisplay() {
     const isCustom = hvCustomLow !== null || hvCustomHigh !== null;
-    const r = hvGetEffectiveRange('1.5oct');
-    const lo = WU_ALL_NOTES.find(n=>n.midi===r.lo);
-    const hi = WU_ALL_NOTES.find(n=>n.midi===r.hi);
+    const r = hvGetEffectiveRange(HEAVY_STEPS[hvStepIdx]?.scaleType || '1.5oct');
     const prefix = isCustom ? '커스텀' : (hvVoice==='male' ? '남성 기본' : '여성 기본');
-    document.getElementById('hv-range-hint').textContent = `${prefix}: ${lo?.label||'?'} ~ ${hi?.label||'?'}`;
+    document.getElementById('hv-range-hint').textContent = `${prefix}: ${vfRoutineRangeLabel(r)}`;
     const dispEl = document.getElementById('hv-range-display');
     if (isCustom) {
         const parts = [];
-        if (hvCustomLow !== null) parts.push('최저음: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomLow)?.label||''));
-        if (hvCustomHigh !== null) parts.push('최고음: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomHigh)?.label||''));
+        if (hvCustomLow !== null) parts.push('최저 키: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomLow)?.label||''));
+        if (hvCustomHigh !== null) parts.push('최고 키: ' + (WU_ALL_NOTES.find(n=>n.midi===hvCustomHigh)?.label||''));
         dispEl.textContent = parts.join(' · '); dispEl.style.display = 'block';
     } else { dispEl.style.display = 'none'; }
 }
@@ -3990,7 +4186,7 @@ function hvToggleRange(mode) {
     document.getElementById('hv-low-toggle').classList.toggle('toggled', mode==='low');
     document.getElementById('hv-high-toggle').classList.toggle('toggled', mode==='high');
     document.getElementById('hv-range-picker').style.display = 'block';
-    document.getElementById('hv-range-label').textContent = mode==='low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+    document.getElementById('hv-range-label').textContent = mode==='low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('hv-range-warn').style.display = 'none';
     hvRenderRangeGrid();
 }
@@ -4010,19 +4206,22 @@ function hvRenderRangeGrid() {
 }
 
 function hvSelectNote(midi) {
+    const prevLow = hvCustomLow, prevHigh = hvCustomHigh;
     const warn = document.getElementById('hv-range-warn');
     warn.style.display = 'none';
     if (hvRangeMode==='low') {
-        if (hvCustomHigh!==null && midi>=hvCustomHigh) { warn.textContent='최저음은 최고음보다 낮아야 합니다'; warn.style.display='block'; return; }
+        if (hvCustomHigh!==null && midi>=hvCustomHigh) { warn.textContent='최저 키는 최고 키보다 낮아야 합니다'; warn.style.display='block'; return; }
         hvCustomLow = midi;
     } else {
-        if (hvCustomLow!==null && midi<=hvCustomLow) { warn.textContent='최고음은 최저음보다 높아야 합니다'; warn.style.display='block'; return; }
+        if (hvCustomLow!==null && midi<=hvCustomLow) { warn.textContent='최고 키는 최저 키보다 높아야 합니다'; warn.style.display='block'; return; }
         hvCustomHigh = midi;
     }
     hvUpdateRangeDisplay(); hvRenderRangeGrid();
+    if (hvActive && (prevLow !== hvCustomLow || prevHigh !== hvCustomHigh)) hvJumpToStep(hvStepIdx);
 }
 
 function renderHvSteps() {
+    hvUpdateRangeDisplay();
     const list = document.getElementById('hv-step-list');
     list.innerHTML = HEAVY_STEPS.map((s,i) => {
         let cls = 'wu-step';
@@ -4152,7 +4351,8 @@ function hvPlayNote() {
         const fromMidi = keys[hvKeySeq[prev]].midi, toMidi = keys[hvKeySeq[hvKeyIdx]].midi;
         document.getElementById('hv-status').textContent =
             `🎵 ${keys[hvKeySeq[prev]].label} → ${keys[hvKeySeq[hvKeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (hvActive) hvPlayNote(); }, () => hvActive);
+        const sequence = hvKeySeq;
+        playChordTransition(fromMidi, toMidi, hvPlayNote, () => hvActive && hvKeySeq === sequence);
         return;
     }
     const rootMidi   = keys[hvKeySeq[hvKeyIdx]].midi;
@@ -4199,7 +4399,7 @@ function lvGetEffectiveRange(sType) {
     const d = LV_DEFAULTS[lvVoice];
     const lo = lvCustomLow !== null ? lvCustomLow : (is1358 ? d.low1358 : d.low);
     const hi = lvCustomHigh !== null ? lvCustomHigh : (is1358 ? d.high1358 : d.high);
-    return { lo, hi };
+    return vfRoutineStepRange(LIGHT_STEPS[lvStepIdx], lvVoice, lvCustomLow, lvCustomHigh, lo, hi, false);
 }
 
 function lvBuildKeysFromRange(sType) {
@@ -4213,26 +4413,26 @@ function lvBuildKeysFromRange(sType) {
 }
 
 function lvSetVoice(v) {
+    const changed = v !== lvVoice || lvCustomLow !== null || lvCustomHigh !== null;
     lvVoice = v; lvCustomLow = null; lvCustomHigh = null;
     document.querySelectorAll('#lv-voice-toggle .vtoggle').forEach((b,i) =>
         b.classList.toggle('active', (i===0&&v==='male')||(i===1&&v==='female'))
     );
     lvUpdateRangeDisplay();
     if (lvRangeMode) lvRenderRangeGrid();
+    if (lvActive && changed) lvJumpToStep(lvStepIdx);
 }
 
 function lvUpdateRangeDisplay() {
     const isCustom = lvCustomLow !== null || lvCustomHigh !== null;
-    const r = lvGetEffectiveRange('5tone');
-    const lo = WU_ALL_NOTES.find(n=>n.midi===r.lo);
-    const hi = WU_ALL_NOTES.find(n=>n.midi===r.hi);
+    const r = lvGetEffectiveRange(LIGHT_STEPS[lvStepIdx]?.scaleType || '5tone');
     const prefix = isCustom ? '커스텀' : (lvVoice==='male' ? '남성 기본' : '여성 기본');
-    document.getElementById('lv-range-hint').textContent = `${prefix}: ${lo?.label||'?'} ~ ${hi?.label||'?'}`;
+    document.getElementById('lv-range-hint').textContent = `${prefix}: ${vfRoutineRangeLabel(r)}`;
     const dispEl = document.getElementById('lv-range-display');
     if (isCustom) {
         const parts = [];
-        if (lvCustomLow !== null) parts.push('최저음: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomLow)?.label||''));
-        if (lvCustomHigh !== null) parts.push('최고음: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomHigh)?.label||''));
+        if (lvCustomLow !== null) parts.push('최저 키: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomLow)?.label||''));
+        if (lvCustomHigh !== null) parts.push('최고 키: ' + (WU_ALL_NOTES.find(n=>n.midi===lvCustomHigh)?.label||''));
         dispEl.textContent = parts.join(' · '); dispEl.style.display = 'block';
     } else { dispEl.style.display = 'none'; }
 }
@@ -4249,7 +4449,7 @@ function lvToggleRange(mode) {
     document.getElementById('lv-low-toggle').classList.toggle('toggled', mode==='low');
     document.getElementById('lv-high-toggle').classList.toggle('toggled', mode==='high');
     document.getElementById('lv-range-picker').style.display = 'block';
-    document.getElementById('lv-range-label').textContent = mode==='low' ? '최저음을 선택하세요:' : '최고음을 선택하세요:';
+    document.getElementById('lv-range-label').textContent = mode==='low' ? '최저 기준 키를 선택하세요.' : '최고 기준 키를 선택하세요.';
     document.getElementById('lv-range-warn').style.display = 'none';
     lvRenderRangeGrid();
 }
@@ -4269,19 +4469,22 @@ function lvRenderRangeGrid() {
 }
 
 function lvSelectNote(midi) {
+    const prevLow = lvCustomLow, prevHigh = lvCustomHigh;
     const warn = document.getElementById('lv-range-warn');
     warn.style.display = 'none';
     if (lvRangeMode==='low') {
-        if (lvCustomHigh!==null && midi>=lvCustomHigh) { warn.textContent='최저음은 최고음보다 낮아야 합니다'; warn.style.display='block'; return; }
+        if (lvCustomHigh!==null && midi>=lvCustomHigh) { warn.textContent='최저 키는 최고 키보다 낮아야 합니다'; warn.style.display='block'; return; }
         lvCustomLow = midi;
     } else {
-        if (lvCustomLow!==null && midi<=lvCustomLow) { warn.textContent='최고음은 최저음보다 높아야 합니다'; warn.style.display='block'; return; }
+        if (lvCustomLow!==null && midi<=lvCustomLow) { warn.textContent='최고 키는 최저 키보다 높아야 합니다'; warn.style.display='block'; return; }
         lvCustomHigh = midi;
     }
     lvUpdateRangeDisplay(); lvRenderRangeGrid();
+    if (lvActive && (prevLow !== lvCustomLow || prevHigh !== lvCustomHigh)) lvJumpToStep(lvStepIdx);
 }
 
 function renderLvSteps() {
+    lvUpdateRangeDisplay();
     const list = document.getElementById('lv-step-list');
     list.innerHTML = LIGHT_STEPS.map((s,i) => {
         let cls = 'wu-step';
@@ -4411,7 +4614,8 @@ function lvPlayNote() {
         const fromMidi = keys[lvKeySeq[prev]].midi, toMidi = keys[lvKeySeq[lvKeyIdx]].midi;
         document.getElementById('lv-status').textContent =
             `🎵 ${keys[lvKeySeq[prev]].label} → ${keys[lvKeySeq[lvKeyIdx]].label} 전환 중...`;
-        playChordTransition(fromMidi, toMidi, () => { if (lvActive) lvPlayNote(); }, () => lvActive);
+        const sequence = lvKeySeq;
+        playChordTransition(fromMidi, toMidi, lvPlayNote, () => lvActive && lvKeySeq === sequence);
         return;
     }
     const rootMidi   = keys[lvKeySeq[lvKeyIdx]].midi;
@@ -4488,39 +4692,18 @@ function renderNoteGrid() {
 // ── Ensure piano is ready (init silently if needed) ──
 async function ensurePianoReady() {
     if (piano && pianoReady) return true;
-    if (!piano) {
-        // init piano (will also update exercise-tab UI elements, fine since invisible)
-        initPiano();
+    if (!piano && !pianoLoadFailed) initPiano();
+    const deadline = Date.now() + 8000;
+    while (!pianoReady && !pianoLoadFailed && Date.now() < deadline) {
+        await new Promise(resolve => setTimeout(resolve, 75));
     }
-    // Wait up to 8 s for sampler, then give up and use synth
-    let waited = 0;
-    while (!pianoReady && waited < 8000) {
-        await new Promise(r => setTimeout(r, 250));
-        waited += 250;
-    }
-    if (!pianoReady) {
-        // Last-resort fallback: replace with instant PolySynth
-        try { piano.dispose(); } catch(e){}
-        const fbEQ      = new Tone.EQ3({ low:2, mid:4, high:2, lowFrequency:300, highFrequency:3500 });
-        const fbComp    = new Tone.Compressor({ threshold:-18, ratio:4, attack:0.003, release:0.15, knee:8 });
-        const fbLimiter = new Tone.Limiter(-1);
-        const fbPreGain = new Tone.Volume(12);
-        fbEQ.connect(fbComp);
-        fbComp.connect(fbPreGain);
-        fbPreGain.connect(fbLimiter);
-        fbLimiter.toDestination();
-        piano = new Tone.PolySynth(Tone.Synth, {
-            oscillator: { type:'triangle8' },
-            envelope: { attack:.02, decay:.6, sustain:.4, release:1.8 },
-            volume: 20
-        }).connect(fbEQ);
-        pianoReady = true;
-    }
+    if (!pianoReady) usePianoFallback();
     return true;
 }
 
 // ── Main entry: user clicks a note cell ──
 async function startPitchCheck(midi) {
+    globalThis.vfPitchPiano?.cancel();
     // 진행 중이어도 즉시 취소하고 새로 시작
     if (pcsState !== 'idle') {
         clearInterval(pcsTimer);
@@ -4625,7 +4808,9 @@ async function _pcsStartRecording() {
         const buf = new Float32Array(pcsMicAn.fftSize);
         pcsMicAn.getFloatTimeDomainData(buf);
         const freq = autoCorrelate(buf, VF.ctx.sampleRate);
-        if (freq && freq > 60 && freq < 1400) pcsSamples.push(freq);
+        const valid = freq && freq > 60 && freq < 1400;
+        if (valid) pcsSamples.push(freq);
+        if (!isMicOn) globalThis.vfPitchPiano?.showInput(valid ? freqToNote(freq)?.midi : null);
     }, 80);
 
     // Countdown 3→0 then analyze
@@ -4644,6 +4829,7 @@ async function _pcsStartRecording() {
 }
 
 function _pcsCleanupMic() {
+    if (!isMicOn) globalThis.vfPitchPiano?.showInput(null);
     clearInterval(pcsSampleTmr);
     if (pcsMicAn) { try { pcsMicAn.disconnect(); } catch(e){} }
     if (!isMicOn) vfReleaseMic(); // 음정 탭 마이크가 꺼져 있으면 바로 닫음
@@ -4741,13 +4927,9 @@ document.addEventListener('DOMContentLoaded', () => {
     renderKeys();
     renderNoteGrid();
     renderWuSteps();
-    wuUpdateRangeDisplay();
     renderWu2Steps();
-    wu2UpdateRangeDisplay();
     renderHvSteps();
-    hvUpdateRangeDisplay();
     renderLvSteps();
-    lvUpdateRangeDisplay();
     // init two-toggle button references correctly
     const autoBtn = document.querySelector('#prog-toggle .ttoggle:first-child');
     if (autoBtn) autoBtn.classList.add('active');
@@ -5158,476 +5340,233 @@ function updateSpecInfo(freq, db) {
 // 🎤 RIFF TRAINING MODULE
 // ════════════════════════════════════════════════════════════════
 
-// ── 리프 데이터 ──────────────────────────────────────────────
-// notes: [semitone_offset_from_root, Tone_time_string, duration_string]
-// time  형식: "bar:beat:sixteenth" (0-indexed, 각 bar = 4 beats = 16 sixteenths)
-// rootMidi_male / rootMidi_female: 기본 루트 MIDI
-const RIFFS = [
-    {
-        id: 1,
-        name: 'Basic Run',
-        nameKo: '기본 런',
-        level: 1,
-        levelLabel: '입문',
-        style: 'Soul',
-        desc: '펜타토닉 5음 균일 상행. 모든 R&B의 기초 패턴.',
-        pattern: '1-2-3-2-1',
-        rootMidi_male: 60,    // C4
-        rootMidi_female: 72,  // C5
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "8n"],
-            [2,  "0:0:2", "8n"],
-            [4,  "0:1:0", "8n"],
-            [2,  "0:1:2", "8n"],
-            [0,  "0:2:0", "4n"],
-        ],
-    },
-    {
-        id: 2,
-        name: 'R&B Blue',
-        nameKo: 'R&B 블루',
-        level: 1,
-        levelLabel: '입문',
-        style: 'R&B',
-        desc: 'b3 블루노트 포함. 끊기는 느낌의 R&B 특유 프레이징.',
-        pattern: '1-b3-4-3-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "4n"],
-            [3,  "0:1:0", "8n"],
-            [5,  "0:1:2", "8n"],
-            [4,  "0:2:2", "8n"],
-            [0,  "0:3:0", "4n"],
-        ],
-    },
-    {
-        id: 3,
-        name: 'Fast Run',
-        nameKo: '빠른 멜리즈마',
-        level: 2,
-        levelLabel: '초급',
-        style: 'R&B',
-        desc: '중간에 16분음표 4연타. 속도 60부터 천천히 시작.',
-        pattern: '5-3-2-1-2-3-5',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [7,  "0:0:0", "8n"],
-            [4,  "0:0:2", "8n"],
-            [2,  "0:1:0", "16n"],
-            [0,  "0:1:1", "16n"],
-            [2,  "0:1:2", "16n"],
-            [4,  "0:1:3", "16n"],
-            [7,  "0:2:0", "4n"],
-        ],
-    },
-    {
-        id: 4,
-        name: 'Descending Run',
-        nameKo: '하행 런',
-        level: 2,
-        levelLabel: '초급',
-        style: 'Gospel',
-        desc: '고음에서 빠르게 내려오는 Gospel 특유의 흐름.',
-        pattern: '8-7-5-3-2-1',
-        rootMidi_male: 60,    // C4 → 최고음 C5
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [12, "0:0:0", "16n"],
-            [11, "0:0:1", "16n"],
-            [7,  "0:0:2", "16n"],
-            [4,  "0:0:3", "16n"],
-            [2,  "0:1:0", "8n"],
-            [0,  "0:2:0", "4n"],
-        ],
-    },
-    {
-        id: 15,
-        name: 'Meli Drop',
-        nameKo: '멜리 드롭',
-        level: 2,
-        levelLabel: '초급',
-        style: 'R&B',
-        desc: '빠른 멜리즈마로 올라갔다가 바로 고음에서 하행 런으로 이어지는 콤보. G에서 C5로 점프가 연결 포인트.',
-        pattern: '5-3-2-1-2-3-5 → 8-7-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        recommendedLoopBars: 2,
-        notes: [
-            // ── Bar 0: 빠른 멜리즈마 (Fast Run) ──
-            [7,  "0:0:0", "8n"],   // G  (5)
-            [4,  "0:0:2", "8n"],   // E  (3)
-            [2,  "0:1:0", "16n"],  // D  (2)
-            [0,  "0:1:1", "16n"],  // C  (1)
-            [2,  "0:1:2", "16n"],  // D  (2)
-            [4,  "0:1:3", "16n"],  // E  (3)
-            [7,  "0:2:0", "4n"],   // G  (5) ← 멜리즈마 정점 & 연결 브리지
-            // ── Bar 1: 고음 → 하행 런 (Descending Run) ──
-            [12, "1:0:0", "16n"],  // C5 (8) ← 점프! 하행 시작
-            [11, "1:0:1", "16n"],  // B  (7)
-            [7,  "1:0:2", "16n"],  // G  (5)
-            [4,  "1:0:3", "16n"],  // E  (3)
-            [2,  "1:1:0", "8n"],   // D  (2)
-            [0,  "1:2:0", "4n"],   // C  (1) ← 해결
-        ],
-    },
-    {
-        id: 5,
-        name: 'R&B Core',
-        nameKo: 'R&B 핵심 런',
-        level: 2,
-        levelLabel: '초급',
-        style: 'R&B',
-        desc: '3-5-6 상행 후 빠른 하행. 실전에서 가장 자주 쓰이는 패턴.',
-        pattern: '3-5-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [4,  "0:0:0", "8n"],
-            [7,  "0:0:2", "8n"],
-            [9,  "0:1:0", "8n"],
-            [7,  "0:1:2", "8n"],
-            [4,  "0:2:0", "16n"],
-            [2,  "0:2:1", "16n"],
-            [0,  "0:2:2", "16n"],
-        ],
-    },
-    {
-        id: 6,
-        name: 'Connected Wave',
-        nameKo: '연결 웨이브 런',
-        level: 3,
-        levelLabel: '중급',
-        style: 'R&B',
-        desc: '끊지 않고 쭉 이어가는 2마디 런. 리듬보다 연결감이 핵심.',
-        pattern: '1-2-3-5-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "16n"],
-            [2,  "0:0:1", "16n"],
-            [4,  "0:0:2", "16n"],
-            [7,  "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [7,  "0:1:1", "16n"],
-            [4,  "0:1:2", "16n"],
-            [2,  "0:1:3", "16n"],
-            [0,  "0:2:0", "8n"],
-        ],
-    },
-    {
-        id: 7,
-        name: 'Rolling Turn',
-        nameKo: '롤링 턴 런',
-        level: 3,
-        levelLabel: '중급',
-        style: 'R&B',
-        desc: '중간에 되감기듯 말리는 연속 런. 혀 꼬이듯 흐르면 성공.',
-        pattern: '3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [4,  "0:0:0", "16n"],
-            [7,  "0:0:1", "16n"],
-            [9,  "0:0:2", "16n"],
-            [12, "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [7,  "0:1:1", "16n"],
-            [4,  "0:1:2", "16n"],
-            [2,  "0:1:3", "16n"],
-            [0,  "0:2:0", "8n"],
-        ],
-    },
-    {
-        id: 16,
-        name: 'Circuit Run',
-        nameKo: '서킷 런',
-        level: 3,
-        levelLabel: '상급',
-        style: 'R&B',
-        desc: '빠른 멜리즈마 → 연결 웨이브 → 하행 런 → 롤링 턴 4개 패턴을 4마디로 연결. 상급 첫 관문.',
-        pattern: '5-3-2-1-2-3-5 / 1-2-3-5-6-5-3-2-1 / 8-7-5-3-2-1 / 3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 72,
-        recommendedLoopBars: 4,
-        notes: [
-            // ── Bar 0: 빠른 멜리즈마 ──
-            [7,  "0:0:0", "8n"],   // G  (5)
-            [4,  "0:0:2", "8n"],   // E  (3)
-            [2,  "0:1:0", "16n"],  // D  (2) ─┐ 16분음표 버스트
-            [0,  "0:1:1", "16n"],  // C  (1)  │
-            [2,  "0:1:2", "16n"],  // D  (2)  │
-            [4,  "0:1:3", "16n"],  // E  (3) ─┘
-            [7,  "0:2:0", "8n"],   // G  (5) ← 정점
-            // ── Bar 1: 연결 웨이브 (all 16th) ──
-            [0,  "1:0:0", "16n"],  // C  (1)
-            [2,  "1:0:1", "16n"],  // D  (2)
-            [4,  "1:0:2", "16n"],  // E  (3)
-            [7,  "1:0:3", "16n"],  // G  (5)
-            [9,  "1:1:0", "16n"],  // A  (6) ← 웨이브 정점
-            [7,  "1:1:1", "16n"],  // G  (5)
-            [4,  "1:1:2", "16n"],  // E  (3)
-            [2,  "1:1:3", "16n"],  // D  (2)
-            [0,  "1:2:0", "8n"],   // C  (1) ← 웨이브 착지
-            // ── Bar 2: 고음 점프 → 하행 런 ──
-            [12, "2:0:0", "16n"],  // C5 (8) ← 옥타브 점프!
-            [11, "2:0:1", "16n"],  // B  (7)
-            [7,  "2:0:2", "16n"],  // G  (5)
-            [4,  "2:0:3", "16n"],  // E  (3)
-            [2,  "2:1:0", "8n"],   // D  (2)
-            [0,  "2:2:0", "8n"],   // C  (1) ← 하행 착지
-            // ── Bar 3: 롤링 턴 런 + 최종 해결 ──
-            [4,  "3:0:0", "16n"],  // E  (3)
-            [7,  "3:0:1", "16n"],  // G  (5)
-            [9,  "3:0:2", "16n"],  // A  (6)
-            [12, "3:0:3", "16n"],  // C5 (8) ← 롤링 정점
-            [9,  "3:1:0", "16n"],  // A  (6)
-            [7,  "3:1:1", "16n"],  // G  (5)
-            [4,  "3:1:2", "16n"],  // E  (3)
-            [2,  "3:1:3", "16n"],  // D  (2)
-            [0,  "3:2:0", "4n"],   // C  (1) ← 최종 해결
-        ],
-    },
-    {
-        id: 8,
-        name: 'Spiral Flow',
-        nameKo: '스파이럴 플로우',
-        level: 4,
-        levelLabel: '상급',
-        style: 'Gospel',
-        desc: '위로 감았다가 바로 아래로 풀리는 연속형 런. 안 끊기는 호흡이 중요.',
-        pattern: '1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "16n"],
-            [2,  "0:0:1", "16n"],
-            [4,  "0:0:2", "16n"],
-            [7,  "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [12, "0:1:1", "16n"],
-            [9,  "0:1:2", "16n"],
-            [7,  "0:1:3", "16n"],
-            [4,  "0:2:0", "16n"],
-            [2,  "0:2:1", "16n"],
-            [0,  "0:2:2", "8n"],
-        ],
-    },
-    {
-        id: 9,
-        name: 'Endless Run',
-        nameKo: '엔들리스 런',
-        level: 4,
-        levelLabel: '상급',
-        style: 'R&B',
-        desc: '정말 안 끊고 밀어야 하는 긴 4마디 런. 느리게부터 시작해야 함.',
-        pattern: '1-2-3-5-6-5-3-2 / 3-5-6-8-6-5-3-2 / 1-2-3-5-6-5-3-2 / 3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 80,
-        notes: [
-            [0,  "0:0:0", "16n"],
-            [2,  "0:0:1", "16n"],
-            [4,  "0:0:2", "16n"],
-            [7,  "0:0:3", "16n"],
-            [9,  "0:1:0", "16n"],
-            [7,  "0:1:1", "16n"],
-            [4,  "0:1:2", "16n"],
-            [2,  "0:1:3", "16n"],
-            [4,  "1:0:0", "16n"],
-            [7,  "1:0:1", "16n"],
-            [9,  "1:0:2", "16n"],
-            [12, "1:0:3", "16n"],
-            [9,  "1:1:0", "16n"],
-            [7,  "1:1:1", "16n"],
-            [4,  "1:1:2", "16n"],
-            [2,  "1:1:3", "16n"],
-            [0,  "2:0:0", "16n"],
-            [2,  "2:0:1", "16n"],
-            [4,  "2:0:2", "16n"],
-            [7,  "2:0:3", "16n"],
-            [9,  "2:1:0", "16n"],
-            [7,  "2:1:1", "16n"],
-            [4,  "2:1:2", "16n"],
-            [2,  "2:1:3", "16n"],
-            [4,  "3:0:0", "16n"],
-            [2,  "3:0:1", "16n"],
-            [0,  "3:0:2", "8n"],
-        ],
-        recommendedLoopBars: 2,
-    },
-    {
-        id: 10,
-        name: 'Gospel Stream 4',
-        nameKo: '가스펠 스트림 4',
-        level: 4,
-        levelLabel: '상급',
-        style: 'Gospel',
-        desc: '4마디를 끊지 않고 밀어가는 상급 연속 런. 연결감과 일정한 압력이 핵심.',
-        pattern: '1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 58,
-        recommendedLoopBars: 2,
-        notes: [
-            [0,"0:0:0","16n"],[2,"0:0:1","16n"],[4,"0:0:2","16n"],[7,"0:0:3","16n"],
-            [9,"0:1:0","16n"],[12,"0:1:1","16n"],[14,"0:1:2","16n"],[12,"0:1:3","16n"],
-            [9,"0:2:0","16n"],[7,"0:2:1","16n"],[4,"0:2:2","16n"],[2,"0:2:3","16n"],
-            [0,"0:3:0","16n"],[2,"0:3:1","16n"],[4,"0:3:2","16n"],[7,"0:3:3","16n"],
-            [9,"1:0:0","16n"],[12,"1:0:1","16n"],[14,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [9,"1:1:0","16n"],[7,"1:1:1","16n"],[4,"1:1:2","16n"],[2,"1:1:3","16n"],
-            [0,"1:2:0","16n"],[2,"1:2:1","16n"],[4,"1:2:2","16n"],[7,"1:2:3","16n"],
-            [9,"1:3:0","16n"],[12,"1:3:1","16n"],[9,"1:3:2","16n"],[7,"1:3:3","16n"],
-            [4,"2:0:0","16n"],[2,"2:0:1","16n"],[0,"2:0:2","16n"],[2,"2:0:3","16n"],
-            [4,"2:1:0","16n"],[7,"2:1:1","16n"],[9,"2:1:2","16n"],[12,"2:1:3","16n"],
-            [9,"2:2:0","16n"],[7,"2:2:1","16n"],[4,"2:2:2","16n"],[2,"2:2:3","16n"],
-            [0,"2:3:0","16n"],[2,"2:3:1","16n"],[4,"2:3:2","16n"],[7,"2:3:3","16n"],
-            [9,"3:0:0","16n"],[12,"3:0:1","16n"],[9,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [4,"3:1:0","16n"],[2,"3:1:1","16n"],[0,"3:1:2","16n"],[2,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[7,"3:2:1","16n"],[9,"3:2:2","16n"],[7,"3:2:3","16n"],
-            [4,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 11,
-        name: 'Return Fire 4',
-        nameKo: '리턴 파이어 4',
-        level: 4,
-        levelLabel: '상급',
-        style: 'Gospel',
-        desc: '위로 강하게 갔다가 말리듯 되돌아오는 4마디 런. 중간 회전이 많아 더 어렵다.',
-        pattern: '3-5-6-8-9-8-6-5-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-5-3-2-1-2-3-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 56,
-        recommendedLoopBars: 2,
-        notes: [
-            [4,"0:0:0","16n"],[7,"0:0:1","16n"],[9,"0:0:2","16n"],[12,"0:0:3","16n"],
-            [14,"0:1:0","16n"],[12,"0:1:1","16n"],[9,"0:1:2","16n"],[7,"0:1:3","16n"],
-            [4,"0:2:0","16n"],[7,"0:2:1","16n"],[9,"0:2:2","16n"],[12,"0:2:3","16n"],
-            [14,"0:3:0","16n"],[12,"0:3:1","16n"],[9,"0:3:2","16n"],[7,"0:3:3","16n"],
-            [4,"1:0:0","16n"],[2,"1:0:1","16n"],[0,"1:0:2","16n"],[2,"1:0:3","16n"],
-            [4,"1:1:0","16n"],[7,"1:1:1","16n"],[9,"1:1:2","16n"],[7,"1:1:3","16n"],
-            [4,"1:2:0","16n"],[2,"1:2:1","16n"],[0,"1:2:2","16n"],[2,"1:2:3","16n"],
-            [4,"1:3:0","16n"],[7,"1:3:1","16n"],[4,"1:3:2","16n"],[2,"1:3:3","16n"],
-            [0,"2:0:0","16n"],[2,"2:0:1","16n"],[4,"2:0:2","16n"],[7,"2:0:3","16n"],
-            [9,"2:1:0","16n"],[12,"2:1:1","16n"],[14,"2:1:2","16n"],[12,"2:1:3","16n"],
-            [9,"2:2:0","16n"],[7,"2:2:1","16n"],[4,"2:2:2","16n"],[2,"2:2:3","16n"],
-            [0,"2:3:0","16n"],[2,"2:3:1","16n"],[4,"2:3:2","16n"],[7,"2:3:3","16n"],
-            [9,"3:0:0","16n"],[7,"3:0:1","16n"],[4,"3:0:2","16n"],[2,"3:0:3","16n"],
-            [0,"3:1:0","16n"],[2,"3:1:1","16n"],[4,"3:1:2","16n"],[7,"3:1:3","16n"],
-            [9,"3:2:0","16n"],[7,"3:2:1","16n"],[4,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [0,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 12,
-        name: 'Black Church Endless',
-        nameKo: '블랙처치 엔들리스',
-        level: 5,
-        levelLabel: '최상급',
-        style: 'Gospel',
-        desc: '최상급 4마디 연속 런. 정말 쉬지 않고 굴러가야 하는 타입.',
-        pattern: '1-2-3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 52,
-        recommendedLoopBars: 2,
-        notes: [
-            [0,"0:0:0","16n"],[2,"0:0:1","16n"],[4,"0:0:2","16n"],[7,"0:0:3","16n"],
-            [9,"0:1:0","16n"],[12,"0:1:1","16n"],[14,"0:1:2","16n"],[16,"0:1:3","16n"],
-            [14,"0:2:0","16n"],[12,"0:2:1","16n"],[9,"0:2:2","16n"],[7,"0:2:3","16n"],
-            [4,"0:3:0","16n"],[2,"0:3:1","16n"],[0,"0:3:2","16n"],[2,"0:3:3","16n"],
-            [4,"1:0:0","16n"],[7,"1:0:1","16n"],[9,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [14,"1:1:0","16n"],[12,"1:1:1","16n"],[9,"1:1:2","16n"],[7,"1:1:3","16n"],
-            [4,"1:2:0","16n"],[2,"1:2:1","16n"],[0,"1:2:2","16n"],[2,"1:2:3","16n"],
-            [4,"1:3:0","16n"],[7,"1:3:1","16n"],[9,"1:3:2","16n"],[12,"1:3:3","16n"],
-            [9,"2:0:0","16n"],[7,"2:0:1","16n"],[4,"2:0:2","16n"],[2,"2:0:3","16n"],
-            [0,"2:1:0","16n"],[2,"2:1:1","16n"],[4,"2:1:2","16n"],[7,"2:1:3","16n"],
-            [9,"2:2:0","16n"],[12,"2:2:1","16n"],[14,"2:2:2","16n"],[12,"2:2:3","16n"],
-            [9,"2:3:0","16n"],[7,"2:3:1","16n"],[4,"2:3:2","16n"],[2,"2:3:3","16n"],
-            [0,"3:0:0","16n"],[2,"3:0:1","16n"],[4,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [9,"3:1:0","16n"],[12,"3:1:1","16n"],[9,"3:1:2","16n"],[7,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[2,"3:2:1","16n"],[0,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [4,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 13,
-        name: 'True 4-Bar Boss',
-        nameKo: '트루 4마디 보스런',
-        level: 5,
-        levelLabel: '최상급',
-        style: 'Gospel',
-        desc: '상급보다 확실히 어렵게 만든 4마디 풀런. 거의 전체가 연속 16분음표다.',
-        pattern: '3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-9-8-6-5-3-2-1-2-3-5-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 50,
-        recommendedLoopBars: 2,
-        notes: [
-            [4,"0:0:0","16n"],[7,"0:0:1","16n"],[9,"0:0:2","16n"],[12,"0:0:3","16n"],
-            [14,"0:1:0","16n"],[16,"0:1:1","16n"],[14,"0:1:2","16n"],[12,"0:1:3","16n"],
-            [9,"0:2:0","16n"],[7,"0:2:1","16n"],[4,"0:2:2","16n"],[2,"0:2:3","16n"],
-            [0,"0:3:0","16n"],[2,"0:3:1","16n"],[4,"0:3:2","16n"],[7,"0:3:3","16n"],
-            [9,"1:0:0","16n"],[12,"1:0:1","16n"],[14,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [9,"1:1:0","16n"],[7,"1:1:1","16n"],[4,"1:1:2","16n"],[2,"1:1:3","16n"],
-            [0,"1:2:0","16n"],[2,"1:2:1","16n"],[4,"1:2:2","16n"],[7,"1:2:3","16n"],
-            [9,"1:3:0","16n"],[7,"1:3:1","16n"],[4,"1:3:2","16n"],[2,"1:3:3","16n"],
-            [0,"2:0:0","16n"],[2,"2:0:1","16n"],[4,"2:0:2","16n"],[7,"2:0:3","16n"],
-            [9,"2:1:0","16n"],[12,"2:1:1","16n"],[14,"2:1:2","16n"],[16,"2:1:3","16n"],
-            [14,"2:2:0","16n"],[12,"2:2:1","16n"],[9,"2:2:2","16n"],[7,"2:2:3","16n"],
-            [4,"2:3:0","16n"],[2,"2:3:1","16n"],[0,"2:3:2","16n"],[2,"2:3:3","16n"],
-            [4,"3:0:0","16n"],[7,"3:0:1","16n"],[9,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [4,"3:1:0","16n"],[2,"3:1:1","16n"],[0,"3:1:2","16n"],[2,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[7,"3:2:1","16n"],[4,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [0,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
-    {
-        id: 14,
-        name: '4-Bar Monster Chain',
-        nameKo: '4마디 몬스터 체인',
-        level: 5,
-        levelLabel: '최상급',
-        style: 'Gospel',
-        desc: '앱 안에서 제일 어렵게 써먹을 수 있는 연속형 리프. 상급은 이 정도는 돼야 한다.',
-        pattern: '1-2-3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-9-10-9-8-6-5-3-2-1-2-3-5-6-8-6-5-3-2-1',
-        rootMidi_male: 60,
-        rootMidi_female: 72,
-        bpmDefault: 48,
-        recommendedLoopBars: 2,
-        notes: [
-            [0,"0:0:0","16n"],[2,"0:0:1","16n"],[4,"0:0:2","16n"],[7,"0:0:3","16n"],
-            [9,"0:1:0","16n"],[12,"0:1:1","16n"],[14,"0:1:2","16n"],[16,"0:1:3","16n"],
-            [14,"0:2:0","16n"],[12,"0:2:1","16n"],[9,"0:2:2","16n"],[7,"0:2:3","16n"],
-            [4,"0:3:0","16n"],[2,"0:3:1","16n"],[0,"0:3:2","16n"],[2,"0:3:3","16n"],
-            [4,"1:0:0","16n"],[7,"1:0:1","16n"],[9,"1:0:2","16n"],[12,"1:0:3","16n"],
-            [14,"1:1:0","16n"],[16,"1:1:1","16n"],[14,"1:1:2","16n"],[12,"1:1:3","16n"],
-            [9,"1:2:0","16n"],[7,"1:2:1","16n"],[4,"1:2:2","16n"],[2,"1:2:3","16n"],
-            [0,"1:3:0","16n"],[2,"1:3:1","16n"],[4,"1:3:2","16n"],[7,"1:3:3","16n"],
-            [9,"2:0:0","16n"],[12,"2:0:1","16n"],[9,"2:0:2","16n"],[7,"2:0:3","16n"],
-            [4,"2:1:0","16n"],[2,"2:1:1","16n"],[0,"2:1:2","16n"],[2,"2:1:3","16n"],
-            [4,"2:2:0","16n"],[7,"2:2:1","16n"],[9,"2:2:2","16n"],[12,"2:2:3","16n"],
-            [9,"2:3:0","16n"],[7,"2:3:1","16n"],[4,"2:3:2","16n"],[2,"2:3:3","16n"],
-            [0,"3:0:0","16n"],[2,"3:0:1","16n"],[4,"3:0:2","16n"],[7,"3:0:3","16n"],
-            [9,"3:1:0","16n"],[12,"3:1:1","16n"],[9,"3:1:2","16n"],[7,"3:1:3","16n"],
-            [4,"3:2:0","16n"],[2,"3:2:1","16n"],[0,"3:2:2","16n"],[2,"3:2:3","16n"],
-            [4,"3:3:0","16n"],[2,"3:3:1","16n"],[0,"3:3:2","8n"],
-        ],
-    },
+// ── 리프 데이터 (v0.10 재설계) ─────────────────────────────────
+// 기준: 실제 R&B·가스펠 가수/코치들이 쓰는 펜타토닉·블루스 계열 패턴
+// 표기: 메이저 디그리 (1=으뜸음). '7,' 처럼 콤마가 붙으면 아래 옥타브.
+// 시간 단위: tick (1박 = 12 tick, 16분 = 3, 16분 셋잇단/6연음 = 2)
+// 원칙: 마지막 도착음(코드톤)이 강박(1박·3박)에 떨어지도록 시작 박을 자동 계산.
+//       중간 도착음도 반드시 정박. 장식(턴·그레이스·스쿱·폴·플립)은 옵션 레이어.
+const RIFF_DEG = {
+    '5,':-5, '6,':-3, 'b7,':-2, '7,':-1,
+    '1':0, 'b2':1, '2':2, 'b3':3, '3':4, '4':5, 'b5':6, '5':7, '6':9, 'b7':10, '7':11,
+    '8':12, '9':14, 'b10':15, '10':16, '11':17, '12':19, '13':21, '15':24,
+};
+const RIFF_DEG_LABEL = d => d.replace(/^b/, '♭').replace(/,$/, '↓');
+// 리듬: 16=16분(4개씩), 16t=16분 셋잇단(3개씩), 6=6연음(6개씩)
+const RIFF_RHYTHM = {
+    '16':  { tick: 3, group: 4, label: '16분' },
+    '16t': { tick: 2, group: 3, label: '16분 셋잇단' },
+    '6':   { tick: 2, group: 6, label: '6연음' },
+};
+const RIFF_SCALE = {
+    majp:  '메이저 펜타토닉',
+    minp:  '마이너 펜타토닉',
+    blues: '블루스',
+    dia:   '온음계(연습용)',
+    gosp:  '가스펠 크로매틱',
+    mix:   '펜타+블루스',
+};
+
+// seg: run(달리는 음) → land(도착음, hold tick 동안 유지)
+//   r: 리듬 키, d: 음마다 직접 지정한 tick (r 대신), mark: {runIndex: '플립'} 표시
+const RIFF_DEFS = [
+    // ── 입문 ──
+    { id:101, name:'Pent Step', nameKo:'펜타 스텝', level:1, scale:'majp', style:'Soul', bpm:66,
+      desc:'1-2-3을 오르내리고 1도로 착지. 펜타토닉 런의 가장 작은 단위.',
+      segs:[ { run:['1','2','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:102, name:'Five Down', nameKo:'5도 하행', level:1, scale:'dia', style:'Pop', bpm:66,
+      desc:'5도에서 1도까지 한 칸씩. 온음계 왕복은 음정 정확도 점검용으로만.',
+      segs:[ { run:['5','4','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:103, name:'Riff 65321', nameKo:'리프 65321', level:1, scale:'majp', style:'R&B', bpm:66,
+      desc:'가장 범용적인 R&B 리프. 프레이즈 끝을 장식할 때 제일 먼저 꺼내는 패턴.',
+      segs:[ { run:['6','5','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:104, name:'Turn', nameKo:'턴', level:1, scale:'dia', style:'R&B', bpm:66,
+      desc:'윗음-제자리-아랫음-제자리. 긴 음 끝을 감아 주는 기본 장식.',
+      segs:[ { run:['2','1','7,'], r:'16', land:'1', hold:24 } ] },
+
+    // ── 초급 ──
+    { id:201, name:'65 Bounce', nameKo:'65 바운스', level:2, scale:'majp', style:'R&B', bpm:66,
+      desc:'6-5를 두 번 튕긴 뒤 3-2-1. 셋잇단 3개씩 끊어 연습.',
+      segs:[ { run:['6','5','6','5','3','2'], r:'16t', land:'1', hold:24 } ] },
+    { id:202, name:'653 Twist', nameKo:'653 트위스트', level:2, scale:'majp', style:'R&B', bpm:66,
+      desc:'6-5-3으로 내려와 2-3-2로 한 번 꼬고 1도 착지.',
+      segs:[ { run:['6','5','3','2','3','2'], r:'16t', land:'1', hold:24 } ] },
+    { id:203, name:'353 Hook', nameKo:'353 훅', level:2, scale:'majp', style:'Soul', bpm:70,
+      desc:'3도에서 5도로 살짝 튕겼다가 내려오는 짧은 훅.',
+      segs:[ { run:['3','5','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:204, name:'Arpeggio Run', nameKo:'아르페지오 런', level:2, scale:'majp', style:'R&B', bpm:66,
+      desc:'1-3-5 화음을 밟고 5-4-3-2로 흘러 1도 착지. 4개씩 두 덩어리.',
+      segs:[ { run:['1','3','5','3','5','4','3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:205, name:'Minor Pent Round', nameKo:'마이너 펜타 왕복', level:2, scale:'minp', style:'R&B', bpm:66,
+      desc:'1-♭3-4-5-♭7 올라갔다 내려오기. 마이너 곡 리프의 재료.',
+      segs:[ { run:['1','b3','4','5','b7','5','4','b3'], r:'16', land:'1', hold:24 } ] },
+
+    // ── 중급 ──
+    { id:301, name:'Blues Drop', nameKo:'블루스 드롭', level:3, scale:'minp', style:'R&B', bpm:66,
+      desc:'높은 1도에서 ♭7-5-4-♭3으로 떨어져 1도 착지. ♭3에서 반 박 머문다.',
+      segs:[ { run:['8','b7','5','4','b3'], d:[3,3,3,3,6], land:'1', hold:24 } ] },
+    { id:302, name:'Top Shake', nameKo:'톱 쉐이크', level:3, scale:'dia', style:'Gospel', bpm:66,
+      desc:'높은 1도와 7도를 흔든 뒤 6을 거쳐 5도 착지.',
+      segs:[ { run:['8','7','8','7','6'], d:[3,3,3,3,6], land:'5', hold:24 } ] },
+    { id:303, name:'Blue Scoop', nameKo:'블루 스쿱', level:3, scale:'blues', style:'Soul', bpm:66,
+      desc:'♭3에서 3으로 끌어올린 뒤 2-1. 블루노트 색채의 핵심.',
+      segs:[ { run:['b3','3','2'], d:[2,4,6], land:'1', hold:24 } ] },
+    { id:304, name:'Octave Arc', nameKo:'옥타브 아크', level:3, scale:'majp', style:'R&B', bpm:66,
+      desc:'1-3-5-8로 옥타브를 올라 5-3-2로 내려온다. 정점(8)에서 힘 빼기.',
+      segs:[ { run:['1','3','5','8','5','3','2'], d:[3,3,3,3,3,3,6], land:'1', hold:24 } ] },
+    { id:305, name:'Flat Five Drop', nameKo:'♭5 블루스 드롭', level:3, scale:'blues', style:'R&B', bpm:60,
+      desc:'8-♭7-5-♭5-4-♭3을 6연음 한 박에. ♭5를 스치듯 지나간다.',
+      segs:[ { run:['8','b7','5','b5','4','b3'], r:'6', land:'1', hold:24 } ] },
+
+    // ── 상급 ──
+    { id:401, name:'Two-Octave Pent', nameKo:'2옥타브 펜타', level:4, scale:'majp', style:'Gospel', bpm:56,
+      desc:'펜타토닉으로 2옥타브를 올라갔다 내려온다. 6연음 6개씩 네 덩어리.',
+      segs:[ { run:['1','2','3','5','6','8', '9','10','12','13','15','13',
+                    '12','10','9','8','6','5', '6','5','3','2','3','2'], r:'6', land:'1', hold:24 } ] },
+    { id:402, name:'Gospel Chromatic', nameKo:'가스펠 크로매틱 런', level:4, scale:'gosp', style:'Gospel', bpm:60,
+      desc:'5-6-♭7-7로 반음씩 올라 8, 내려올 때 ♭5·♭3 경과음을 지난다.',
+      segs:[ { run:['5','6','b7','7', '8','6','5','b5', '4','3','b3','2'], r:'16', land:'1', hold:24 } ] },
+    { id:403, name:'Flip & Cry', nameKo:'플립 & 크라이', level:4, scale:'mix', style:'R&B', bpm:60,
+      desc:'5→8 도약에서 가볍게 뒤집고(플립), 8→♭7에서 울듯이 꺾는다(크라이).',
+      segs:[ { run:['5','8','6','5','3', '8','b7','5','3','2'], d:[3,3,3,3,6, 3,3,3,3,6],
+               mark:{ 1:'플립', 6:'크라이' }, land:'1', hold:24 } ] },
+    { id:404, name:'Combo Chain 2', nameKo:'2마디 콤보 체인', level:4, scale:'mix', style:'R&B', bpm:60,
+      desc:'65 바운스 → 마이너 펜타 왕복. 중간 착지(1도)에서 숨 고르지 말고 이어간다.',
+      segs:[ { run:['6','5','6','5','3','2'], r:'16t', land:'1', hold:12 },
+             { run:['1','b3','4','5','b7','5','4','b3'], r:'16', land:'1', hold:24 } ] },
+
+    // ── 최상급 ──
+    { id:501, name:'Combo Chain 4', nameKo:'4마디 콤보 체인', level:5, scale:'mix', style:'Gospel', bpm:56,
+      desc:'바운스 → 옥타브 아크 → ♭5 드롭 → 가스펠 크로매틱. 착지마다 정박을 지킨다.',
+      segs:[ { run:['6','5','6','5','3','2'], r:'16t', land:'1', hold:12 },
+             { run:['1','3','5','8','5','3','2'], d:[3,3,3,3,3,3,6], land:'1', hold:12 },
+             { run:['8','b7','5','b5','4','b3'], r:'6', land:'1', hold:12 },
+             { run:['5','6','b7','7', '8','6','5','b5', '4','3','b3','2'], r:'16', land:'1', hold:24 } ] },
 ];
+const RIFF_LEVEL_LABEL = ['', '입문', '초급', '중급', '상급', '최상급'];
+
+// 시작 위치 라벨 (예: "1마디 2박 뒷박")
+function riffPosLabel(tick) {
+    const bar = Math.floor(tick / 48), beat = Math.floor((tick % 48) / 12), off = tick % 12;
+    const offTxt = off === 0 ? '' : off === 6 ? ' 뒷박' : off % 3 === 0 ? ` ${off / 3 + 1}번째 16분` : ` ${off / 2 + 1}번째 6연음`;
+    return `${bar + 1}마디 ${beat + 1}박${offTxt}`;
+}
+
+// 정의 → 재생용 데이터로 변환
+function riffCompile(def) {
+    const ev = [];      // {deg, semi, t, dur, kind:'run'|'land'|'end', mark, chunk}
+    const chunks = [];  // [startIdx, endIdx] (endIdx = 이어지는 도착/다음 음 포함)
+    let t = 0, preLen = 0;
+    def.segs.forEach((s, si) => {
+        const rh = s.r ? RIFF_RHYTHM[s.r] : null;
+        const durs = s.d || s.run.map(() => rh.tick);
+        const group = rh ? rh.group : 4;
+        s.run.forEach((deg, i) => {
+            if (i % group === 0) chunks.push([ev.length, Math.min(ev.length + group, ev.length + s.run.length - i)]);
+            ev.push({ deg, semi: RIFF_DEG[deg], t, dur: durs[i], kind:'run', mark: s.mark && s.mark[i] });
+            t += durs[i];
+        });
+        const last = si === def.segs.length - 1;
+        if (last) preLen = t;
+        ev.push({ deg: s.land, semi: RIFF_DEG[s.land], t, dur: s.hold, kind: last ? 'end' : 'land' });
+        t += s.hold;
+    });
+    // 마지막 도착음이 강박(1·3박 = 24 tick 배수)에 오도록 시작 이동
+    const arrive = Math.ceil(preLen / 24) * 24;
+    const shift = arrive - preLen;
+    ev.forEach(e => { e.t += shift; });
+    const end = t + shift;
+    const semis = ev.map(e => e.semi);
+    const lo = Math.min(...semis), hi = Math.max(...semis);
+    // 음역: 남성 꼭대기 G4 근처, 여성 꼭대기 E5 근처 (키 ±5반음으로 조정)
+    const rootMale   = Math.max(43 - lo, Math.min(55, 67 - hi));
+    const rootFemale = Math.max(52 - lo, Math.min(64, 76 - hi));
+    const rhythms = [...new Set(def.segs.map(s => s.r ? RIFF_RHYTHM[s.r].label : s.d.every(x => x % 3 === 0) ? '16분' : '스쿱 리듬'))];
+    const pattern = def.segs.map(s => s.run.map((d, i) => RIFF_DEG_LABEL(d) + (s.mark && s.mark[i] ? `(${s.mark[i]})` : '')).join('-') + '→' + RIFF_DEG_LABEL(s.land)).join(' / ');
+    return {
+        id: def.id, name: def.name, nameKo: def.nameKo, level: def.level,
+        levelLabel: RIFF_LEVEL_LABEL[def.level], style: def.style, desc: def.desc,
+        scale: RIFF_SCALE[def.scale], rhythmLabel: rhythms.join('·'),
+        pattern, startTick: ev[0].t, arriveTick: arrive, startLabel: riffPosLabel(ev[0].t),
+        rootMidi_male: rootMale, rootMidi_female: rootFemale,
+        bpmDefault: def.bpm, recommendedLoopBars: end <= 96 ? 2 : 4,
+        events: ev, chunks, endTick: end,
+    };
+}
+const RIFFS = RIFF_DEFS.map(riffCompile);
+
+// ── 장식 레이어 (옵션) ──
+// 도착음/정점에만 붙이는 짧은 꾸밈음. 원래 박 위치는 유지한다.
+const RIFF_ORNAMENTS = [
+    ['turn',  '턴',      '마지막 도착음을 윗음-제자리-아랫음으로 감기'],
+    ['grace', '그레이스', '도착음 바로 앞에 윗음 한 번 스치기'],
+    ['scoop', '스쿱',    '도착음을 반음 아래에서 끌어올리기'],
+    ['fall',  '폴',      '마지막 음 끝을 아래로 떨어뜨리기'],
+    ['flip',  '플립',    '정점 음에서 윗음으로 살짝 뒤집기'],
+];
+let riffOrn   = {};        // { turn:true, ... }
+let riffChunk = 0;         // 0 = 전체, n = n번째 덩어리
+
+function riffUpper(semi) { const pc = ((semi % 12) + 12) % 12; return semi + (pc === 4 || pc === 11 ? 1 : 2); }
+function riffLower(semi) { const pc = ((semi % 12) + 12) % 12; return semi - (pc === 0 || pc === 5 ? 1 : 2); }
+
+// 현재 설정(구간·장식)으로 재생할 음 목록: [semi, t(16분 단위), dur(16분 단위), info]
+function riffBuildNotes(riff) {
+    let ev = riff.events.map(e => ({ ...e }));
+    if (riffChunk > 0 && riff.chunks[riffChunk - 1]) {
+        // 덩어리 + 이어지는 음 1개(연결음)만, 1박부터
+        const [a, b] = riff.chunks[riffChunk - 1];
+        ev = ev.slice(a, b + 1);
+        const t0 = ev[0].t;
+        ev.forEach(e => { e.t -= t0; });
+        const tail = ev[ev.length - 1];
+        tail.kind = 'end'; tail.dur = Math.max(tail.dur, 12);
+    }
+    const out = [];
+    const peak = Math.max(...ev.filter(e => e.kind === 'run').map(e => e.semi));
+    let flipped = false;
+    ev.forEach((e, i) => {
+        const isLand = e.kind === 'land' || e.kind === 'end';
+        const prev = out[out.length - 1];
+        let t = e.t, dur = e.dur;
+        // 그레이스: 앞 음 끝 1 tick을 빌려 윗음
+        if (riffOrn.grace && isLand && prev && prev.dur > 1.5) {
+            prev.dur -= 1;
+            const up = riffUpper(e.semi);
+            out.push({ semi: prev.semi === up ? riffLower(e.semi) : up, t: t - 1, dur: 1, orn: true });
+        }
+        // 스쿱: 박 위에서 반음 아래 → 원음
+        if (riffOrn.scoop && isLand && dur >= 6) {
+            out.push({ semi: e.semi - 1, t, dur: 1, orn: true });
+            t += 1; dur -= 1;
+        }
+        if (riffOrn.flip && !flipped && e.kind === 'run' && e.semi === peak && dur >= 3) {
+            flipped = true;
+            const h = dur / 2;
+            out.push({ semi: e.semi, t, dur: h, deg: e.deg, mark: e.mark });
+            out.push({ semi: riffUpper(e.semi), t: t + h, dur: h, orn: true });
+            return;
+        }
+        if (riffOrn.turn && e.kind === 'end' && dur >= 12) {
+            out.push({ semi: e.semi, t, dur: 2, deg: e.deg, land: true });
+            out.push({ semi: riffUpper(e.semi), t: t + 2, dur: 1, orn: true });
+            out.push({ semi: e.semi, t: t + 3, dur: 1, orn: true });
+            out.push({ semi: riffLower(e.semi), t: t + 4, dur: 1, orn: true });
+            t += 5; dur -= 5;
+            out.push({ semi: e.semi, t, dur, orn: true, hold: true });
+        } else {
+            out.push({ semi: e.semi, t, dur, deg: e.deg, mark: e.mark, land: isLand });
+        }
+        if (riffOrn.fall && e.kind === 'end' && dur >= 9) {
+            const last = out[out.length - 1];
+            last.dur -= 3;
+            out.push({ semi: e.semi - 2, t: last.t + last.dur, dur: 1.5, orn: true });
+            out.push({ semi: e.semi - 5, t: last.t + last.dur + 1.5, dur: 1.5, orn: true });
+        }
+    });
+    // tick → 16분 단위
+    return out.map(n => [n.semi, n.t / 3, n.dur / 3, n]);
+}
 
 // 드럼 패턴 (16스텝 = 1마디, 각 인덱스 = 16분음표)
 // 0=beat1, 4=beat2, 8=beat3, 12=beat4
@@ -5654,6 +5593,8 @@ let riffActive      = false;
 let riffCountingIn  = false;
 let riffVoice       = 'male';
 let riffCurrentId   = null;
+let riffNotes        = [];     // 현재 재생 음 목록 (구간·장식 반영)
+let riffPendingNotes = null;   // 재생 중 변경 → 다음 루프에서 적용
 let riffBpm         = 80;
 let riffPendingBpm  = null;
 let riffKeyOffset   = 0;       // -5 ~ +5 반음
@@ -5711,7 +5652,8 @@ function riffInitDrums() {
 
 // ── 타이밍 헬퍼 ───────────────────────────────────────────────
 function riffTimeToMs(timeStr) {
-    // "bar:beat:sixteenth" → ms  (예: "0:1:2" = beat1 + 2sixteenths)
+    // 숫자 = 16분음표 단위 / 문자열 "bar:beat:sixteenth"
+    if (typeof timeStr === 'number') return timeStr * 60000 / riffBpm / 4;
     const p = timeStr.split(':').map(Number);
     const s16 = 60000 / riffBpm / 4;
     return ((p[0]||0) * 16 + (p[1]||0) * 4 + (p[2]||0)) * s16;
@@ -5719,6 +5661,7 @@ function riffTimeToMs(timeStr) {
 function riffDurToSec(dur) {
     // Tone.js 기간 문자열 → 초 (BPM 기준)
     const beat = 60 / riffBpm;
+    if (typeof dur === 'number') return dur * beat / 4;
     const map  = { '1n':beat*4, '2n':beat*2, '4n':beat, '8n':beat/2, '16n':beat/4, '32n':beat/8 };
     return map[dur] ?? beat / 2;
 }
@@ -5731,7 +5674,7 @@ function riffRenderList() {
         <div class="riff-card" onclick="riffSelectRiff(${r.id})">
             <div class="riff-card-left">
                 <div class="riff-card-name">${r.nameKo} <span style="font-size:.75rem;color:var(--muted);">${r.name}</span></div>
-                <div class="riff-card-meta">${r.style} · ${r.pattern}</div>
+                <div class="riff-card-meta">${r.scale} · ${r.rhythmLabel} · ${r.pattern}</div>
                 <div class="riff-card-desc">${r.desc}</div>
             </div>
             <span class="riff-level-badge riff-level-${r.level}">${r.levelLabel}</span>
@@ -5753,6 +5696,8 @@ function riffSelectRiff(id) {
     if (!r) return;
     riffCurrentId  = id;
     riffKeyOffset  = 0;
+    riffChunk      = 0;
+    riffNotes      = riffBuildNotes(r);
     riffBpm        = r.bpmDefault;
     riffPendingBpm = null;
     riffPendingKey = null;
@@ -5762,7 +5707,11 @@ function riffSelectRiff(id) {
 
     // 헤더
     document.getElementById('riff-train-name').textContent = `${r.nameKo} (${r.name})`;
-    document.getElementById('riff-train-meta').textContent = `${r.style} · ${r.levelLabel} · 패턴: ${r.pattern}`;
+    document.getElementById('riff-train-meta').textContent = `${r.levelLabel} · ${r.scale} · ${r.rhythmLabel} · 시작 ${r.startLabel} → 도착음이 ${riffPosLabel(r.arriveTick)}에`;
+    document.getElementById('riff-train-pattern').textContent = r.pattern;
+    document.getElementById('riff-train-desc').textContent = r.desc;
+    riffRenderChunkRow(r);
+    riffRenderOrnRow();
 
     // 노트 도트 초기 렌더
     riffRenderDots(r);
@@ -5785,12 +5734,17 @@ function riffRenderDots(riff) {
     const root = riff[riffVoice === 'male' ? 'rootMidi_male' : 'rootMidi_female'] + riffKeyOffset;
     const container = document.getElementById('riff-note-dots');
     if (!container) return;
-    container.innerHTML = riff.notes.map((n, i) => {
+    container.innerHTML = riffNotes.map((n, i) => {
         const midi = root + n[0];
         const { en, ko } = riffMidiToName(midi);
-        return `<div class="riff-dot" id="riff-dot-${i}">
+        const info = n[3] || {};
+        const cls = info.orn ? ' orn' : info.land ? ' land' : '';
+        const deg = info.deg ? RIFF_DEG_LABEL(info.deg) : '';
+        return `<div class="riff-dot${cls}" id="riff-dot-${i}">
             <div class="rd-ko">${ko}</div>
             <div class="rd-en">${en}</div>
+            ${deg ? `<div class="rd-deg">${deg}</div>` : ''}
+            ${info.mark ? `<div class="rd-mark">${info.mark}</div>` : ''}
         </div>`;
     }).join('');
 }
@@ -5806,7 +5760,8 @@ function riffHighlightDot(idx, totalNotes) {
     const riff = RIFFS.find(x => x.id === riffCurrentId);
     if (!riff) return;
     const root = riff[riffVoice === 'male' ? 'rootMidi_male' : 'rootMidi_female'] + riffKeyOffset;
-    const midi = root + riff.notes[idx][0];
+    if (!riffNotes[idx]) return;
+    const midi = root + riffNotes[idx][0];
     const { en, ko } = riffMidiToName(midi);
     document.getElementById('riff-note-big').textContent = en;
     document.getElementById('riff-note-kor').textContent = ko;
@@ -5952,8 +5907,13 @@ function riffSchedulePiano(riff, loopNum) {
     const loopMs    = riffLoopBars * 16 * s16Ms;
     const loopStart = riffT0 + loopNum * loopMs;
 
-    riff.notes.forEach((n, i) => {
-        if (riffTimeToMs(n[1]) >= loopMs) return; // 루프 길이 초과 노트 건너뜀
+    if (loopNum > 0 && riffPendingNotes) {
+        riffNotes = riffPendingNotes; riffPendingNotes = null;
+        riffRenderDots(riff);
+    }
+    const notes = riffNotes;
+    notes.forEach((n, i) => {
+        if (riffTimeToMs(n[1]) >= loopMs - 1) return; // 루프 길이 초과 노트 건너뜀
         const target = loopStart + riffTimeToMs(n[1]);
         const delay  = Math.max(0, target - Date.now());
         const t = setTimeout(() => {
@@ -5962,7 +5922,7 @@ function riffSchedulePiano(riff, loopNum) {
                 const midi = root + n[0];
                 try { piano.triggerAttackRelease(midiToTone(midi), riffDurToSec(n[2])); } catch(e) {}
             }
-            riffHighlightDot(i, riff.notes.length);
+            riffHighlightDot(i, notes.length);
         }, delay);
         riffNoteTimers.push(t);
     });
@@ -6061,14 +6021,63 @@ function riffStop() {
 
     // 노트 하이라이트 초기화
     const riff = RIFFS.find(x => x.id === riffCurrentId);
+    if (riff && riffPendingNotes) { riffNotes = riffPendingNotes; riffPendingNotes = null; riffRenderDots(riff); }
     if (riff) {
-        for (let i = 0; i < riff.notes.length; i++) {
+        for (let i = 0; i < riffNotes.length; i++) {
             const d = document.getElementById('riff-dot-' + i);
             if (d) d.classList.remove('active', 'done');
         }
     }
     document.getElementById('riff-note-big').textContent = '—';
     document.getElementById('riff-note-kor').textContent = '대기 중';
+}
+
+// ── 구간(덩어리) 연습 ─────────────────────────────────────────
+function riffRenderChunkRow(riff) {
+    const row = document.getElementById('riff-chunk-row');
+    if (!row) return;
+    const btns = [`<button class="riff-bpm-btn${riffChunk === 0 ? ' active' : ''}" onclick="riffSetChunk(0)">전체</button>`];
+    if (riff.chunks.length > 1) {
+        riff.chunks.forEach((c, i) => {
+            const degs = riff.events.slice(c[0], c[1]).map(e => RIFF_DEG_LABEL(e.deg)).join('-');
+            btns.push(`<button class="riff-bpm-btn${riffChunk === i + 1 ? ' active' : ''}" onclick="riffSetChunk(${i + 1})" title="${degs}">${i + 1}</button>`);
+        });
+    }
+    row.innerHTML = `<span class="riff-ctrl-label">구간</span>${btns.join('')}`;
+    const hint = document.getElementById('riff-chunk-hint');
+    if (hint) {
+        if (riffChunk > 0) {
+            const c = riff.chunks[riffChunk - 1];
+            const ev = riff.events.slice(c[0], c[1] + 1).map(e => RIFF_DEG_LABEL(e.deg));
+            hint.textContent = `${riffChunk}번 덩어리: ${ev.slice(0, -1).join('-')} → 이어지는 음 ${ev[ev.length - 1]}까지`;
+        } else {
+            hint.textContent = riff.chunks.length > 1 ? '덩어리 번호를 누르면 그 부분만 반복해요.' : '짧은 패턴이라 한 덩어리예요.';
+        }
+    }
+}
+function riffSetChunk(n) {
+    const riff = RIFFS.find(x => x.id === riffCurrentId);
+    if (!riff) return;
+    riffChunk = n;
+    riffApplyNotes(riff);
+    riffRenderChunkRow(riff);
+}
+function riffRenderOrnRow() {
+    const row = document.getElementById('riff-orn-row');
+    if (!row) return;
+    row.innerHTML = `<span class="riff-ctrl-label">장식</span>` + RIFF_ORNAMENTS.map(([k, t, tip]) =>
+        `<button class="riff-bpm-btn${riffOrn[k] ? ' active' : ''}" onclick="riffToggleOrn('${k}')" title="${tip}">${t}</button>`).join('');
+}
+function riffToggleOrn(k) {
+    riffOrn[k] = !riffOrn[k];
+    const riff = RIFFS.find(x => x.id === riffCurrentId);
+    if (riff) riffApplyNotes(riff);
+    riffRenderOrnRow();
+}
+function riffApplyNotes(riff) {
+    const notes = riffBuildNotes(riff);
+    if (riffActive) { riffPendingNotes = notes; }
+    else { riffNotes = notes; riffRenderDots(riff); }
 }
 
 // ── 마이크 토글 (기존 toggleMic 재사용 + riff 전용 UI 동기화) ──
@@ -6156,6 +6165,11 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="scale-sheet-pattern" id="scale-sheet-pattern"></div>
     <div class="scale-sheet-desc" id="scale-sheet-desc"></div>
 </div>
+<script src="pitch-piano.js"></script>
+<script src="vf-plus.js"></script>
+<script src="practice.js"></script>
+<script src="routine-admin.js"></script>
+<script src="first-warmup.js"></script>
 <!-- vf-app-loader: 보컬핏 앱의 미리보기 모드에서만 앱 화면 파일을 불러옵니다. 홈페이지에서는 아무 일도 하지 않습니다. -->
 <script>
 (function () {

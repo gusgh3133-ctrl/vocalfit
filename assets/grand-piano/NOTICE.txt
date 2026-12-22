@@ -1,0 +1,7 @@
+Salamander Grand Piano v3 (Yamaha C5), Alexander Holm
+CC BY 3.0 Unported — https://creativecommons.org/licenses/by/3.0/
+Source distribution: https://github.com/sfzinstruments/SalamanderGrandPiano/tree/3382bf9496bba2486f5ab0de55a264d1dfc38404
+Instrument notes: https://sfzinstruments.github.io/pianos/salamander/
+Practice bank: Samples/*v7.flac, trimmed, gain adjusted, faded, resampled to 44.1 kHz, converted to MP3.
+First-note examples: F#3v7 and D#4v7 from the same distribution, transposed to G3 and D4 respectively; shortened, faded, gain adjusted, and converted to MP3.
+Studio copyright covers studio-created UI and text only, not the source audio. No endorsement is implied.

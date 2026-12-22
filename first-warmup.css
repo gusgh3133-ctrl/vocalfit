@@ -1,0 +1,13 @@
+/* © 2026 보컬핏 스튜디오. 보컬핏을 위해 제작한 카드에 한합니다. */
+.vf-first-warmup {box-sizing:border-box; margin:12px 0 16px; padding:clamp(16px,4vw,26px); border:1px solid #d1deef; border-radius:18px; background:linear-gradient(135deg,#f4f8fe,#fff 76%); color:#142842; min-width:0;}
+.vf-first-warmup h2 {margin:0 0 7px; color:#142842; font-size:clamp(1.2rem,4.2vw,1.55rem); line-height:1.35; letter-spacing:-.035em;}
+.vf-first-warmup p {margin:0; font-size:.91rem; line-height:1.55; word-break:keep-all;}
+.vf-first-warmup .vf-fw-kicker {margin-bottom:6px; color:#425c7d; font-size:.72rem; font-weight:800; letter-spacing:.07em;}
+.vf-fw-actions {display:flex; align-items:center; flex-wrap:wrap; gap:8px 13px; margin-top:14px;}
+.vf-fw-actions button {font:inherit; font-weight:750; min-height:44px; padding:8px 14px; border-radius:10px; cursor:pointer;}
+.vf-fw-play {background:#183b62;color:#fff;border:1px solid #183b62;}
+.vf-fw-more {background:#fff;color:#183b62;border:1px solid #b3c6dd;}
+.vf-fw-actions button:focus-visible {outline:3px solid #457eb5;outline-offset:2px;}
+.vf-first-warmup .vf-fw-status {color:#415776; margin-top:9px; font-size:.82rem; min-height:1.3em;}
+.vf-piano-credit {margin-top:8px;padding-inline:12px;color:inherit;font-size:.75rem;line-height:1.55;overflow-wrap:anywhere;}
+.vf-piano-credit a {color:inherit;text-decoration:underline;}
