@@ -90,9 +90,6 @@
 #practice-section .pr-check input { margin-top: 3px; width: 16px; height: 16px; flex-shrink: 0; }
 #practice-section .pr-consent { margin-top: 16px; padding: 10px 12px; border-radius: 8px; background: var(--card2); }
 #practice-section .pr-row-top { align-items: flex-start; margin-top: 4px; }
-#practice-section .pr-tips { margin: 8px 0 4px; font-size: .8rem; color: var(--text2); }
-#practice-section .pr-tips summary { cursor: pointer; font-weight: 700; color: var(--text); }
-#practice-section .pr-tips ul { margin: 6px 0 0; padding-left: 18px; line-height: 1.7; }
 #practice-section .pr-status { display: flex; align-items: center; gap: 6px; margin-top: 10px; font-size: .75rem; color: var(--muted); flex-wrap: wrap; }
 #practice-section .pr-status span.on { color: var(--green); font-weight: 700; }
 #practice-section .pr-status i { width: 14px; height: 1px; background: var(--border); }

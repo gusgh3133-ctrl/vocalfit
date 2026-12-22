@@ -142,10 +142,8 @@
             ${tile('write', '✏️', '피드백 신청', '글 쓰고 녹음 올리기', 'main')}
             ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : '이 기기에 저장된 글')}
             ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}
-            ${tile('tips', '🎧', '녹음 잘하는 법', '좋은 피드백 받는 팁')}
             ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') : ''}
         </div>
-        ${S.showTips ? `<div class="card">${TIPS.replace('<details class="pr-tips">', '<details class="pr-tips" open>')}</div>` : ''}
         ${myList.length ? `<div class="card"><div class="card-label">📂 내 피드백</div><div class="pr-list">${myList.map(itemHtml).join('')}</div></div>` : ''}
         <div class="card pr-steps-card">
             <div class="card-label">이렇게 진행돼요</div>
@@ -235,15 +233,6 @@
         </div>`;
     }
 
-    const TIPS = `<details class="pr-tips"><summary>🎧 녹음 잘하는 법</summary>
-        <ul>
-            <li>조용한 방에서, 폰은 입에서 한 뼘~30cm 떨어뜨려 주세요.</li>
-            <li>반주는 작게, 내 목소리가 더 크게 들리도록 해 주세요.</li>
-            <li>1~3분이면 충분해요. <b>막히는 구간</b>이 꼭 들어가게 해 주세요.</li>
-            <li>목이 피곤한 날보다 컨디션 괜찮은 날 녹음해 주세요.</li>
-            <li>영상이면 얼굴·목·어깨가 보이게 찍어 주시면 더 정확해요.</li>
-        </ul></details>`;
-
     function viewWrite() {
         const d = S.draft, cs = d.concerns || [];
         return `<div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>피드백 신청</b></div>
@@ -286,7 +275,6 @@
             <div class="pr-field-label">녹음본 올리기 <span class="pr-opt">(선택)</span></div>
             <div class="pr-help">지금 바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 골라 주세요. 글을 올릴 때 같이 올라가요.</div>
             <div class="pr-help pr-limit">${LIMIT_TXT}</div>
-            ${TIPS}
             <div id="pr-media">${mediaBox()}</div>
 
             <label class="pr-check pr-consent"><input type="checkbox" data-dc="consent" ${d.consent ? 'checked' : ''}> 올린 글과 녹음은 <b>코치가 피드백을 위해서만</b> 보고 들어요. 글을 지우면 녹음도 함께 지워져요. (동의)</label>
@@ -474,7 +462,7 @@
         <div class="card">
             <div class="card-label">🎤 ${admin ? '학생 녹음' : '내 녹음'} <span class="pr-opt">${studentV.length}/${MAX_MEDIA}</span></div>
             ${!admin ? `<div class="pr-help">바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 올려 주세요. 연습한 뒤 다시 녹음해 올리면 전후를 비교할 수 있어요.</div>
-            <div class="pr-help pr-limit">${LIMIT_TXT}</div>${TIPS}
+            <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox(true)}</div>` : ''}
             <div class="pr-voices">${studentV.length ? studentV.map((v, i) => mediaItem(v, `${i + 1}번째`, true)).join('')
                 : `<div class="pr-muted" style="margin-top:8px;">${admin ? '아직 학생이 올린 녹음이 없어요.' : '아직 올린 녹음이 없어요.'}</div>`}</div>
@@ -834,7 +822,6 @@
             else loadList('home');
             break;
         case 'home': S.mineOnly = false; S.q = ''; S.view = 'home'; S.msg = ''; render(); break;
-        case 'tips': S.showTips = !S.showTips; render(); break;
         case 'find': S.mineOnly = false; S.q = ''; S.backTo = 'list'; S.view = 'list'; S.msg = ''; render(); setTimeout(() => { const i = document.getElementById('pr-q'); if (i) i.focus(); }, 50); break;
         case 'manage': S.mineOnly = false; S.view = 'list'; S.msg = ''; render(); break;
         case 'mine': {
