@@ -23,8 +23,7 @@
         busy: false,
         msg: '',
         draft: {},          // 글쓰기 입력값 (다시 그려도 유지)
-        pending: [],        // 올릴 준비가 된 녹음·파일 [{blob, name, type, size, kind, url}]
-        rec: null,          // 녹음 중 상태
+        pending: [],        // 선택한 음성·동영상 파일 [{blob, name, type, size, kind, url}]
         progress: '',
         filter: 'all', q: '',
         planDraft: null, coachDraft: null, dirty: false, cmtDraft: '', others: [],
@@ -39,8 +38,8 @@
     const CONCERNS = ['고음', '목이 쉬어요', '음정', '호흡', '발음', '음색', '성구 전환', '리듬·박자', '곡 연습', '오디션·공연'];
     const myPosts = () => { try { return JSON.parse(localStorage.getItem('vfMyPosts') || '{}'); } catch { return {}; } };
     const saveMyPost = (id, pw) => { try { const m = myPosts(); if (pw) m[id] = pw; else delete m[id]; localStorage.setItem('vfMyPosts', JSON.stringify(m)); } catch {} };
-    const MAX_MEDIA = 5, MAX_BYTES = 200 * 1024 * 1024, MAX_REC_SEC = 300;
-    const LIMIT_TXT = `📌 글 하나에 ${MAX_MEDIA}개까지 · 파일 하나 200MB까지 · 바로 녹음은 최대 ${MAX_REC_SEC / 60}분`;
+    const MAX_MEDIA = 5, MAX_BYTES = 200 * 1024 * 1024;
+    const LIMIT_TXT = `📌 글 하나에 ${MAX_MEDIA}개까지 · 파일 하나 200MB까지`;
     const adminPw = () => { try { return sessionStorage.getItem('vfPracticeAdmin') || ''; } catch { return ''; } };
     const setAdminPw = v => { try { v ? sessionStorage.setItem('vfPracticeAdmin', v) : sessionStorage.removeItem('vfPracticeAdmin'); } catch {} };
 
@@ -55,14 +54,13 @@
     let sessionVersion = 0;
     function endAdminSession(forced = false) {
         if (!forced) {
-            if ((S.dirty || S.pending.length || S.rec) &&
-                !confirm('저장하지 않은 플랜이나 녹음이 있어요. 변경을 버리고 로그아웃할까요?')) return;
+            if ((S.dirty || S.pending.length) &&
+                !confirm('저장하지 않은 플랜이나 올리지 않은 파일이 있어요. 변경을 버리고 로그아웃할까요?')) return;
             if (!window.dispatchEvent(new Event('vf-before-logout', { cancelable: true }))) return;
         }
         sessionVersion++;
         setAdminPw('');
         try { sessionStorage.removeItem('vfAdminEntry'); } catch {}
-        if (S.rec) recStop();
         clearPending();
         Object.assign(S, {
             role: null, pw: '', post: null, posts: [], others: [], authId: null,
@@ -129,8 +127,8 @@
 
     function viewHome() {
         const admin = !!adminPw();
-        const mine = myPosts();
-        const myList = S.posts.filter(p => mine[p.id]);
+        const mine = admin ? null : myPosts();
+        const myList = mine ? S.posts.filter(p => mine[p.id]) : [];
         const news = S.posts.filter(p => p.newVoice || p.newComment || !p.seen).length;
         const tile = (act, icon, t, sub, cls = '') => `<button class="pr-tile ${cls}" data-act="${act}"><span class="pr-tile-ic">${icon}</span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
         return `<div class="pr-hero">
@@ -139,10 +137,10 @@
         </div>
         ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}
         <div class="pr-tiles">
-            ${tile('write', '✏️', '피드백 신청', '글 쓰고 녹음 올리기', 'main')}
-            ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : '이 기기에 저장된 글')}
-            ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}
-            ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') : ''}
+            ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') : `
+                ${tile('write', '✏️', '피드백 신청', '글 쓰고 파일 올리기', 'main')}
+                ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : '이 기기에 저장된 글')}
+                ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}`}
         </div>
         ${myList.length ? `<div class="card"><div class="card-label">📂 내 피드백</div><div class="pr-list">${myList.map(itemHtml).join('')}</div></div>` : ''}
         <div class="card pr-steps-card">
@@ -151,7 +149,7 @@
                 <div><b>1</b><span>요청 글 쓰기</span></div>
                 <div><b>2</b><span>녹음·영상 올리기</span></div>
                 <div><b>3</b><span>코치가 연습 플랜 작성</span></div>
-                <div><b>4</b><span>연습 후 다시 녹음</span></div>
+                <div><b>4</b><span>연습 후 파일 추가</span></div>
             </div>
         </div>
         <div class="card pr-class">
@@ -272,8 +270,8 @@
                         `<option value="${t}" ${d.practiceTime === t ? 'selected' : ''}>${t || '선택'}</option>`).join('')}</select></div>
             </div>
 
-            <div class="pr-field-label">녹음본 올리기 <span class="pr-opt">(선택)</span></div>
-            <div class="pr-help">지금 바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 골라 주세요. 글을 올릴 때 같이 올라가요.</div>
+            <div class="pr-field-label">음성·동영상 첨부 <span class="pr-opt">(선택)</span></div>
+            <div class="pr-help">기기에 저장된 음성이나 동영상을 선택해 주세요. 글을 올리면 함께 첨부돼요.</div>
             <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox()}</div>
 
@@ -334,10 +332,22 @@
         const voicing = pr.mode === 'combo' && v.CONS_NOTE[pr.c] ? v.CONS_NOTE[pr.c] : '';
         return [pr.read, voicing, v.FEEL_SHORT[pr.feel]].filter(Boolean).join(', ');
     }
+    const rangeLabel = s => `시작 키 ${s.low || '—'} → 탑 노트 ${s.top || '—'}`;
+    const rangeReversed = s => s.low && s.top && NOTES.indexOf(s.top) < NOTES.indexOf(s.low);
+    const copyFields = {
+        range: { low: '시작 키', top: '탑 노트' },
+        pace: { bpm: '속도(BPM)', reps: '횟수·세트' },
+    };
     function slotEdit(s, i) {
         const v = P();
         const mode = pronModeOf(s), pr = s.pron || {};
         const opts = scaleOptions();
+        const copyButton = (group, label) => i === 0 ? '' : `
+            <div class="pf-copy-row">
+                <button type="button" class="pf-copy-btn" data-copy-prev="${group}" ${S.busy ? 'disabled' : ''}
+                    aria-label="${i}번 ${label} 복사 → ${i + 1}번">${i}번 ${label} 복사</button>
+                <span class="pf-copy-status" role="status"></span>
+            </div>`;
         const noteTiles = (field, cur) => {
             const octs = [2, 3, 4, 5, 6];
             return `<div class="pf-notes" role="radiogroup">
@@ -377,10 +387,12 @@
                     ${opts.map(([k, t]) => { const [nm, sm] = t.split(' · '); return `<button class="pf-k pf-sc${s.scale === k ? ' on' : ''}" data-pf="scale" data-v="${k}"><b>${esc(nm)}</b>${sm ? `<i>${esc(sm)}</i>` : ''}</button>`; }).join('')}
                 </div>
                 <input class="pr-input" data-f="scaleCustom" maxlength="60" value="${esc(s.scaleCustom)}" placeholder="패턴 이름이나 메모 (예: 리프 65321, 1-3-5-3-1)">
-                <label class="pr-l">음역 설정 <span class="pf-sub">시작 키 ${esc(s.low || '—')} → 탑 노트 ${esc(s.top || '—')}</span></label>
+                <label class="pr-l">음역 설정 <span class="pf-sub pf-range-value">${esc(rangeLabel(s))}</span></label>
+                ${copyButton('range', '음역')}
                 <div class="pf-sub">시작 키</div>${noteTiles('low', s.low)}
                 <div class="pf-sub">탑 노트 · 목표 음이며 재생 상한에는 적용되지 않아요.</div>${noteTiles('top', s.top)}
-                ${s.low && s.top && NOTES.indexOf(s.top) < NOTES.indexOf(s.low) ? '<div class="pf-warn">탑 노트가 시작음보다 낮아요. 의도한 게 아니면 다시 골라 주세요.</div>' : ''}
+                <div class="pf-warn" ${rangeReversed(s) ? '' : 'hidden'}>탑 노트가 시작음보다 낮아요. 의도한 게 아니면 다시 골라 주세요.</div>
+                ${copyButton('pace', '속도·횟수·세트')}
                 <div class="pr-row">
                     <div style="flex:1;"><label class="pr-l">속도 (BPM)</label>
                         <input class="pr-input" data-f="bpm" type="number" inputmode="numeric" min="30" max="200" value="${s.bpm ?? ''}" placeholder="예: 80"></div>
@@ -393,6 +405,58 @@
                 <textarea class="pr-input pr-text sm" data-f="note" maxlength="300" placeholder="예: 탑에서 턱 힘 빼기">${esc(s.note)}</textarea>
             </div>
         </div>`;
+    }
+
+    // 화면의 최신 입력값을 읽고 선택한 두 칸만 갱신한다. 첨부 플레이어와 다른 입력은 유지한다.
+    function copyPrevious(button, planInput) {
+        if (!isCoachMode() || !adminPw() || S.busy || !button.isConnected) return;
+        const row = button.closest('.pr-slot.edit');
+        const i = Number(row?.dataset.slot);
+        const group = button.dataset.copyPrev;
+        if (!Number.isInteger(i) || i < 1 || i >= SLOTS || !Object.prototype.hasOwnProperty.call(copyFields, group)) return;
+        const prev = root().querySelector(`.pr-slot.edit[data-slot="${i - 1}"]`);
+        if (!prev) return;
+        const status = button.nextElementSibling;
+        const changes = [];
+        let hasValue = false;
+        for (const [key, label] of Object.entries(copyFields[group])) {
+            const selector = `[data-f="${key}"]`;
+            const source = prev.querySelector(selector), target = row.querySelector(selector);
+            const value = source.value;
+            if (key === 'bpm' && (source.validity?.badInput || (value && (!/^\d+$/.test(value) || +value < 30 || +value > 200)))) {
+                status.textContent = `${i}번 속도를 30~200 사이 정수로 입력해 주세요.`;
+                return;
+            }
+            if (!value.trim()) continue;
+            if (group === 'range' && !NOTES.includes(value)) {
+                status.textContent = `${i}번 ${label}를 다시 선택해 주세요.`;
+                return;
+            }
+            hasValue = true;
+            if (value !== target.value) changes.push({ target, value, label });
+        }
+        if (!changes.length) {
+            status.textContent = hasValue ? '이미 같은 값이에요.' : `${i}번에 복사할 값이 없어요.`;
+            return;
+        }
+        const overwrite = changes.filter(c => c.target.value || c.target.validity?.badInput);
+        if (overwrite.length && !confirm(`${i + 1}번의 ${overwrite.map(c => c.label).join(', ')} 값을 ${i}번 값으로 덮어쓸까요?`)) {
+            status.textContent = '복사를 취소했어요.';
+            return;
+        }
+        for (const { target, value } of changes) target.value = value;
+        planInput();
+        if (group === 'range') {
+            const slot = S.planDraft[i];
+            row.querySelector('.pf-range-value').textContent = rangeLabel(slot);
+            row.querySelector('.pf-warn').hidden = !rangeReversed(slot);
+            row.querySelectorAll('[data-pf="low"], [data-pf="top"]').forEach(b => {
+                const selected = b.dataset.v === slot[b.dataset.pf];
+                b.classList.toggle('on', selected);
+                b.setAttribute('aria-pressed', String(selected));
+            });
+        }
+        status.textContent = `${changes.map(c => c.label).join(', ')} 복사 완료`;
     }
 
     // 칸 클릭 → 그 칸의 값을 바꾸고 다시 그림 (저장 전까지는 화면 초안만 바뀜)
@@ -461,7 +525,7 @@
 
         <div class="card">
             <div class="card-label">🎤 ${admin ? '학생 녹음' : '내 녹음'} <span class="pr-opt">${studentV.length}/${MAX_MEDIA}</span></div>
-            ${!admin ? `<div class="pr-help">바로 녹음하거나, 폰에 있는 녹음·동영상 파일을 올려 주세요. 연습한 뒤 다시 녹음해 올리면 전후를 비교할 수 있어요.</div>
+            ${!admin ? `<div class="pr-help">기기에 저장된 음성이나 동영상을 올려 주세요. 연습 전후의 파일을 올리면 비교할 수 있어요.</div>
             <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox(true)}</div>` : ''}
             <div class="pr-voices">${studentV.length ? studentV.map((v, i) => mediaItem(v, `${i + 1}번째`, true)).join('')
@@ -486,7 +550,7 @@
 
         <div class="card">
             <div class="card-label">🗣 코치 피드백 녹음 <span class="pr-opt">${coachV.length}/${MAX_MEDIA}</span></div>
-            ${admin ? `<div class="pr-help">말로 설명하거나 시범을 녹음·영상으로 남겨 주세요. 학생은 듣기만 할 수 있어요.</div>
+            ${admin ? `<div class="pr-help">설명이나 시범이 담긴 음성·동영상 파일을 선택해 주세요. 학생은 재생만 할 수 있어요.</div>
                 <div id="pr-media">${mediaBox(true)}</div>` : ''}
             <div class="pr-voices">${coachV.length ? coachV.map(v => mediaItem(v, '', admin)).join('')
                 : `<div class="pr-muted" style="margin-top:8px;">${admin ? '아직 올린 코치 녹음이 없어요.' : '코치 녹음이 올라오면 여기서 들을 수 있어요.'}</div>`}</div>
@@ -505,7 +569,6 @@
     // ═══════════ 동작 ═══════════
     async function loadList(view) {
         const version = sessionVersion;
-        if (S.rec) recStop();
         clearPending(); S.progress = '';
         S.view = view || 'home'; S.post = null; S.role = null; S.pw = '';
         S.planDraft = null; S.coachDraft = null; S.dirty = false; S.cmtDraft = '';
@@ -599,36 +662,27 @@
         return { m4a:'audio/mp4', mp3:'audio/mpeg', wav:'audio/wav', aac:'audio/aac', ogg:'audio/ogg', webm:'audio/webm',
                  mp4:'video/mp4', mov:'video/quicktime', m4v:'video/mp4', '3gp':'video/3gpp', caf:'audio/x-caf' }[extOf(name, '')] || '';
     };
-    const fmtSec = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 
-    // ── 녹음·파일 상자 ──
+    // ── 음성·동영상 파일 첨부 ──
     const isCoachMode = () => S.view === 'post' && S.role === 'admin';
     const usedCount = () => S.view === 'post' && S.post ? (S.post.voices || []).filter(v => (v.kind === 'coach') === isCoachMode()).length : 0;
     function mediaBox(inPost) {
         const used = inPost ? usedCount() : 0;
         const left = MAX_MEDIA - used - S.pending.length;
-        const rec = S.rec;
         const pend = S.pending.map((m, i) => `
             <div class="pr-pend">
-                <div class="pr-voice-meta"><b>${isVideo(m.type) ? '🎬' : '🎙'} ${esc(m.name)}</b><span>${m.dur ? fmtSec(m.dur) + ' · ' : ''}${fmtSize(m.size)} · 아직 안 올라감</span></div>
+                <div class="pr-voice-meta"><b>${isVideo(m.type) ? '🎬' : '🎙'} ${esc(m.name)}</b><span>${fmtSize(m.size)} · 아직 안 올라감</span></div>
                 ${isVideo(m.type) ? `<video class="pr-media-el" src="${m.url}" controls playsinline preload="metadata"></video>`
                                   : `<audio class="pr-media-el" src="${m.url}" controls preload="metadata"></audio>`}
                 <button class="btn pr-mini pr-del" data-m="remove" data-i="${i}">빼기</button>
             </div>`).join('');
         return `
-            ${rec ? `
-            <div class="pr-rec on">
-                <span class="pr-rec-dot"></span><span class="pr-rec-time" id="pr-rec-time">${fmtSec(rec.sec || 0)}</span>
-                <span class="pr-muted">녹음 중 · 최대 ${MAX_REC_SEC / 60}분</span>
-                <button class="btn btn-red pr-mini-solid" data-m="rec-stop">■ 멈추기</button>
-            </div>` : `
             <div class="pr-media-btns">
-                <button class="btn btn-purple" data-m="rec-start" ${left <= 0 || S.busy ? 'disabled' : ''}>🎙 녹음하기</button>
-                <label class="btn pr-mini pr-pick ${left <= 0 || S.busy ? 'disabled' : ''}">📁 파일·동영상
+                <label class="btn pr-mini pr-pick ${left <= 0 || S.busy ? 'disabled' : ''}">📁 파일·동영상 선택
                     <input type="file" id="pr-file" accept="audio/*,video/*,.m4a,.mp3,.wav,.aac,.mov,.mp4" multiple hidden ${left <= 0 || S.busy ? 'disabled' : ''}>
                 </label>
-            </div>`}
-            ${left <= 0 && !rec ? `<div class="pr-help">글 하나에 ${MAX_MEDIA}개까지예요.${inPost ? ' 예전 파일을 지우면 더 올릴 수 있어요.' : ''}</div>` : ''}
+            </div>
+            ${left <= 0 ? `<div class="pr-help">글 하나에 ${MAX_MEDIA}개까지예요.${inPost ? ' 예전 파일을 지우면 더 올릴 수 있어요.' : ''}</div>` : ''}
             ${pend}
             ${inPost && S.pending.length ? `<button class="btn btn-green" data-m="send" style="margin-top:10px;" ${S.busy ? 'disabled' : ''}>${S.busy ? '올리는 중…' : `${S.pending.length}개 올리기`}</button>` : ''}
             ${S.progress ? `<div class="pr-help pr-progress">${esc(S.progress)}</div>` : ''}`;
@@ -639,13 +693,14 @@
         box.innerHTML = mediaBox(S.view === 'post');
         bindMedia();
     }
-    function addPending(blob, name, kind, dur) {
+    function addPending(blob) {
+        const name = blob.name;
         const type = guessType(name, blob.type);
         if (!/^(audio|video)\//.test(type)) { S.msg = '소리나 동영상 파일만 올릴 수 있어요.'; showMsg(); return; }
         if (blob.size > MAX_BYTES) { S.msg = `${name}: 파일이 너무 커요. 200MB 이하로 올려 주세요. (긴 영상은 필요한 부분만 잘라 주세요)`; showMsg(); return; }
         const used = usedCount();
         if (used + S.pending.length >= MAX_MEDIA) { S.msg = `글 하나에 ${MAX_MEDIA}개까지 올릴 수 있어요.`; showMsg(); return; }
-        S.pending.push({ blob, name, type, size: blob.size, kind: isCoachMode() ? 'coach' : kind, dur, url: URL.createObjectURL(blob) });
+        S.pending.push({ blob, name, type, size: blob.size, kind: isCoachMode() ? 'coach' : 'file', url: URL.createObjectURL(blob) });
     }
     function clearPending() { S.pending.forEach(m => URL.revokeObjectURL(m.url)); S.pending = []; }
     function showMsg() {
@@ -654,46 +709,6 @@
         if (!el && box) { el = document.createElement('div'); el.id = 'pr-media-msg'; el.className = 'pr-msg err'; box.after(el); }
         if (el) { el.textContent = S.msg; el.style.display = S.msg ? '' : 'none'; }
     }
-
-    // ── 녹음 ──
-    async function recStart() {
-        const version = sessionVersion;
-        if (!navigator.mediaDevices || !window.MediaRecorder) { S.msg = '이 브라우저는 바로 녹음을 지원하지 않아요. 폰 녹음 앱으로 녹음한 뒤 파일로 올려 주세요.'; showMsg(); return; }
-        let stream;
-        try {
-            stream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
-        } catch (e) { S.msg = '마이크를 쓸 수 없어요. 브라우저 설정에서 마이크를 허용해 주세요.'; showMsg(); return; }
-        if (version !== sessionVersion) { stream.getTracks().forEach(t => t.stop()); return; }
-        const types = ['audio/mp4', 'audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus'];
-        const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
-        const mr = new MediaRecorder(stream, mt ? { mimeType: mt } : undefined);
-        const chunks = [];
-        mr.ondataavailable = e => { if (e.data && e.data.size) chunks.push(e.data); };
-        mr.onstop = () => {
-            stream.getTracks().forEach(t => t.stop());
-            const r = S.rec; S.rec = null;
-            clearInterval(r && r.timer);
-            if (version !== sessionVersion) return;
-            const type = (mr.mimeType || mt || 'audio/webm').split(';')[0];
-            const blob = new Blob(chunks, { type });
-            const d = new Date();
-            const name = `녹음 ${d.getMonth() + 1}월 ${d.getDate()}일 ${String(d.getHours()).padStart(2, '0')}시${String(d.getMinutes()).padStart(2, '0')}분.${extOf('', type)}`;
-            if (blob.size > 0) addPending(blob, name, 'rec', r ? r.sec : 0);
-            renderMedia();
-        };
-        S.rec = { mr, start: Date.now(), sec: 0 };
-        S.rec.timer = setInterval(() => {
-            if (!S.rec) return;
-            S.rec.sec = (Date.now() - S.rec.start) / 1000;
-            const t = document.getElementById('pr-rec-time');
-            if (t) t.textContent = fmtSec(S.rec.sec);
-            if (S.rec.sec >= MAX_REC_SEC) recStop();
-        }, 250);
-        mr.start(1000);
-        S.msg = ''; showMsg();
-        renderMedia();
-    }
-    function recStop() { if (S.rec && S.rec.mr.state !== 'inactive') S.rec.mr.stop(); }
 
     // ── 올리기 (브라우저 → 저장소 직접) ──
     let blobClient = null;
@@ -753,17 +768,15 @@
         if (!box) return;
         box.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
             const m = b.dataset.m;
-            if (m === 'rec-start') recStart();
-            else if (m === 'rec-stop') recStop();
-            else if (m === 'remove') { const it = S.pending.splice(+b.dataset.i, 1)[0]; if (it) URL.revokeObjectURL(it.url); renderMedia(); }
+            if (m === 'remove') { const it = S.pending.splice(+b.dataset.i, 1)[0]; if (it) URL.revokeObjectURL(it.url); renderMedia(); }
             else if (m === 'send') {
                 S.busy = true; S.msg = ''; showMsg(); renderMedia();
-                try { const p = await uploadPending(S.post.id, S.pw); if (p) S.post = p; S.busy = false; S.msg = isCoachMode() ? '코치 녹음을 올렸어요.' : '올렸어요. 코치가 들어 볼 수 있어요.'; render(); }
+                try { const p = await uploadPending(S.post.id, S.pw); if (p) S.post = p; S.busy = false; S.msg = isCoachMode() ? '코치 피드백 파일을 올렸어요.' : '파일을 올렸어요. 코치가 확인할 수 있어요.'; render(); }
                 catch (e) { S.busy = false; S.progress = ''; S.msg = uploadError(e); renderMedia(); showMsg(); }
             }
         });
         const f = document.getElementById('pr-file');
-        if (f) f.onchange = () => { Array.from(f.files || []).forEach(file => addPending(file, file.name, 'file')); f.value = ''; renderMedia(); };
+        if (f) f.onchange = () => { Array.from(f.files || []).forEach(addPending); f.value = ''; renderMedia(); };
     }
 
     function bind() {
@@ -798,6 +811,7 @@
         if (q) q.oninput = () => { S.q = q.value; const pos = q.selectionStart; render(); const q2 = document.getElementById('pr-q'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
         const planInput = () => { S.planDraft = collectPlan(); S.coachDraft = collectCoach(); if (!S.dirty) { S.dirty = true; const sb = el.querySelector('[data-act=save-plan]'); if (sb) sb.textContent = '플랜 저장 (저장 안 된 변경 있음)'; } };
         el.querySelectorAll('.pr-slot.edit [data-f], [data-c]').forEach(i => i.oninput = i.onchange = planInput);
+        el.querySelectorAll('.pr-slot.edit [data-copy-prev]').forEach(b => b.onclick = () => copyPrevious(b, planInput));
         el.querySelectorAll('.pr-slot.edit [data-pfx]').forEach(i => i.oninput = planInput);
         el.querySelectorAll('.pr-slot.edit select[data-pfx]').forEach(i => i.onchange = () => { planInput(); const y = window.scrollY; render(); window.scrollTo(0, y); });
         el.querySelectorAll('.pr-slot.edit [data-pf]').forEach(b => b.onclick = e => {
@@ -814,9 +828,9 @@
         switch (a) {
         case 'write': S.view = 'write'; S.msg = ''; if (!Object.keys(S.draft).length) S.draft = loadDraft(); render(); break;
         case 'back':
-            if (S.rec || S.busy) return;
+            if (S.busy) return;
             if (S.dirty && !confirm('저장하지 않은 플랜이 있어요. 그래도 나갈까요?')) return;
-            if (S.pending.length && !confirm('아직 안 올린 녹음이 있어요. 그래도 나갈까요?')) return;
+            if (S.pending.length && !confirm('아직 올리지 않은 파일이 있어요. 그래도 나갈까요?')) return;
             S.adminAsk = false;
             if (S.view === 'post' || S.view === 'auth') loadList(adminPw() ? 'list' : (S.mineOnly ? 'list' : (S.backTo || 'home')));
             else loadList('home');
@@ -874,7 +888,6 @@
             if (pw !== pw2) return fail('비밀번호 두 개가 서로 달라요.');
             if (!d.coach) return fail('피드백 받을 코치를 골라 주세요.');
             if (!title) return fail('제목을 적어 주세요.');
-            if (S.rec) return fail('녹음을 먼저 멈춰 주세요.');
             if (!d.consent) return fail('아래 안내에 동의 체크를 해 주세요.');
             S.busy = true; S.msg = ''; render();
             let id;
@@ -890,7 +903,7 @@
             const keep = S.pending.slice(); S.pending = [];
             await openPost(id, pw);
             S.pending = keep;
-            S.msg = upErr ? `글은 올렸는데 녹음은 못 올렸어요: ${upErr} 아래에서 다시 올려 주세요.` : '글을 올렸어요. 코치가 확인하고 연습을 짜 드릴게요.';
+            S.msg = upErr ? `글은 올렸는데 파일은 못 올렸어요. ${upErr} 아래에서 다시 올려 주세요.` : '글을 올렸어요. 코치가 확인하고 연습을 짜 드릴게요.';
             render();
             break;
         }
@@ -936,9 +949,9 @@
         }
     }
 
-    // 업로드·녹음·저장 안 된 플랜이 있을 때 페이지 이탈 경고
+    // 업로드·저장 안 된 플랜이 있을 때 페이지 이탈 경고
     window.addEventListener('beforeunload', e => {
-        if (S.rec || (S.busy && S.progress) || S.dirty || (S.pending.length && S.view === 'post')) { e.preventDefault(); e.returnValue = ''; }
+        if ((S.busy && S.progress) || S.dirty || (S.pending.length && S.view === 'post')) { e.preventDefault(); e.returnValue = ''; }
     });
 
     // 탭 진입 시 목록 새로고침

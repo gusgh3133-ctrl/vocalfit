@@ -717,6 +717,7 @@
     <link rel="stylesheet" href="app-grid.css">
     <link rel="stylesheet" href="routine-admin.css">
     <link rel="stylesheet" href="first-warmup.css">
+    <link rel="stylesheet" href="pitch-piano.css">
 </head>
 <body>
 <div id="app">
@@ -729,16 +730,15 @@
 
     <!-- Desktop top nav -->
     <nav class="tabs desk-tabs" id="desk-tabs">
-        <button class="tab active" onclick="switchTab('routine')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>보컬 루틴</button>
-        <button class="tab"        onclick="switchTab('exercise')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성 연습</button>
-        <button class="tab"        onclick="switchTab('riff')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
-        <button class="tab"        onclick="switchTab('pitch')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정 체크</button>
-        <button class="tab"        onclick="switchTab('practice')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
-        <button class="tab"        onclick="switchTab('selfcheck')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
-        <button class="tab"        onclick="switchTab('notes')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
-        <button class="tab"        onclick="switchTab('spectrogram')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>스펙트로그램</button>
-        <button class="tab"        onclick="switchTab('studio')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
-        <button class="tab"        onclick="switchTab('changelog')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트</button>
+        <button class="tab active" data-screen="routine" onclick="switchTab('routine')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>보컬 루틴</button>
+        <button class="tab"        data-screen="exercise" onclick="switchTab('exercise')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성 연습</button>
+        <button class="tab"        data-screen="riff" onclick="switchTab('riff')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
+        <button class="tab"        data-screen="pitch" onclick="switchTab('pitch')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정 체크</button>
+        <button class="tab"        data-screen="practice" onclick="switchTab('practice')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
+        <a class="tab voice-check-link" href="https://vocalfit-check.scentedclock512.chatgpt.site/?mode=voice" target="_blank" rel="noopener noreferrer" aria-label="셀프 평가 · 내 목소리 체크 (새 창)"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가 ↗</a>
+        <button class="tab"        data-screen="notes" onclick="switchTab('notes')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
+        <button class="tab"        data-screen="studio" onclick="switchTab('studio')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
+        <button class="tab"        data-screen="changelog" onclick="switchTab('changelog')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트</button>
     </nav>
 
     <!-- Mobile top nav -->
@@ -779,8 +779,7 @@
         <button class="mob-more-item" onclick="switchTab('riff');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
         <button class="mob-more-item" onclick="switchTab('pitch');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정</button>
         <button class="mob-more-item" onclick="switchTab('practice');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
-        <button class="mob-more-item" onclick="switchTab('spectrogram');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 20h18M6 16v-4M10 16V7M14 16v-6M18 16V4"/></svg>분석</button>
-        <button class="mob-more-item" onclick="switchTab('selfcheck');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가</button>
+        <a class="mob-more-item voice-check-link" href="https://vocalfit-check.scentedclock512.chatgpt.site/?mode=voice" target="_blank" rel="noopener noreferrer" aria-label="셀프 평가 · 내 목소리 체크 (새 창)" onclick="closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>셀프 평가 ↗</a>
         <button class="mob-more-item" onclick="switchTab('notes');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/></svg>참고사항</button>
         <button class="mob-more-item" onclick="switchTab('studio');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/></svg>스튜디오</button>
         <button class="mob-more-item" onclick="switchTab('changelog');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>업데이트 공지</button>
@@ -810,7 +809,7 @@
             <div class="cl-item">🗣 <strong>코치 피드백</strong> — 잘하는 점·고칠 점·다음 과제, 코치 녹음·시범 영상</div>
             <div class="cl-item">💬 <strong>질문·답변</strong> — 플랜 보고 궁금한 점 바로 묻기</div>
             <div class="cl-item">▶ <strong>이 설정으로 연습하기</strong> — 플랜 칸에서 발성 탭으로 바로 이동</div>
-            <div class="cl-item">🎤 <strong>녹음본 올리기</strong> — 바로 녹음하거나 폰의 녹음·동영상 파일을 올리면 코치가 들어 봐요</div>
+            <div class="cl-item">📁 <strong>음성·동영상 올리기</strong> — 기기에 저장된 파일을 선택해 올리면 코치가 확인해요</div>
         </div>
 
         <!-- v0.10 -->
@@ -1230,7 +1229,7 @@
         <div class="card accordion-item">
             <div class="accordion-header" onclick="toggleAccordion('wu')">
                 <span class="accordion-title">🎯 1. 워밍업 1
-                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생 · 8단계</span>
+                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생</span>
                     <span style="font-size:.7rem;color:var(--blue);font-weight:700;margin-left:6px;">👉 처음이면 여기서 시작</span>
                 </span>
                 <span class="accordion-arrow" id="wu-arrow">▶</span>
@@ -1279,7 +1278,7 @@
         <div class="card accordion-item">
             <div class="accordion-header" onclick="toggleAccordion('wu2')">
                 <span class="accordion-title">🎯 2. 워밍업 2
-                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생 · 10단계</span>
+                    <span class="routine-badge rb-warm" style="margin-left:6px;">자동 재생</span>
                 </span>
                 <span class="accordion-arrow" id="wu2-arrow">▶</span>
             </div>
@@ -1487,6 +1486,19 @@
                     <span>+25</span><span>♯ +50</span>
                 </div>
                 <div class="cents-val" id="cents-val">-- cents</div>
+            </div>
+
+            <div id="pitch-piano" hidden>
+                <div class="pp-head">
+                    <span class="card-label">피아노</span>
+                    <span class="pp-indicator">감지음 <b id="pp-input">—</b></span>
+                    <span class="pp-indicator pp-choice">선택음 <b id="pp-output">—</b></span>
+                </div>
+                <div class="pp-scroll">
+                    <div class="pp-keys" role="group" aria-label="피아노 건반" aria-describedby="pp-hint"></div>
+                </div>
+                <div id="pp-hint">건반을 누르면 피아노 소리만 나요.<span> 좌우로 밀어 다른 음을 찾아보세요.</span></div>
+                <div id="pp-status" role="status"></div>
             </div>
 
             <!-- 음정 기준 체크 결과 (cents 카드 안에 인라인으로 표시) -->
@@ -2298,15 +2310,21 @@ let piano      = null, pianoReady = false;
 // WAKE LOCK — 재생 중 화면 꺼짐 방지
 // ════════════════════════════════════════════════
 let _wakeLock = null;
+let wakeLockVersion = 0;
 async function acquireWakeLock() {
     if (!('wakeLock' in navigator)) return;
     try {
         if (_wakeLock) return; // already held
-        _wakeLock = await navigator.wakeLock.request('screen');
-        _wakeLock.addEventListener('release', () => { _wakeLock = null; });
+        const version = wakeLockVersion;
+        const lock = await navigator.wakeLock.request('screen');
+        // 편집 진입으로 요청이 취소됐거나 다른 재생이 이미 잠금을 획득한 경우
+        if (version !== wakeLockVersion || _wakeLock) { await lock.release(); return; }
+        _wakeLock = lock;
+        lock.addEventListener('release', () => { if (_wakeLock === lock) _wakeLock = null; });
     } catch(e) { /* 권한 없음 or 지원 안 함 */ }
 }
 function releaseWakeLock() {
+    wakeLockVersion++;
     if (_wakeLock) { _wakeLock.release(); _wakeLock = null; }
 }
 // 페이지 다시 보일 때 자동 재획득 (백그라운드 후 복귀)
@@ -2539,12 +2557,11 @@ function usePianoFallback() {
 // ════════════════════════════════════════════════
 // TAB SWITCH
 // ════════════════════════════════════════════════
-const TAB_ORDER = ['routine', 'exercise', 'riff', 'pitch', 'practice', 'selfcheck', 'notes', 'spectrogram', 'studio', 'changelog'];
 function switchTab(tab) {
     currentTab = tab;
     // Desktop tabs
-    document.querySelectorAll('#desk-tabs .tab').forEach((b, i) =>
-        b.classList.toggle('active', i === TAB_ORDER.indexOf(tab))
+    document.querySelectorAll('#desk-tabs .tab').forEach(b =>
+        b.classList.toggle('active', (b.dataset.screen || b.dataset.vfTab) === tab)
     );
     // Mobile bottom tabs
     document.querySelectorAll('.mob-tab').forEach(b => {
@@ -2552,7 +2569,7 @@ function switchTab(tab) {
         b.classList.toggle('active', t === tab);
     });
     // If tab is in the "more" group, highlight the more button
-    const moreGroup = ['practice', 'selfcheck', 'notes', 'studio', 'spectrogram', 'changelog'];
+    const moreGroup = ['practice', 'notes', 'studio', 'changelog'];
     document.querySelectorAll('#mob-more-sheet .mob-more-item').forEach(b =>
         b.classList.toggle('active', b.dataset.vfTab === tab || (b.getAttribute('onclick') || '').includes("'" + tab + "'")));
     const moreBtn = document.querySelector('.mob-tab[data-tab="more"]');
@@ -2560,12 +2577,13 @@ function switchTab(tab) {
 
     document.querySelectorAll('.section').forEach(s => s.classList.remove('active'));
     document.getElementById(tab + '-section').classList.add('active');
+    globalThis.vfPitchPiano?.setActive(tab === 'pitch');
     // ✅ v5: initPiano()를 여기서 호출하지 않음.
     // Tone.setContext()가 gesture 이후에 실행되므로 그 전에 Sampler를
     // 생성하면 iOS에서 잘못된 AudioContext를 사용하게 됨.
     // piano는 각 play handler → ensurePianoReady()에서 자동 초기화됨.
-    if (tab !== 'routine' && wuActive)  wuStop();
-    if (tab !== 'routine' && wu2Active) wu2Stop();
+    if (tab !== 'routine' && (wuActive || warmupPending.has('wu')))  wuStop();
+    if (tab !== 'routine' && (wu2Active || warmupPending.has('wu2'))) wu2Stop();
     if (tab !== 'routine' && hvActive)  hvStop();
     if (tab !== 'routine' && lvActive)  lvStop();
     if (tab !== 'exercise' && isPlaying) stopEx();
@@ -2643,6 +2661,7 @@ function stopMic() {
 }
 
 function resetPitchUI() {
+    globalThis.vfPitchPiano?.showInput(null);
     document.getElementById('note-big').textContent = '--';
     document.getElementById('note-big').className   = 'note-giant';
     document.getElementById('note-kor').textContent = '소리를 내보세요';
@@ -2660,6 +2679,7 @@ function detectPitch() {
     const info = freqToNote(freq);
     if (!info) return;
 
+    globalThis.vfPitchPiano?.showInput(info.midi);
     const el = document.getElementById('note-big');
     el.textContent = info.en + info.oct;
     const abs = Math.abs(info.cents);
@@ -2744,6 +2764,7 @@ function getRangeHint() {
 }
 
 function setVoice(v) {
+    const changed = voice !== v;
     voice = v; keyIdx = 0;
     // ✅ 버그 수정: toggle() 대신 remove+add를 명시적으로 사용.
     // iOS Safari에서 classList.toggle(token, force)이 렌더링되지 않는
@@ -2754,7 +2775,9 @@ function setVoice(v) {
         if (shouldBeActive) b.classList.add('active');
     });
     document.getElementById('range-hint').textContent = getRangeHint();
-    renderKeys();
+    // 이전 음역의 전환 예약과 키 번호를 새 음역에서 이어 쓰지 않는다.
+    if (changed && progSequence.length) selKey(0);
+    else renderKeys();
 }
 
 function renderKeys() {
@@ -2817,6 +2840,13 @@ function selKey(i) {
 
 function setProgMode(m) {
     progMode=m;
+    // 한 키 반복으로 시작했어도 자동 진행으로 돌아오면 현재 키에서 이어간다.
+    if (m === 'auto' && progSequence.length === 1) {
+        progSequence = buildProgSequence();
+        seqPos = Math.max(0, progSequence.indexOf(curKeyIdx));
+        pingPongDir = seqPos === progSequence.length - 1 ? -1 : 1;
+        renderKeyProgRow(progSequence, seqPos);
+    }
     document.querySelectorAll('#prog-toggle .ttoggle').forEach((b,i) =>
         b.classList.toggle('active', (i===0&&m==='auto')||(i===1&&m==='loop'))
     );
@@ -2959,9 +2989,7 @@ function setScaleType(type) {
         document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
         playNextNote();
     } else if (document.getElementById('play-card').style.display !== 'none') {
-        noteIdx = 0;
-        renderScaleDots(newKeys[curKeyIdx !== undefined ? curKeyIdx : keyIdx].midi);
-        document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
+        selKey(curKeyIdx);
     }
 }
 
@@ -3033,6 +3061,7 @@ async function startEx() {
 
     // 처음 시작인지 이어서 시작인지 구분
     if (currentTab !== 'exercise') { releaseWakeLock(); return; }
+    if (isPlaying) return; // 피아노 준비 중 시작을 연속으로 눌러도 재생은 한 번만
     const isResume = (progSequence.length > 0 && document.getElementById('play-card').style.display !== 'none');
 
     if (!isResume) {
@@ -3062,41 +3091,58 @@ async function startEx() {
     playNextNote();
 }
 
+function playExerciseTransition() {
+    const keys = getKeys(), sequence = progSequence;
+    let nextPos = seqPos + pingPongDir;
+    if (nextPos < 0 || nextPos >= sequence.length) {
+        pingPongDir *= -1;
+        nextPos = seqPos + pingPongDir;
+    }
+    const from = keys[curKeyIdx], to = keys[sequence[nextPos]];
+    document.getElementById('play-key-label').textContent = from.label + ' → ' + to.label;
+    document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done','sustain'));
+
+    // 다음 화음이 울릴 때 키를 옮긴다. 도중에 멈추면 아직 듣지 못한 화음을 건너뛰지 않는다.
+    playChordTransition(from.midi, to.midi, playNextNote, () => isPlaying && progSequence === sequence, {
+        tempo: bpm,
+        schedule(fn, delay) {
+            // 두 예약 모두 기존 정지·초기화·수동 키 선택 경로에서 취소할 수 있게 한다.
+            playTimer = setTimeout(() => {
+                if (progMode === 'loop' && keys[curKeyIdx] === from) {
+                    noteIdx = 0;
+                    playNextNote();
+                } else fn();
+            }, delay);
+        },
+        onChord(midi) {
+            const arriving = midi === to.midi;
+            const key = arriving ? to : from;
+            if (arriving) {
+                seqPos = nextPos;
+                curKeyIdx = sequence[seqPos];
+                noteIdx = 0;
+                renderKeyProgRow(sequence, seqPos);
+                renderScaleDots(to.midi);
+                renderKeys();
+            }
+            document.getElementById('play-note').textContent = key.label;
+            document.getElementById('play-solfege').textContent = key.kor;
+            document.getElementById('play-sub').textContent = arriving ? '다음 시작음' : '현재 키';
+            document.getElementById('dir-arrow').textContent = arriving ? '🎹 시작음을 들어보세요' : '🎹 키 전환 중';
+        },
+    });
+}
+
 function playNextNote() {
     if (!isPlaying) return;
 
     // All notes in current scale done?
     if (noteIdx >= curScale().notes.length) {
+        if (progMode === 'auto' && progSequence.length > 1) return playExerciseTransition();
         noteIdx = 0;
-        if (progMode==='auto') {
-            // 핑퐁 방향으로 다음 키 이동
-            seqPos += pingPongDir;
-            if (seqPos >= progSequence.length) {
-                // 끝에 도달 → 방향 반전, 한 칸 되돌아감
-                pingPongDir = -1;
-                seqPos = progSequence.length - 2;
-                if (seqPos < 0) seqPos = 0; // 키가 1개뿐인 엣지 케이스
-            } else if (seqPos < 0) {
-                // 처음에 도달 → 방향 반전, 한 칸 앞으로
-                pingPongDir = 1;
-                seqPos = 1;
-                if (seqPos >= progSequence.length) seqPos = 0;
-            }
-            curKeyIdx = progSequence[seqPos];
-            const keysNext = getKeys();
-            renderKeyProgRow(progSequence, seqPos);
-            renderScaleDots(keysNext[curKeyIdx].midi);   // 새 키의 음이름으로 도트 갱신
-            renderKeys();                                // 시작 음 그리드도 현재 키 강조 갱신
-            document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
-            // Small pause between keys
-            playTimer = setTimeout(playNextNote, (60000/bpm)*0.8);
-            return;
-        } else {
-            // Loop same key
-            document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
-            playTimer = setTimeout(playNextNote, (60000/bpm)*0.6);
-            return;
-        }
+        document.querySelectorAll('.sdot').forEach(d => d.classList.remove('active','done'));
+        playTimer = setTimeout(playNextNote, (60000/bpm)*0.6);
+        return;
     }
 
     const keys   = getKeys();
@@ -3294,21 +3340,23 @@ function routineVisUpdate(prefix, sc, keys, keySeq, keyIdx, noteIdx) {
 
 // ════════════════════════════════════════════════
 // CHORD TRANSITION HELPER
-// 키 전환 시 "현재 키 코드 → 다음 키 코드" 아르페지오 재생 후 콜백
+// 키 전환 시 현재 키 장3화음 → 1박 뒤 다음 키 장3화음 → 2박 뒤 패턴 시작
 // 상행/하행 모두 동일 구조: fromMidi 코드 → toMidi 코드 → cb()
 // ════════════════════════════════════════════════
 /**
  * @param {number}   fromMidi  현재 키 루트 MIDI
  * @param {number}   toMidi    다음 키 루트 MIDI
  * @param {Function} cb        완료 후 호출할 콜백
- * @param {Function} isActive  () => boolean — 루틴 활성 여부
+ * @param {Function} isActive  () => boolean — 재생을 계속할 수 있는지 확인
+ * @param {Object} [options]   발성 연습은 자체 BPM, 취소 가능한 타이머, 화면 표시를 사용
  */
-function playChordTransition(fromMidi, toMidi, cb, isActive) {
-    const bpm      = ROUTINE_BPM;
+function playChordTransition(fromMidi, toMidi, cb, isActive, {
+    tempo = ROUTINE_BPM, schedule = setTimeout, onChord
+} = {}) {
     const CHORD    = [0, 4, 7];                        // 장3화음 (루트·장3도·완전5도)
-    const noteDur  = (60 / bpm) * 0.85;          // 코드 울림 길이 (초)
-    const chordGap = Math.round(60000 / bpm);        // 두 코드 사이 간격: 정확히 1박 (ms)
-    const postGap  = Math.round(60000 / bpm) * 2;   // 전환 후 루틴 재개 전 간격: 정확히 2박 (ms)
+    const noteDur  = (60 / tempo) * 0.85;
+    const chordGap = Math.round(60000 / tempo);
+    const postGap  = chordGap * 2;
 
     // 도-미-솔 동시에 쾅! 피아노 코드처럼
     function playChord(rootMidi) {
@@ -3317,14 +3365,15 @@ function playChordTransition(fromMidi, toMidi, cb, isActive) {
             const tNote = midiToTone(rootMidi + interval);
             try { piano.triggerAttackRelease(tNote, noteDur); } catch(e) {}
         });
+        onChord?.(rootMidi);
     }
 
     // 현재 키 코드 쾅 → (chordGap) → 다음 키 코드 쾅 → (postGap) → cb
     playChord(fromMidi);
-    setTimeout(() => {
+    schedule(() => {
         if (!isActive()) return;
         playChord(toMidi);
-        setTimeout(() => {
+        schedule(() => {
             if (!isActive()) return;
             cb();
         }, postGap);
@@ -3363,6 +3412,30 @@ function vfRoutineStepRange(step, voice, cLo, cHi, lo, hi, isDesc) {
 function vfRoutineRangeLabel({ lo, hi }) {
     const label = midi => NOTE_EN[midi % 12] + (Math.floor(midi / 12) - 1);
     return `${label(lo)} ~ ${label(hi)}`;
+}
+
+// 오디오가 준비되는 동안 항목을 편집하거나 목록을 교체하면 이전 시작 요청을 취소한다.
+const warmupPending = new Map();
+function releaseWarmupIfIdle() {
+    if (!wuActive && !wu2Active && !hvActive && !lvActive && !warmupPending.size) releaseWakeLock();
+}
+async function prepareWarmup(id) {
+    if (document.getElementById(id + '-play-btn').disabled) return false;
+    const request = {};
+    warmupPending.set(id, request);
+    try {
+        acquireWakeLock();
+        await vfToneStart();
+        await ensurePianoReady();
+        return warmupPending.get(id) === request;
+    } catch (error) {
+        if (warmupPending.get(id) !== request) return false;
+        warmupPending.delete(id);
+        releaseWarmupIfIdle();
+        throw error;
+    } finally {
+        if (warmupPending.get(id) === request) warmupPending.delete(id);
+    }
 }
 
 // Warmup state
@@ -3539,9 +3612,7 @@ async function wuJumpToStep(idx) {
     if (idx < 0 || idx >= WARMUP_STEPS.length) return;
     // If not yet playing, start fresh from this step
     if (!wuActive) {
-        acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출
-        await vfToneStart();
-        await ensurePianoReady();
+        if (!await prepareWarmup('wu')) return;
         wuActive = true;
         wuStepIdx = idx;
         document.getElementById('wu-play-btn').textContent = '⏹ 정지';
@@ -3609,32 +3680,14 @@ function wuPrevStep() {
 }
 
 async function wuStart() {
-    if (wuActive) return;
-    acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출 (iOS Safari 필수)
-    console.log('[WU] play routine clicked — ctx.state:', VF.ctx?.state, 'unlocked:', window.__audioUnlocked);
-    await vfToneStart();      // FIRST: unlock audio within gesture chain (no delays)
-    console.log('[WU] after vfToneStart — ctx.state:', VF.ctx?.state);
-    await ensurePianoReady(); // THEN: wait for piano (may have setTimeout delays)
-    console.log('[WU] piano ready, starting routine');
-
-    wuActive  = true;
-    wuStepIdx = 0;
-    document.getElementById('wu-play-btn').textContent = '⏹ 정지';
-    document.getElementById('wu-play-btn').className   = 'btn btn-red';
-    document.getElementById('wu-play-btn').setAttribute('onclick', 'wuStop()');
-    document.getElementById('wu-status').textContent   = '🔥 워밍업 진행 중...';
-    document.getElementById('wu-status').style.display = 'block';
-    document.getElementById('wu-vis').style.display    = 'block';
-    wuUpdateNavButtons();
-    wuShowCtrlBar();
-
-    wuRunStep();
+    if (!wuActive) return wuJumpToStep(0);
 }
 
 function wuStop() {
+    warmupPending.delete('wu');
     wuActive = false;
     clearTimeout(wuTimer);
-    releaseWakeLock();
+    releaseWarmupIfIdle();
     try { if (piano) piano.releaseAll(); } catch(e) {}
     document.getElementById('wu-play-btn').textContent = '▶️ 워밍업 시작';
     document.getElementById('wu-play-btn').className   = 'btn btn-green';
@@ -3649,6 +3702,8 @@ function wuStop() {
 function wuRunStep() {
     if (!wuActive || wuStepIdx >= WARMUP_STEPS.length) {
         wuActive = false;
+        wuStepIdx = 0;
+        releaseWarmupIfIdle();
         document.getElementById('wu-play-btn').textContent = '▶️ 워밍업 시작';
         document.getElementById('wu-play-btn').className   = 'btn btn-green';
         document.getElementById('wu-play-btn').setAttribute('onclick', 'wuStart()');
@@ -3885,9 +3940,7 @@ function renderWu2Steps() {
 async function wu2JumpToStep(idx) {
     if (idx < 0 || idx >= WARMUP2_STEPS.length) return;
     if (!wu2Active) {
-        acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출
-        await vfToneStart();
-        await ensurePianoReady();
+        if (!await prepareWarmup('wu2')) return;
         wu2Active = true;
         wu2StepIdx = idx;
         document.getElementById('wu2-play-btn').textContent = '⏹ 정지';
@@ -3953,27 +4006,14 @@ function wu2PrevStep() {
 }
 
 async function wu2Start() {
-    if (wu2Active) return;
-    acquireWakeLock(); // 제스처 컨텍스트 안에서 먼저 호출
-    await vfToneStart();
-    await ensurePianoReady();
-    wu2Active  = true;
-    wu2StepIdx = 0;
-    document.getElementById('wu2-play-btn').textContent = '⏹ 정지';
-    document.getElementById('wu2-play-btn').className   = 'btn btn-red';
-    document.getElementById('wu2-play-btn').setAttribute('onclick', 'wu2Stop()');
-    document.getElementById('wu2-status').textContent   = '🔥 워밍업 2 진행 중...';
-    document.getElementById('wu2-status').style.display = 'block';
-    document.getElementById('wu2-vis').style.display    = 'block';
-    wu2UpdateNavButtons();
-    wu2ShowCtrlBar();
-    wu2RunStep();
+    if (!wu2Active) return wu2JumpToStep(0);
 }
 
 function wu2Stop() {
+    warmupPending.delete('wu2');
     wu2Active = false;
     clearTimeout(wu2Timer);
-    releaseWakeLock();
+    releaseWarmupIfIdle();
     try { if (piano) piano.releaseAll(); } catch(e) {}
     document.getElementById('wu2-play-btn').textContent = '▶️ 워밍업 2 시작';
     document.getElementById('wu2-play-btn').className   = 'btn btn-green';
@@ -3988,6 +4028,8 @@ function wu2Stop() {
 function wu2RunStep() {
     if (!wu2Active || wu2StepIdx >= WARMUP2_STEPS.length) {
         wu2Active = false;
+        wu2StepIdx = 0;
+        releaseWarmupIfIdle();
         document.getElementById('wu2-play-btn').textContent = '▶️ 워밍업 2 시작';
         document.getElementById('wu2-play-btn').className   = 'btn btn-green';
         document.getElementById('wu2-play-btn').setAttribute('onclick', 'wu2Start()');
@@ -4654,6 +4696,7 @@ async function ensurePianoReady() {
 
 // ── Main entry: user clicks a note cell ──
 async function startPitchCheck(midi) {
+    globalThis.vfPitchPiano?.cancel();
     // 진행 중이어도 즉시 취소하고 새로 시작
     if (pcsState !== 'idle') {
         clearInterval(pcsTimer);
@@ -4758,7 +4801,9 @@ async function _pcsStartRecording() {
         const buf = new Float32Array(pcsMicAn.fftSize);
         pcsMicAn.getFloatTimeDomainData(buf);
         const freq = autoCorrelate(buf, VF.ctx.sampleRate);
-        if (freq && freq > 60 && freq < 1400) pcsSamples.push(freq);
+        const valid = freq && freq > 60 && freq < 1400;
+        if (valid) pcsSamples.push(freq);
+        if (!isMicOn) globalThis.vfPitchPiano?.showInput(valid ? freqToNote(freq)?.midi : null);
     }, 80);
 
     // Countdown 3→0 then analyze
@@ -4777,6 +4822,7 @@ async function _pcsStartRecording() {
 }
 
 function _pcsCleanupMic() {
+    if (!isMicOn) globalThis.vfPitchPiano?.showInput(null);
     clearInterval(pcsSampleTmr);
     if (pcsMicAn) { try { pcsMicAn.disconnect(); } catch(e){} }
     if (!isMicOn) vfReleaseMic(); // 음정 탭 마이크가 꺼져 있으면 바로 닫음
@@ -6112,6 +6158,7 @@ document.addEventListener('DOMContentLoaded', () => {
     <div class="scale-sheet-pattern" id="scale-sheet-pattern"></div>
     <div class="scale-sheet-desc" id="scale-sheet-desc"></div>
 </div>
+<script src="pitch-piano.js"></script>
 <script src="vf-plus.js"></script>
 <script src="practice.js"></script>
 <script src="routine-admin.js"></script>
