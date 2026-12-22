@@ -47,10 +47,13 @@ test('desktop and mobile categories open the voice assessment, exclude analysis 
 });
 
 test('feedback shortcuts are compact with two columns by default and four on desktop, management stays full width', t => {
-    const dom = new JSDOM('<style>'+css+'</style><section id="practice-section"></section>',
+    // jsdom's top-level viewport is 1024px wide, so render inside a phone-width iframe to test the default layout.
+    const dom = new JSDOM('<iframe width="390" height="844"></iframe>',
         {url:'https://local.invalid/',runScripts:'outside-only'});
     t.after(() => dom.window.close());
-    const {window:w} = dom, d = w.document;
+    const w = dom.window.document.querySelector('iframe').contentWindow, d = w.document;
+    d.open(); d.write('<style>'+css+'</style><section id="practice-section"></section>'); d.close();
+    assert.equal(w.innerWidth, 390);
     w.fetch = () => { throw Error('Unexpected request'); };
     let coach = false;
     Object.defineProperty(w,'sessionStorage',{value:{getItem:() => coach ? Symbol() : null}});
