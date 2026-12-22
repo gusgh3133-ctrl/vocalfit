@@ -49,6 +49,10 @@
                     <span class="vf-p88-target-txt"></span>
                     <button type="button" class="vf-p88-target-x" aria-label="목표 음 지우기">✕</button>
                 </div>
+                <div class="vf-p88-zoom" role="group" aria-label="건반 크기">
+                    <button type="button" data-zoom="out" aria-label="건반 축소">−</button>
+                    <button type="button" data-zoom="in" aria-label="건반 확대">+</button>
+                </div>
             </div>
             <div class="vf-p88-strip" role="slider" aria-label="88건반 전체, 눌러서 보는 위치 옮기기">
                 <div class="vf-p88-strip-keys"></div>
@@ -58,7 +62,7 @@
             <div class="vf-p88-wrap">
                 <div class="vf-p88-keys"></div>
             </div>
-            <div class="vf-p88-foot">건반을 누르면 소리가 나요 · 밀어서 이동 · 두 손가락으로 확대</div>`;
+            <div class="vf-p88-foot">건반을 누르면 소리가 나요 · 위쪽 띠로 이동 · − / + 로 크기 조절</div>`;
         container.appendChild(root);
 
         state.root = root;
@@ -126,6 +130,8 @@
             }
         }
         state.root.classList.toggle('vf-p88-narrow', kw < 22);
+        state.root.querySelector('[data-zoom="in"]').disabled = state.visibleWhites <= 7;
+        state.root.querySelector('[data-zoom="out"]').disabled = state.visibleWhites >= Math.min(36, w / 14);
         updateStripWindow();
     }
 
@@ -196,6 +202,20 @@
         }, { passive: true });
         // 손으로 옮기는 동안과 직후 3초는 자동 이동을 멈춤
         const hold = () => { state.userScrollUntil = Date.now() + 3000; };
+        state.root.querySelectorAll('[data-zoom]').forEach(button => {
+            button.addEventListener('click', () => {
+                const width = state.wrap.clientWidth || 340;
+                const center = (state.wrap.scrollLeft + width / 2) / state.kw;
+                const visible = width / state.kw;
+                const next = visible * (button.dataset.zoom === 'in' ? 0.8 : 1.25);
+                state.visibleWhites = Math.max(7, Math.min(36, width / 14, next));
+                state._userZoom = true;
+                layout();
+                state.wrap.scrollLeft = Math.max(0, center * state.kw - width / 2);
+                updateStripWindow();
+                hold();
+            });
+        });
         state.wrap.addEventListener('touchstart', hold, { passive: true });
         state.wrap.addEventListener('wheel', hold, { passive: true });
         state.wrap.addEventListener('mousedown', hold);
@@ -274,7 +294,7 @@
             if (k) k.classList.remove('is-live', 'in-tune', 'near', 'off');
             if (s) s.classList.remove('is-live');
         }
-        if (!info || info.midi < LOW || info.midi > HIGH) {
+        if (!info || !Number.isInteger(info.midi) || info.midi < LOW || info.midi > HIGH) {
             state.current = null;
             state.stripMark.hidden = true;
             return;

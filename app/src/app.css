@@ -735,6 +735,8 @@ html.vf-app .vf-nextup-go { min-height: 44px; padding: 0 18px; width: auto; }
 /* 37. 녹음 비교 메모 / 38. 레슨 과제 */
 .vf-input { display: block; width: 100%; box-sizing: border-box; margin: 10px 0; padding: 12px 14px; border: 1px solid #cfd9e6; border-radius: 10px; background: #ffffff; color: var(--text); font: inherit; font-size: 1rem; line-height: 1.5; }
 .vf-input:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(15, 47, 87, .12); }
+.voice-check-link { text-decoration: none; text-align: center; }
+.vf-li.voice-check-link { text-align: left; }
 textarea.vf-input { resize: vertical; min-height: 120px; }
 .vf-ab-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
 .vf-ab-chips .vf-chip { flex: 0 0 auto; padding: 6px 12px; }
@@ -849,3 +851,27 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 .vf-remind-time.off { opacity: .5; }
 .vf-remind-note:empty { display: none; }
 .vf-policy .btn { display: flex; justify-content: center; margin-top: 10px; text-decoration: none; }
+.vf-policy .btn { white-space: normal; overflow-wrap: anywhere; text-align: center; }
+.vf-privacy summary { padding: 12px 0; cursor: pointer; font-weight: 700; }
+.vf-policy-body { line-height: 1.75; font-size: .95rem; color: var(--text); word-break: keep-all; overflow-wrap: anywhere; }
+.vf-policy-body section { border-top: 1px solid var(--border); margin-top: 18px; padding-top: 14px; }
+.vf-policy-body h3 { font-size: 1.06rem; }
+.vf-policy-body p, .vf-policy-body ul { margin: 10px 0; }
+.vf-policy-body ul { padding-inline-start: 1.3em; }
+.vf-policy-body a { color: inherit; text-decoration: underline; }
+.vf-policy-body { -webkit-user-select: text; user-select: text; }
+.vf-intro { padding-top: calc(16px + var(--safe-top)); }
+.vf-intro-card { box-sizing: border-box; max-height: 100%; overflow-y: auto; overscroll-behavior: contain; }
+.vf-p88-head { flex-wrap: wrap; }
+.vf-p88-zoom { display: flex; gap: 6px; margin-left: auto; }
+.vf-p88-zoom button { background: var(--card2); border: 1px solid var(--border); border-radius: 10px; color: var(--purple); min-width: 44px; min-height: 44px; font: inherit; font-size: 1.25rem; cursor: pointer; }
+.vf-p88-zoom button:disabled { opacity: .45; cursor: default; }
+@media (min-width: 760px) {
+    html.vf-app #pitch-section, html.vf-app #exercise-section, html.vf-app #routine-section,
+    .vf-appbar-row, .vf-seg { max-width: 1024px; }
+    .vf-tab { max-width: 192px; font-size: .82rem; }
+    .vf-intro { align-items: center; }
+}
+@media (min-width: 760px) and (min-height: 750px) {
+    .vf-p88-keys { height: clamp(186px, 23vh, 248px); }
+}

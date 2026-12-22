@@ -25,7 +25,9 @@ for (const [name, src] of [
 
 // 2) 파일 확인
 ok(fs.existsSync(path.join(www, 'vendor/Tone.js')), 'Tone.js 앱 안에 있음');
-ok(fs.readdirSync(path.join(www, 'audio/piano')).length === 30, '피아노 샘플 30개');
+ok(fs.readdirSync(path.join(www, 'assets/grand-piano')).filter(f => f.endsWith('.mp3')).length === 30, '그랜드 피아노 샘플 30개');
+for (const f of ['vf-plus.js', 'first-warmup.js', 'pitch-piano.js']) ok(fs.existsSync(path.join(www, f)), '웹앱 파일 들어감: ' + f);
+for (const f of ['practice.js', 'routine-admin.js']) ok(!fs.existsSync(path.join(www, f)) && !html.includes(f), '서버가 필요한 웹 기능은 앱에서 뺌: ' + f);
 ok(!/https:\/\/(cdnjs|tonejs\.github\.io|fonts\.googleapis)/.test(html), '외부 서버 의존 없음');
 
 // 3) 가상 브라우저에서 화면 구성 확인
@@ -95,9 +97,9 @@ ok(d.getElementById('riff-section').classList.contains('active'), '리프로 전
 ok(d.querySelector('.vf-riff-lv .active')?.dataset.lv === '1', '리프는 처음에 입문만');
 clickTab('pitch');
 ok(d.getElementById('pitch-section').classList.contains('active'), '음정 탭 → 음정 체크');
-ok(seg().map(b => b.textContent).join(',') === '음정 체크,녹음 비교,심화 분석', '음정 탭 순서: 음정 체크 / 녹음 비교 / 심화 분석');
-seg()[2].click();
-ok(d.getElementById('spectrogram-section').classList.contains('active'), '음정 탭 → 분석(스펙트로그램)');
+ok(seg().map(b => b.textContent).join(',') === '음정 체크,녹음 비교', '음정 탭 순서: 음정 체크 / 녹음 비교 (심화 분석은 웹처럼 숨김)');
+seg()[1].click();
+ok(d.getElementById('record-section').classList.contains('active'), '음정 탭 → 녹음 비교');
 clickTab('practice');
 ok(d.getElementById('riff-section').classList.contains('active'), '연습 탭으로 돌아오면 마지막에 본 리프');
 clickTab('pitch'); seg()[0].click();
@@ -125,8 +127,8 @@ ok(d.querySelector('.pk[data-midi="60"]').classList.contains('is-target') && !d.
 clickTab('more');
 ok(d.getElementById('more-section').classList.contains('active'), '더보기 목록');
 const items = [...d.querySelectorAll('#more-section .vf-li b')].map(b => b.textContent);
-ok(items.join(',') === '연습 기록,레슨 과제,셀프 평가,코치 피드백 신청,참고사항,용어 풀이,스튜디오,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
-ok(/vocalfitpro\.com\/\?tab=practice/.test(d.querySelector('#more-section a.vf-li')?.getAttribute('href') || ''), '코치 피드백 신청은 웹 개인 피드백으로');
+ok(items.join(',') === '연습 기록,레슨 과제,셀프 평가 ↗,코치 피드백 신청,참고사항,용어 풀이,스튜디오,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
+ok(/vocalfitpro\.com\/\?tab=practice/.test(d.querySelector('#more-section a.vf-li:not(.voice-check-link)')?.getAttribute('href') || ''), '코치 피드백 신청은 웹 개인 피드백으로');
 d.querySelector('#more-section [data-go="studio"]').click();
 ok(d.getElementById('studio-section').classList.contains('active') && d.querySelector('.vf-appbar').classList.contains('has-back'), '스튜디오 화면 + 뒤로 버튼');
 d.querySelector('.vf-back').click();

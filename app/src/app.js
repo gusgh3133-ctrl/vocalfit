@@ -2,7 +2,7 @@
  * 보컬핏 앱 전용 화면 구성 (Capacitor)
  *
  * 웹앱(index.html)은 그대로 두고, 앱으로 빌드할 때만 이 파일이 붙는다.
- *  - 하단 탭 5개: 오늘 · 루틴 · 연습(발성/리프) · 음정(음정/녹음 비교/분석) · 더보기 (미니게임은 뺌)
+ *  - 하단 탭 5개: 오늘 · 루틴 · 연습(발성/리프) · 음정(음정/녹음 비교) · 더보기 (미니게임은 뺌)
  *    초보가 배우는 순서대로. '오늘'에 목 상태와 처음 5단계 체크리스트, 각 화면 맨 위에 '이 화면은 뭐 하는 곳' 한 줄
  *  - 위쪽 앱 바: 화면 이름, 전환 버튼, 더보기 하위 화면의 뒤로 가기
  *  - 더보기, 설정, 앱 정보 화면과 첫 실행 안내 3장
@@ -14,7 +14,7 @@
 
     const APP_VERSION = '__APP_VERSION__'.indexOf('__') === 0 ? '(미리보기 모드)' : '__APP_VERSION__';
     // 미리보기 모드: 앱이 앱 안의 파일 대신 온라인 주소를 불러오는 경우 (scripts/mode.mjs live)
-    const LIVE = location.hostname !== 'localhost';
+    const LIVE = /^https?:$/.test(location.protocol) && location.hostname !== 'localhost';
     const C = window.Capacitor;
     const isNative = !!(C && C.isNativePlatform && C.isNativePlatform());
     const platform = C && C.getPlatform ? C.getPlatform() : 'web';
@@ -110,8 +110,7 @@
     };
     const SEGS = {
         practice: [['exercise', '발성 연습'], ['riff', '리프']],
-        // 분석(스펙트로그램)은 음정 체크에 익숙해진 뒤에 보는 화면이라 맨 뒤로
-        pitch: [['pitch', '음정 체크'], ['record', '녹음 비교'], ['spectrogram', '심화 분석']],
+        pitch: [['pitch', '음정 체크'], ['record', '녹음 비교']],
     };
     const TABS = [
         ['today', '오늘', 'today'],
@@ -250,7 +249,10 @@
             <div class="vf-list">
                 ${listItem('history', '연습 기록', '최근 2주 연습한 날과 내 음역')}
                 ${listItem('lesson', '레슨 과제', '코치가 내준 과제 적어 두기')}
-                ${listItem('selfcheck', '셀프 평가', '내 목소리 타입 알아보기')}
+                <a class="vf-li voice-check-link" href="https://vocalfit-check.scentedclock512.chatgpt.site/?mode=voice" target="_blank" rel="noopener noreferrer">
+                    <span class="vf-li-ic">${ICON.selfcheck}</span>
+                    <span class="vf-li-txt"><b>셀프 평가 ↗</b><small>스튜디오 홈페이지에서 내 목소리 체크</small></span>
+                    <span class="vf-li-chev">${ICON.chevron}</span></a>
                 <a class="vf-li" href="${COACH_URL}" target="_blank" rel="noopener">
                     <span class="vf-li-ic">${ICON.feedback}</span>
                     <span class="vf-li-txt"><b>코치 피드백 신청</b><small>내 소리를 보내고 코치에게 피드백 받기 (웹에서 열려요)</small></span>
@@ -307,7 +309,7 @@
             </div>
             <div class="card">
                 <div class="card-label">마이크</div>
-                <p class="vf-p">마이크는 음정 체크, 분석, 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
+                <p class="vf-p">마이크는 음정 체크와 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
             </div>
             ${LIVE ? `<div class="card">
                 <div class="card-label">미리보기 모드</div>
@@ -359,9 +361,10 @@
         return s;
     }
 
-    // 스토어 등록 전에 채울 값. 비어 있으면 '준비 중'으로 보인다.
-    const PRIVACY_URL = '';
-    const CONTACT_EMAIL = '';
+    // 공개 게시를 확인한 뒤에만 외부 링크를 추가한다. 전문은 앱 안에서도 읽을 수 있다.
+    const SUPPORT_URL = '';
+    const LOCAL_POLICY = '__VF_LOCAL_PRIVACY__';
+    const CONTACT_EMAIL = 'vocalfit@naver.com';
 
     // ───────────────────────── 매일 연습 알림 ─────────────────────────
     // 기기 안에서만 울리는 알림. 서버로 보내는 것 없음. 기본은 꺼짐.
@@ -435,12 +438,14 @@
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
-                <p class="vf-p">이 앱은 계정이나 서버 없이 기기 안에서만 동작해요. 마이크 소리는 음정을 재는 데에만 실시간으로 써요. 녹음 비교에서 직접 녹음할 때만 녹음하고, 그 녹음은 앱을 닫으면 지워지며 저장하거나 밖으로 보내지 않아요. 기기에 저장하는 것은 기본 목소리 같은 설정, 연습 기록, 음역 기록(가장 낮은 음과 높은 음), 직접 적은 메모(레슨 과제, 녹음 비교 메모)뿐이에요.</p>
+                <p class="vf-p">로그인 없이 연습할 수 있어요. 음정 체크는 마이크로 들어오는 소리를 기기에서 분석해요. 녹음 비교에서 직접 녹음한 소리는 앱을 완전히 종료하면 사라져요. 연습 기록과 메모는 이 기기에만 저장돼요. 더보기 › 설정에서 지울 수 있어요.</p>
             </div>
             <div class="card vf-policy">
                 <div class="card-label">개인정보처리방침과 문의</div>
-                ${PRIVACY_URL ? `<a class="btn btn-ghost" href="${PRIVACY_URL}">개인정보처리방침 보기</a>` : '<p class="vf-p">개인정보처리방침 페이지는 준비 중이에요.</p>'}
-                ${CONTACT_EMAIL ? `<a class="btn btn-ghost" href="mailto:${CONTACT_EMAIL}">메일로 문의하기</a>` : '<p class="vf-p">문의 메일 주소는 준비 중이에요.</p>'}
+                <details class="vf-privacy"><summary>개인정보처리방침 전문</summary>${LOCAL_POLICY}</details>
+                ${SUPPORT_URL ? `<a class="btn btn-ghost" href="${SUPPORT_URL}privacy/" rel="noopener noreferrer" target="_blank">개인정보처리방침 웹에서 보기</a>
+                <a class="btn btn-ghost" href="${SUPPORT_URL}" rel="noopener noreferrer" target="_blank">고객지원</a>` : ''}
+                <a class="btn btn-ghost" href="mailto:${CONTACT_EMAIL}">문의하기 · ${CONTACT_EMAIL}</a>
             </div>
             <div class="card">
                 <div class="card-label">오픈소스와 소리 출처</div>
@@ -512,7 +517,7 @@
             <div class="card vf-coach">
                 <div class="vf-coach-k">COACH FEEDBACK</div>
                 <b>코치에게 봐달라고 하기</b>
-                <p>내 소리를 보컬핏 코치에게 보내고 잘하는 점·고칠 점·다음 과제를 받아요. 버튼을 누르면 보컬핏 웹의 개인 피드백이 열리고, 거기서 녹음하거나 파일을 올려 신청해요.</p>
+                <p>버튼을 누르면 보컬핏 웹의 개인 피드백이 열려요. 음성 파일이나 동영상을 직접 선택해 코치에게 피드백을 신청할 수 있어요. 이 화면의 비교 녹음은 전송되지 않아요.</p>
                 <a class="btn btn-purple vf-coach-btn" href="${COACH_URL}" target="_blank" rel="noopener">개인 피드백 신청하러 가기</a>
             </div>
         </section>`);
@@ -868,7 +873,7 @@
                 <div class="vf-intro-step" data-step="2" hidden>
                     <div class="vf-intro-kicker">3 / 4 · 마이크</div>
                     <h2>소리만 들을 때는 마이크가 필요 없어요</h2>
-                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크, 녹음 비교, 분석에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고, 녹음은 앱을 닫으면 지워져요.</p>
+                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크와 녹음 비교에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고, 녹음은 앱을 완전히 종료하면 지워져요.</p>
                 </div>
                 <div class="vf-intro-step" data-step="3" hidden>
                     <div class="vf-intro-kicker">4 / 4 · 하루 연습</div>
@@ -1812,7 +1817,6 @@
         ]],
         ['화면', [
             ['음정 체크', '지금 내는 음의 이름과 정확도를 보여 줘요. 초록 칸 안이면 정확해요.'],
-            ['심화 분석 (스펙트로그램)', '소리를 시간에 따라 그림으로 보여 줘요. 밝을수록 센 소리, 위쪽일수록 높은 소리예요.'],
             ['녹음 비교', '연습 전과 후에 같은 소절을 녹음해 달라진 소리를 들어 보는 곳이에요.'],
         ]],
     ];
@@ -2016,7 +2020,7 @@
         const body = kind === 'ask'
             ? `<h2>마이크를 쓸게요</h2>
                <ol class="vf-steps">
-                 <li><span class="vf-steps-n">01</span><div><b>쓰는 곳</b><p>음정 체크, 녹음 비교, 심화 분석에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 돼요.</p></div></li>
+                 <li><span class="vf-steps-n">01</span><div><b>쓰는 곳</b><p>음정 체크와 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 돼요.</p></div></li>
                  <li><span class="vf-steps-n">02</span><div><b>저장하지 않아요</b><p>소리는 이 기기 안에서만 분석해요. 녹음 비교의 녹음은 앱을 닫으면 지워지고, 밖으로 보내지 않아요.</p></div></li>
                  <li><span class="vf-steps-n">03</span><div><b>다음 화면</b><p>휴대폰이 마이크를 허용할지 물어보면 '허용'을 눌러 주세요.</p></div></li>
                </ol>
