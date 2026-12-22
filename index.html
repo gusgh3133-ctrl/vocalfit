@@ -2648,6 +2648,7 @@ async function startMic() {
 
 function stopMic() {
     clearInterval(pitchTimer);
+    vfEmitPitch(null);
     if (analyser) { try { analyser.disconnect(); } catch(e){} }
     analyser = null;
     isMicOn = false;
@@ -2675,9 +2676,10 @@ function detectPitch() {
     const buf = new Float32Array(analyser.fftSize);
     analyser.getFloatTimeDomainData(buf);
     const freq = autoCorrelate(buf, audioCtx.sampleRate);
-    if (!freq || freq < 60 || freq > 1400) { resetPitchUI(); return; }
+    if (!freq || freq < 60 || freq > 1400) { resetPitchUI(); vfEmitPitch(null); return; }
     const info = freqToNote(freq);
     if (!info) return;
+    vfEmitPitch({ midi: info.midi, cents: info.cents, freq });
 
     globalThis.vfPitchPiano?.showInput(info.midi);
     const el = document.getElementById('note-big');
@@ -2693,6 +2695,11 @@ function detectPitch() {
     needle.style.background = abs<=10 ? 'var(--green)' : abs<=25 ? 'var(--yellow)' : 'var(--red)';
     document.getElementById('cents-val').textContent = (info.cents>=0?'+':'') + info.cents + ' cents';
     pushHistory(info.en + info.oct);
+}
+
+// 음정 화면의 다른 표시(예: 앱의 88건반)가 같은 음을 따라가도록 알림
+function vfEmitPitch(detail) {
+    try { window.dispatchEvent(new CustomEvent('vf:pitch', { detail })); } catch(e) {}
 }
 
 function autoCorrelate(buf, sr) {
@@ -6163,5 +6170,28 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="practice.js"></script>
 <script src="routine-admin.js"></script>
 <script src="first-warmup.js"></script>
+<!-- vf-app-loader: 보컬핏 앱의 미리보기 모드에서만 앱 화면 파일을 불러옵니다. 홈페이지에서는 아무 일도 하지 않습니다. -->
+<script>
+(function () {
+    var C = window.Capacitor;
+    if (!C || !C.isNativePlatform || !C.isNativePlatform()) return;
+    var root = document.documentElement;
+    if (root.classList.contains('vf-app')) return;
+    root.classList.add('vf-app', 'vf-live');
+    var vp = document.querySelector('meta[name="viewport"]');
+    if (vp) vp.content = 'width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no';
+    var css = document.createElement('link');
+    css.rel = 'stylesheet';
+    css.href = 'app/src/app.css';
+    document.head.appendChild(css);
+    ['app/src/piano88.js', 'app/src/app.js'].forEach(function (src) {
+        var sc = document.createElement('script');
+        sc.src = src;
+        sc.async = false;
+        document.body.appendChild(sc);
+    });
+})();
+</script>
+<!-- /vf-app-loader -->
 </body>
 </html>
