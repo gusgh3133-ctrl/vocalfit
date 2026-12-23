@@ -1,0 +1,133 @@
+// 학생 계정 API — POST JSON { action, ... }
+// signup · login · me · logout · changePw · deleteMe · (코치) adminList · adminReset · adminDelete
+import { kv, kvPipe } from './_kv.js';
+import { isAdmin, sleep, readBody, send } from './_store.js';
+import { kvReady, TYPES, uKey, nKey, sKey, IDS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
+    getUser, putUser, newSession, sessionUser, publicUser, clientIp, adminByToken, isOwnerUser, RESET_PASSWORD } from './_acct.js';
+
+const isAdminReq = async b => isAdmin(b.adminPassword) || (b.token ? await adminByToken(b.token) : false);
+
+const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
+const pwOk = p => typeof p === 'string' && p.length >= 6 && p.length <= 30;
+const PW_MSG = '비밀번호는 6~30자로 정해 주세요.';
+
+// 같은 곳에서 너무 많이 틀리면 잠시 막기
+async function limited(req, kind, max, sec) {
+    const k = `acct:rl:${kind}:${sha('vf:' + clientIp(req)).slice(0, 24)}`;
+    const [n] = await kvPipe([['INCR', k], ['EXPIRE', k, sec]]);
+    return Number(n) > max;
+}
+
+export default async function handler(req, res) {
+    if (req.method !== 'POST') return send(res, 405, { error: '잘못된 요청이에요.' });
+    let b;
+    try { b = JSON.parse((await readBody(req, 8000)).toString('utf8') || '{}'); }
+    catch { return send(res, 400, { error: '잘못된 요청이에요.' }); }
+    // 저장소가 연결 안 된 곳(로컬 등)에서는 계정 기능을 끈다
+    if (!kvReady()) return send(res, 200, { ready: false });
+
+    try {
+        switch (b.action) {
+        case 'status': return send(res, 200, { ready: true });
+
+        case 'signup': {
+            const id = normId(b.id), name = str(b.name, 20), nick = str(b.nick, 20), type = b.type;
+            if (!TYPES[type]) return send(res, 400, { error: '수강생인지 비수강생인지 골라 주세요.' });
+            if (!validLoginId(id)) return send(res, 400, { error: '아이디는 영어 소문자·숫자·_ 로 4~16자예요.' });
+            if (!pwOk(b.password)) return send(res, 400, { error: PW_MSG });
+            if (!name) return send(res, 400, { error: '이름을 적어 주세요.' });
+            if (!nick || !normNick(nick)) return send(res, 400, { error: '닉네임을 적어 주세요.' });
+            if (!b.agreePrivacy) return send(res, 400, { error: '개인정보 수집에 동의해 주세요.' });
+            if (!b.agreeCopyright) return send(res, 400, { error: '저작권 안내를 확인해 주세요.' });
+            if (await limited(req, 'signup', 10, 3600)) return send(res, 429, { error: '가입 시도가 너무 많아요. 잠시 후 다시 해 주세요.' });
+            const [nickOk] = await kvPipe([['SET', nKey(nick), id, 'NX']]);
+            if (nickOk !== 'OK') return send(res, 409, { error: '이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요.' });
+            const { salt, hash } = hashPassword(b.password);
+            const now = Date.now();
+            const u = { id, name, nick, type, salt, hash, ver: 0, createdAt: now, agreedPrivacyAt: now, agreedCopyrightAt: now };
+            const [idOk] = await kvPipe([['SET', uKey(id), JSON.stringify(u), 'NX']]);
+            if (idOk !== 'OK') { await kv(['DEL', nKey(nick)]); return send(res, 409, { error: '이미 있는 아이디예요. 다른 아이디를 적어 주세요.' }); }
+            await kv(['SADD', IDS, id]);
+            return send(res, 200, { token: await newSession(u), user: publicUser(u) });
+        }
+
+        case 'login': {
+            const id = normId(b.id);
+            if (await limited(req, 'login', 20, 900)) return send(res, 429, { error: '여러 번 틀려서 잠시 막혔어요. 15분 뒤에 다시 해 주세요.' });
+            const u = validLoginId(id) ? await getUser(id) : null;
+            if (!u || !checkPassword(b.password, u)) { await sleep(500); return send(res, 403, { error: '아이디나 비밀번호가 맞지 않아요.' }); }
+            return send(res, 200, { token: await newSession(u), user: publicUser(u), mustChange: !!u.tempPw });
+        }
+
+        case 'me': {
+            const u = await sessionUser(b.token);
+            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
+            return send(res, 200, { user: publicUser(u), mustChange: !!u.tempPw });
+        }
+
+        case 'logout': {
+            if (typeof b.token === 'string' && b.token) await kv(['DEL', sKey(b.token)]);
+            return send(res, 200, { ok: true });
+        }
+
+        case 'changePw': {
+            const u = await sessionUser(b.token);
+            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
+            if (!checkPassword(b.password, u)) { await sleep(500); return send(res, 403, { error: '지금 비밀번호가 맞지 않아요.' }); }
+            if (!pwOk(b.newPassword)) return send(res, 400, { error: PW_MSG });
+            Object.assign(u, hashPassword(b.newPassword), { ver: (u.ver || 0) + 1, tempPw: false });
+            await putUser(u);
+            return send(res, 200, { token: await newSession(u), user: publicUser(u) });
+        }
+
+        case 'deleteMe': {
+            const u = await sessionUser(b.token);
+            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
+            if (!checkPassword(b.password, u)) { await sleep(500); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
+            await kvPipe([['DEL', uKey(u.id), nKey(u.nick), sKey(b.token)], ['SREM', IDS, u.id]]);
+            return send(res, 200, { ok: true });
+        }
+
+        // ── 코치(관리자) ──
+        case 'adminList': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const ids = await kv(['SMEMBERS', IDS]) || [];
+            const raws = ids.length ? await kv(['MGET', ...ids.map(uKey)]) : [];
+            const users = raws.map(r => { try { return JSON.parse(r); } catch { return null; } }).filter(Boolean)
+                .map(u => ({ ...publicUser(u), tempPw: !!u.tempPw }))
+                .sort((x, y) => y.createdAt - x.createdAt);
+            return send(res, 200, { users });
+        }
+        case 'adminReset': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            Object.assign(u, hashPassword(RESET_PASSWORD), { ver: (u.ver || 0) + 1, tempPw: true });
+            await putUser(u);
+            return send(res, 200, { tempPassword: RESET_PASSWORD });
+        }
+        case 'adminSetManager': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            if (isOwnerUser(u)) return send(res, 400, { error: '대표 관리자는 여기서 바꿀 수 없어요.' });
+            u.manager = !!b.manager;
+            await putUser(u);
+            return send(res, 200, { user: publicUser(u) });
+        }
+        case 'adminDelete': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            if (isOwnerUser(u)) return send(res, 400, { error: '대표 관리자 계정은 지울 수 없어요.' });
+            await kvPipe([['DEL', uKey(u.id), nKey(u.nick)], ['SREM', IDS, u.id]]);
+            return send(res, 200, { ok: true });
+        }
+        default:
+            return send(res, 400, { error: '잘못된 요청이에요.' });
+        }
+    } catch (e) {
+        console.error('account api', b && b.action, e);
+        return send(res, 500, { error: '잠시 후 다시 시도해 주세요.' });
+    }
+}

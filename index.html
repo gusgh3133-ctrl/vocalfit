@@ -720,6 +720,9 @@
     <link rel="stylesheet" href="first-warmup.css">
     <link rel="stylesheet" href="pitch-piano.css">
     <link rel="stylesheet" href="harmony.css">
+    <link rel="stylesheet" href="account.css">
+    <script>/* 로그인 전에는 화면을 가려 둠 (앱·코치 세션 제외). account.js가 확인 후 풀어요 */
+    (function(){try{var h=document.documentElement,C=window.Capacitor;if(h.classList.contains('vf-app')||(C&&C.isNativePlatform&&C.isNativePlatform()))return;if(!localStorage.getItem('vfAcctToken')&&!sessionStorage.getItem('vfPracticeAdmin'))h.classList.add('vf-gated');}catch(e){}})();</script>
 </head>
 <body>
 <div id="app">
@@ -6170,6 +6173,7 @@ document.addEventListener('DOMContentLoaded', () => {
 </div>
 <script src="pitch-piano.js"></script>
 <script src="vf-plus.js"></script>
+<script src="account.js"></script>
 <script src="practice.js"></script>
 <script src="kono.js"></script>
 <script src="routine-admin.js"></script>

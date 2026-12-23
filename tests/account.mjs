@@ -1,0 +1,143 @@
+// node --test tests/account.mjs
+// 학생 계정: 가입·로그인·신청서 자동 입력·계정으로 글 열기·코치 초기화·계정 삭제
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+
+process.env.VF_LOCAL_DIR = await fs.mkdtemp(path.join(os.tmpdir(), 'acct-'));
+process.env.VF_ADMIN_PASSWORD = 'admin-test-pw';
+const account = (await import('../api/account.js')).default;
+const practice = (await import('../api/practice.js')).default;
+async function hit(handler, body, ip = '1.1.1.1') {
+    const req = (async function* () { yield Buffer.from(JSON.stringify(body)); })();
+    req.method = 'POST'; req.headers = { 'x-forwarded-for': ip };
+    const res = { statusCode: 200, setHeader() {}, end(s) { this.body = JSON.parse(s); } };
+    await handler(req, res);
+    return { status: res.statusCode, ...res.body };
+}
+const A = b => hit(account, b);
+const P = b => hit(practice, b);
+const base = { password: 'secret12', agreePrivacy: true, agreeCopyright: true };
+
+let tokA, tokB, postId;
+test('가입: 수강생 구분·동의·중복 확인', async () => {
+    assert.equal((await A({ action: 'signup', ...base, id: 'mina', name: '김민아', nick: '고음요정' })).status, 400); // 구분 없음
+    assert.equal((await A({ action: 'signup', ...base, agreeCopyright: false, id: 'mina', name: '김민아', nick: '고음요정', type: 'student' })).status, 400);
+    assert.equal((await A({ action: 'signup', ...base, id: 'M!', name: '김민아', nick: '고음요정', type: 'student' })).status, 400);
+    const r = await A({ action: 'signup', ...base, id: 'Mina', name: '김민아', nick: '고음요정', type: 'student' });
+    assert.equal(r.status, 200); assert.equal(r.user.id, 'mina'); assert.equal(r.user.typeLabel, '보컬핏 수강생');
+    tokA = r.token;
+    assert.equal((await A({ action: 'signup', ...base, id: 'mina', name: 'x', nick: '다른닉', type: 'guest' })).status, 409);
+    assert.equal((await A({ action: 'signup', ...base, id: 'other', name: 'x', nick: '고음 요정', type: 'guest' })).status, 409);
+    // 닉네임 중복으로 실패한 아이디는 다시 쓸 수 있음
+    const b = await A({ action: 'signup', ...base, id: 'other', name: '박비수', nick: '비수', type: 'guest' });
+    assert.equal(b.status, 200); tokB = b.token;
+});
+
+test('로그인·me', async () => {
+    assert.equal((await A({ action: 'login', id: 'mina', password: 'wrong' })).status, 403);
+    const r = await A({ action: 'login', id: 'MINA', password: 'secret12' });
+    assert.equal(r.status, 200); assert.equal(r.user.nick, '고음요정');
+    const me = await A({ action: 'me', token: r.token });
+    assert.equal(me.user.name, '김민아');
+    assert.equal((await A({ action: 'me', token: 'x'.repeat(40) })).status, 401);
+});
+
+test('신청서: 계정 이름·닉네임 자동, 글 비밀번호 없이 계정으로 열기', async () => {
+    const c = await P({ action: 'create', token: tokA, nickname: '가짜', realName: '가짜', title: '고음', coach: 'kei' });
+    assert.equal(c.status, 200); postId = c.id;
+    const adm = await P({ action: 'list', password: 'admin-test-pw' });
+    const p = adm.posts.find(x => x.id === postId);
+    assert.equal(p.nickname, '고음요정'); assert.equal(p.realName, '김민아'); assert.equal(p.memberType, '보컬핏 수강생');
+    const mine = await P({ action: 'list', token: tokA });
+    assert.equal(mine.posts.find(x => x.id === postId).mine, true);
+    assert.ok(!JSON.stringify(mine).includes('김민아'));
+    assert.equal((await P({ action: 'list', token: tokB })).posts.find(x => x.id === postId).mine, false);
+    const o = await P({ action: 'open', id: postId, token: tokA });
+    assert.equal(o.role, 'author'); assert.equal(o.post.realName, '김민아');
+    assert.equal((await P({ action: 'open', id: postId, token: tokB })).status, 403);
+    assert.equal((await P({ action: 'comment', id: postId, token: tokA, text: '질문' })).status, 200);
+});
+
+test('로그인 없이 쓰는 예전 방식(글 비밀번호)도 그대로', async () => {
+    const c = await P({ action: 'create', nickname: '옛방식', realName: '이름', password: 'pw1234', title: 't', coach: 'ryueun' });
+    assert.equal(c.status, 200);
+    assert.equal((await P({ action: 'open', id: c.id, password: 'pw1234' })).role, 'author');
+});
+
+test('코치: 목록·비밀번호 초기화 → 예전 로그인 끊김, 임시 비밀번호로 들어와 바꾸기', async () => {
+    assert.equal((await A({ action: 'adminList', adminPassword: 'nope' })).status, 403);
+    const l = await A({ action: 'adminList', adminPassword: 'admin-test-pw' });
+    assert.equal(l.users.length, 2); assert.ok(!JSON.stringify(l).includes('hash'));
+    const r = await A({ action: 'adminReset', adminPassword: 'admin-test-pw', id: 'mina' });
+    assert.equal(r.tempPassword, '1234');
+    assert.equal((await A({ action: 'me', token: tokA })).status, 401);
+    const li = await A({ action: 'login', id: 'mina', password: r.tempPassword });
+    assert.equal(li.mustChange, true);
+    const ch = await A({ action: 'changePw', token: li.token, password: r.tempPassword, newPassword: 'newpass99' });
+    assert.equal(ch.status, 200);
+    assert.equal((await A({ action: 'me', token: ch.token })).mustChange, false);
+    tokA = ch.token;
+    // 계정으로 쓴 글은 비밀번호를 바꿔도 계속 열림
+    assert.equal((await P({ action: 'open', id: postId, token: tokA })).role, 'author');
+});
+
+test('계정 지우기', async () => {
+    assert.equal((await A({ action: 'deleteMe', token: tokB, password: 'wrong' })).status, 403);
+    assert.equal((await A({ action: 'deleteMe', token: tokB, password: 'secret12' })).status, 200);
+    assert.equal((await A({ action: 'login', id: 'other', password: 'secret12' })).status, 403);
+    // 닉네임 다시 쓸 수 있음
+    assert.equal((await A({ action: 'signup', ...base, id: 'other2', name: 'y', nick: '비수', type: 'guest' })).status, 200);
+});
+
+test('로그인 많이 틀리면 잠시 막힘', async () => {
+    let last;
+    for (let i = 0; i < 21; i++) last = await hit(account, { action: 'login', id: 'mina', password: 'x' }, '9.9.9.9');
+    assert.equal(last.status, 429);
+});
+
+test('관리자로 지정한 계정(VF_ADMIN_IDS)은 관리자 비밀번호 없이 관리', async () => {
+    const r = await A({ action: 'signup', ...base, id: 'coachkei', name: '케이', nick: '케이코치', type: 'student' });
+    assert.equal(r.user.isAdmin, false);
+    assert.equal((await A({ action: 'adminList', token: r.token })).status, 403);
+    process.env.VF_ADMIN_IDS = 'coachkei, Ryueun';
+    try {
+        const me = await A({ action: 'me', token: r.token });
+        assert.equal(me.user.isAdmin, true);
+        const l = await A({ action: 'adminList', token: r.token });
+        assert.ok(l.users.some(u => u.id === 'mina' && u.typeLabel === '보컬핏 수강생' && u.name === '김민아'));
+        assert.ok(l.users.find(u => u.id === 'coachkei').isAdmin);
+        assert.equal((await P({ action: 'admin', password: '@account', token: r.token })).ok, true);
+        const lp = await P({ action: 'list', password: '@account', token: r.token });
+        assert.equal(lp.admin, true); assert.equal(lp.posts.find(x => x.id === postId).realName, '김민아');
+        assert.equal((await P({ action: 'open', id: postId, password: '@account', token: r.token })).role, 'admin');
+        // 일반 학생 토큰은 관리자 아님
+        assert.equal((await P({ action: 'admin', password: '@account', token: tokA })).status, 403);
+        assert.equal((await A({ action: 'adminList', token: tokA })).status, 403);
+        const routines = (await import('../api/routines.js')).default;
+        assert.notEqual((await hit(routines, { action: 'save', password: '@account', token: tokA, config: {} })).status, 200);
+    } finally { delete process.env.VF_ADMIN_IDS; }
+});
+
+test('매니저 지정·해제: 관리자가 계정을 매니저로 → 그 계정은 관리자', async () => {
+    const st = await A({ action: 'signup', ...base, id: 'ryueun', name: '류은', nick: '류은코치', type: 'student' });
+    assert.equal((await A({ action: 'adminSetManager', token: tokA, id: 'ryueun', manager: true })).status, 403);
+    const set = await A({ action: 'adminSetManager', adminPassword: 'admin-test-pw', id: 'ryueun', manager: true });
+    assert.equal(set.user.isAdmin, true);
+    assert.equal((await A({ action: 'me', token: st.token })).user.isAdmin, true);
+    assert.equal((await P({ action: 'list', password: '@account', token: st.token })).admin, true);
+    // 매니저가 다른 계정을 매니저로 지정할 수 있음
+    assert.equal((await A({ action: 'adminSetManager', token: st.token, id: 'mina', manager: true })).status, 200);
+    assert.equal((await A({ action: 'adminSetManager', token: st.token, id: 'mina', manager: false })).user.isAdmin, false);
+    // 대표 관리자(환경변수)는 해제·삭제 불가
+    process.env.VF_ADMIN_IDS = 'coachkei';
+    try {
+        assert.equal((await A({ action: 'adminSetManager', token: st.token, id: 'coachkei', manager: false })).status, 400);
+        assert.equal((await A({ action: 'adminDelete', token: st.token, id: 'coachkei' })).status, 400);
+    } finally { delete process.env.VF_ADMIN_IDS; }
+    await A({ action: 'adminSetManager', adminPassword: 'admin-test-pw', id: 'ryueun', manager: false });
+    assert.equal((await A({ action: 'me', token: st.token })).user.isAdmin, false);
+    assert.equal((await P({ action: 'list', password: '@account', token: st.token })).admin, false);
+});
