@@ -73,6 +73,7 @@
         pitch: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
         more: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
         selfcheck: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
+        kono: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4v4h-4z"/>'),
         notes: svg('<rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/>'),
         studio: svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
         changelog: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
@@ -256,6 +257,10 @@
                 <a class="vf-li" href="${COACH_URL}" target="_blank" rel="noopener">
                     <span class="vf-li-ic">${ICON.feedback}</span>
                     <span class="vf-li-txt"><b>코치 피드백 신청</b><small>내 소리를 보내고 코치에게 피드백 받기 (웹에서 열려요)</small></span>
+                    <span class="vf-li-chev">${ICON.chevron}</span></a>
+                <a class="vf-li vf-kono-link" href="${KONO_URL}" target="_blank" rel="noopener">
+                    <span class="vf-li-ic">${ICON.kono}</span>
+                    <span class="vf-li-txt"><b>코노대결 ↗</b><small>코인노래방 영상 올리고 하트로 순위 겨루기 (웹에서 열려요)</small></span>
                     <span class="vf-li-chev">${ICON.chevron}</span></a>
                 ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
                 ${listItem('glossary', '용어 풀이', '립트릴, 스케일, 센트 같은 말 쉽게 보기')}
@@ -471,6 +476,7 @@
     const REC_MAX = 30;
     const REC_PREVIEW = 'v4';
     const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice'; // 웹 개인 피드백 (앱 안에서는 결제·가격 안내 없음)
+    const KONO_URL = 'https://www.vocalfitpro.com/?tab=kono';      // 웹 코노대결 (영상 업로드·하트는 서버가 필요해서 웹에서 열어요)
     const takes = { before: null, after: null };
     let pageAway = false, nativeActive = true;
     function recordingViewActive() {

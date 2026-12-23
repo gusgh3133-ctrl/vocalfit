@@ -127,8 +127,9 @@ ok(d.querySelector('.pk[data-midi="60"]').classList.contains('is-target') && !d.
 clickTab('more');
 ok(d.getElementById('more-section').classList.contains('active'), '더보기 목록');
 const items = [...d.querySelectorAll('#more-section .vf-li b')].map(b => b.textContent);
-ok(items.join(',') === '연습 기록,레슨 과제,셀프 평가 ↗,코치 피드백 신청,참고사항,용어 풀이,스튜디오,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
-ok(/vocalfitpro\.com\/\?tab=practice/.test(d.querySelector('#more-section a.vf-li:not(.voice-check-link)')?.getAttribute('href') || ''), '코치 피드백 신청은 웹 개인 피드백으로');
+ok(items.join(',') === '연습 기록,레슨 과제,셀프 평가 ↗,코치 피드백 신청,코노대결 ↗,참고사항,용어 풀이,스튜디오,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
+ok(/vocalfitpro\.com\/\?tab=practice/.test(d.querySelector('#more-section a.vf-li:not(.voice-check-link):not(.vf-kono-link)')?.getAttribute('href') || ''), '코치 피드백 신청은 웹 개인 피드백으로');
+ok(/vocalfitpro\.com\/\?tab=kono/.test(d.querySelector('#more-section a.vf-kono-link')?.getAttribute('href') || ''), '코노대결은 웹 코노대결로');
 d.querySelector('#more-section [data-go="studio"]').click();
 ok(d.getElementById('studio-section').classList.contains('active') && d.querySelector('.vf-appbar').classList.contains('has-back'), '스튜디오 화면 + 뒤로 버튼');
 d.querySelector('.vf-back').click();
