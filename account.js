@@ -86,7 +86,7 @@
             <input class="ac-in" id="ac-pw" type="password" autocomplete="current-password" maxlength="30">
             ${msg}
             <button class="ac-btn main" data-ac="login" ${G.busy ? 'disabled' : ''}>${G.busy ? '확인 중…' : '로그인'}</button>
-            <div class="ac-help">비밀번호를 잊었으면 코치에게 말해 주세요. 1234로 초기화해 드려요.</div>`;
+            <div class="ac-help">비밀번호를 잊었으면 코치에게 말해 주세요.</div>`;
         } else if (G.mode === 'signup' && G.step === 1) {
             body = `
             <div class="ac-q">어떤 분이세요?</div>
