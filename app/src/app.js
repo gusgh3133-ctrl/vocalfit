@@ -312,6 +312,10 @@
                 <label class="vf-remind-time">알림 시간 <input type="time" id="vf-remind-time" value="20:00" step="300"></label>
                 <p class="vf-p vf-remind-note" aria-live="polite"></p>
             </div>
+            <div class="card" id="vf-acct-card">
+                <div class="card-label">보컬핏 계정</div>
+                <div id="vf-acct-body"></div>
+            </div>
             <div class="card">
                 <div class="card-label">마이크</div>
                 <p class="vf-p">마이크는 음정 체크와 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
@@ -351,6 +355,7 @@
         }));
         store.get('haptics').then(v => { hapticsOn = v !== '0'; syncHaptic(); });
         setupReminderCard(s);
+        renderAccount(s);
         // 54차: 기기에 저장한 것을 한 번에 지우기
         s.querySelector('.vf-wipe').addEventListener('click', async () => {
             tap();
@@ -370,6 +375,93 @@
     const SUPPORT_URL = '';
     const LOCAL_POLICY = '__VF_LOCAL_PRIVACY__';
     const CONTACT_EMAIL = 'vocalfit@naver.com';
+
+    // ───────────────────────── 보컬핏 계정 (선택) · 캡처 알림 ─────────────────────────
+    // 웹(vocalfitpro.com)에서 가입한 계정으로 로그인. 앱은 로그인 없이도 다 쓸 수 있어요.
+    // 로그인한 상태로 아이폰에서 화면을 캡처하면 알림을 띄우고 서버에 기록 (안드로이드는 캡처 자체를 막음)
+    const ACCOUNT_API = 'https://www.vocalfitpro.com/api/account';
+    const SIGNUP_URL = 'https://www.vocalfitpro.com/';
+    let acct = { token: '', user: null };
+    async function acctCall(body) {
+        const r = await fetch(ACCOUNT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        let j = {}; try { j = await r.json(); } catch (e) {}
+        if (!r.ok) throw Object.assign(new Error(j.error || '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'), { status: r.status });
+        return j;
+    }
+    async function saveAcct(token, user) {
+        acct = { token: token || '', user: token ? user : null };
+        await store.set('acctToken', acct.token);
+        await store.set('acctUser', acct.user ? JSON.stringify(acct.user) : '');
+        renderAccount();
+    }
+    async function setupAccount() {
+        acct.token = (await store.get('acctToken')) || '';
+        try { acct.user = acct.token ? JSON.parse((await store.get('acctUser')) || 'null') : null; } catch (e) { acct.user = null; }
+        renderAccount();
+        if (acct.token) acctCall({ action: 'me', token: acct.token })
+            .then(r => { if (r.user) saveAcct(acct.token, r.user); })
+            .catch(e => { if (e.status === 401) saveAcct('', null); });
+    }
+    function renderAccount(root) {
+        const box = (root || document).querySelector('#vf-acct-body');
+        if (!box) return;
+        const u = acct.user;
+        if (u) {
+            box.innerHTML = `<p class="vf-p"><b>${escA(u.nick)}</b> (${escA(u.id)})로 로그인했어요.</p>
+                <button type="button" class="btn btn-ghost" id="vf-acct-out">로그아웃</button>`;
+            box.querySelector('#vf-acct-out').addEventListener('click', async () => {
+                tap();
+                try { await acctCall({ action: 'logout', token: acct.token }); } catch (e) {}
+                saveAcct('', null); appToast('로그아웃했어요.');
+            });
+            return;
+        }
+        box.innerHTML = `<p class="vf-p">로그인하지 않아도 앱은 다 쓸 수 있어요. 보컬핏 웹사이트에서 가입한 계정이 있으면 로그인해 주세요.</p>
+            <input class="vf-in" id="vf-acct-id" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" placeholder="아이디">
+            <input class="vf-in" id="vf-acct-pw" type="password" autocomplete="current-password" maxlength="30" placeholder="비밀번호">
+            <p class="vf-p vf-acct-msg" aria-live="polite"></p>
+            <button type="button" class="btn btn-purple" id="vf-acct-go">로그인</button>
+            <a class="btn btn-ghost" href="${SIGNUP_URL}" target="_blank" rel="noopener">웹사이트에서 가입하기 ↗</a>`;
+        const msg = t => { box.querySelector('.vf-acct-msg').textContent = t; };
+        box.querySelector('#vf-acct-go').addEventListener('click', async () => {
+            tap();
+            const id = box.querySelector('#vf-acct-id').value.trim(), pw = box.querySelector('#vf-acct-pw').value;
+            if (!id || !pw) return msg('아이디와 비밀번호를 입력해 주세요.');
+            msg('확인 중…');
+            try {
+                const r = await acctCall({ action: 'login', id, password: pw });
+                await saveAcct(r.token, r.user);
+                appToast(r.mustChange ? '로그인했어요. 웹사이트의 내 계정 정보에서 새 비밀번호로 바꿔 주세요.' : '로그인했어요.');
+            } catch (e) { msg(e.message); }
+        });
+    }
+    const escA = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+    // 아이폰: 네이티브가 캡처를 감지하면 'vfScreenshot' 이벤트를 보내요 (SceneDelegate.swift)
+    const CAPTURE_LEGAL = '보컬핏 자료를 허락 없이 복제하거나 유포하면 저작권법에 따라 민·형사상 책임을 질 수 있어요.';
+    function currentScreen() {
+        const s = document.querySelector('.section.active');
+        return s ? s.id.replace(/-section$/, '') : '';
+    }
+    function showCaptureAlert() {
+        const u = acct.user;
+        document.querySelectorAll('.vf-cap-alert').forEach(x => x.remove());
+        const m = el(`<div class="vf-cap-alert" role="alertdialog" aria-modal="true" aria-labelledby="vf-cap-t">
+            <div class="vf-cap-box">
+                <div class="vf-cap-t" id="vf-cap-t">📸 화면 캡처가 감지됐어요</div>
+                <p class="vf-cap-who">${u ? `'${escA(u.id)}'님이 화면을 캡처했습니다.` : '화면을 캡처했습니다.'}</p>
+                <p class="vf-cap-law">${CAPTURE_LEGAL}</p>
+                <button type="button" class="btn btn-purple vf-cap-ok">확인</button>
+            </div></div>`);
+        m.querySelector('.vf-cap-ok').addEventListener('click', () => m.remove());
+        document.body.appendChild(m);
+    }
+    function setupCapture() {
+        window.addEventListener('vfScreenshot', () => {
+            showCaptureAlert();
+            if (acct.token) acctCall({ action: 'captureLog', token: acct.token, screen: currentScreen(), platform }).catch(() => {});
+        });
+    }
 
     // ───────────────────────── 매일 연습 알림 ─────────────────────────
     // 기기 안에서만 울리는 알림. 서버로 보내는 것 없음. 기본은 꺼짐.
@@ -443,7 +535,7 @@
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
-                <p class="vf-p">로그인 없이 연습할 수 있어요. 음정 체크는 마이크로 들어오는 소리를 기기에서 분석해요. 녹음 비교에서 직접 녹음한 소리는 앱을 완전히 종료하면 사라져요. 연습 기록과 메모는 이 기기에만 저장돼요. 더보기 › 설정에서 지울 수 있어요.</p>
+                <p class="vf-p">로그인 없이 연습할 수 있어요. 더보기 › 설정에서 보컬핏 계정으로 로그인할 수도 있어요(선택). 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요. 음정 체크는 마이크로 들어오는 소리를 기기에서 분석해요. 녹음 비교에서 직접 녹음한 소리는 앱을 완전히 종료하면 사라져요. 연습 기록과 메모는 이 기기에만 저장돼요. 더보기 › 설정에서 지울 수 있어요.</p>
             </div>
             <div class="card vf-policy">
                 <div class="card-label">개인정보처리방침과 문의</div>
@@ -2413,6 +2505,8 @@
         wrapSwitchTab();
         bindExternalLinks();
         setupAudioSession();
+        await setupAccount();
+        setupCapture();
         setupNextUp();
         await setupAbNotes();
         await setupLesson();
