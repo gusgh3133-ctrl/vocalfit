@@ -205,6 +205,7 @@ test('화면: 저장소 연결 전엔 예시 화면, 올리기 버튼 잠김', a
     assert.match(html, /1~3위만/);
     assert.match(html, /한 달에 영상 1개/);
     assert.match(html, /하트로만/);
+    assert.match(html, /실력이 많이 향상한 사람은 <b>비포에프터 상<\/b>을 드립니다\./);
     assert.match(html, /1분 30초 · 150MB/);
     assert.match(html, /data-act="write" disabled/);
     assert.doesNotMatch(html, /댓글 쓰기|댓글 달기|<textarea/);
