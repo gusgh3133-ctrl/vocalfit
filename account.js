@@ -63,6 +63,7 @@
             <li><b>모으는 정보:</b> 아이디, 실제 이름, 닉네임, 수강생 여부</li>
             <li><b>쓰는 곳:</b> 로그인, 개인 피드백 신청서 자동 입력, 코치가 누가 신청했는지 확인하기</li>
             <li><b>보는 사람:</b> 실제 이름은 나와 코치만 봐요. 다른 사람에게는 닉네임만 보여요.</li>
+            <li><b>자료 보호:</b> 로그인하면 화면에 내 아이디가 옅게 표시돼요. 캡처한 자료가 밖에 퍼졌을 때 누구 것인지 알 수 있게 하려는 거예요.</li>
             <li><b>보관 기간:</b> 계정을 지울 때까지예요. '내 계정'에서 언제든 지울 수 있어요.</li>
             <li>동의하지 않으면 가입할 수 없어요.</li>
         </ul>`;
@@ -225,8 +226,21 @@
         }
         a.hidden = !user;
     }
+    // 자료 보호: 로그인한 학생의 아이디를 화면 전체에 옅게 깔아 둬요 (캡처본에 남음)
+    function renderWatermark() {
+        let wm = document.getElementById('vf-wm');
+        const show = !!user && !inApp;
+        if (!show) { if (wm) wm.remove(); return; }
+        if (!wm) { wm = document.createElement('div'); wm.id = 'vf-wm'; wm.setAttribute('aria-hidden', 'true'); document.body.appendChild(wm); }
+        const t = String(user.id || '').replace(/[^a-z0-9_]/g, '');
+        if (wm.dataset.t === t) return;
+        wm.dataset.t = t;
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="260" height="170"><text x="130" y="95" text-anchor="middle" transform="rotate(-24 130 85)" font-family="sans-serif" font-size="15" font-weight="700" fill="#7f8fa6">${t} · VOCAL FIT</text></svg>`;
+        wm.style.backgroundImage = `url("data:image/svg+xml;charset=utf-8,${encodeURIComponent(svg).replace(/[()']/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase())}")`;
+    }
     function renderChip() {
         renderMoreLink();
+        renderWatermark();
         const hd = document.querySelector('header.header');
         if (!hd) return;
         if (!chip) { chip = document.createElement('button'); chip.className = 'ac-chip'; chip.onclick = () => openMe(); hd.appendChild(chip); }

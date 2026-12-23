@@ -68,3 +68,7 @@ html.vf-gated #app { visibility: hidden; }
 .ac-user.pick:hover { background: rgba(169,209,247,.08); }
 .ac-user-main em.mgr-act { background: none; border: 1px dashed var(--purple, #a9d1f7); color: var(--purple, #a9d1f7); }
 .ac-more-link { display: block; width: 100%; margin-top: 10px; padding: 10px; background: none; border: 0; color: var(--muted, #7d8da4); font-size: .74rem; text-decoration: underline; cursor: pointer; }
+/* 아이디 워터마크: 누르기·스크롤 방해 없음, 아주 옅게 */
+#vf-wm { position: fixed; inset: 0; z-index: 8000; pointer-events: none; opacity: .09; background-repeat: repeat; }
+html.vf-gated #vf-wm { display: none; }
+@media print { #vf-wm { opacity: .2; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
