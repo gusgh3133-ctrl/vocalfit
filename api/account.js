@@ -18,7 +18,19 @@ async function limited(req, kind, max, sec) {
     return Number(n) > max;
 }
 
+// 보컬핏 앱(아이폰·안드로이드)에서 로그인·캡처 기록을 보낼 수 있게 허용하는 출처
+const APP_ORIGINS = ['capacitor://localhost', 'https://localhost', 'http://localhost', 'ionic://localhost'];
+const CAP_KEY = 'acct:captures';
+
 export default async function handler(req, res) {
+    const origin = req.headers && req.headers.origin;
+    if (origin && APP_ORIGINS.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+    }
+    if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
     if (req.method !== 'POST') return send(res, 405, { error: '잘못된 요청이에요.' });
     let b;
     try { b = JSON.parse((await readBody(req, 8000)).toString('utf8') || '{}'); }
@@ -88,7 +100,22 @@ export default async function handler(req, res) {
             return send(res, 200, { ok: true });
         }
 
+        // 앱에서 화면 캡처를 감지하면 남기는 기록 (로그인한 계정만)
+        case 'captureLog': {
+            const u = await sessionUser(b.token);
+            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
+            if (await limited(req, 'cap', 120, 3600)) return send(res, 200, { ok: true });
+            const rec = { id: u.id, nick: u.nick, at: Date.now(), screen: str(b.screen, 40), platform: str(b.platform, 12) };
+            await kvPipe([['LPUSH', CAP_KEY, JSON.stringify(rec)], ['LTRIM', CAP_KEY, 0, 499]]);
+            return send(res, 200, { ok: true });
+        }
+
         // ── 코치(관리자) ──
+        case 'adminCaptures': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const rows = (await kv(['LRANGE', CAP_KEY, 0, 199]) || []).map(r => { try { return JSON.parse(r); } catch { return null; } }).filter(Boolean);
+            return send(res, 200, { captures: rows });
+        }
         case 'adminList': {
             if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
             const ids = await kv(['SMEMBERS', IDS]) || [];
