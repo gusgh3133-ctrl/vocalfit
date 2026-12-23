@@ -69,6 +69,7 @@ export default async function handler(req, res) {
                     realName: admin ? (p.realName || '') : undefined,   // 실제 이름은 관리자(코치)에게만
                     memberType: admin ? (TYPES[p.memberType] || '') : undefined,
                     mine: !!(me && p.accountId && p.accountId === me.id),
+                    payment: admin && p.memberType === 'guest' ? (p.paidAt ? 'paid' : 'wait') : undefined,   // 비수강생 결제 확인 (코치만)
                     title: admin ? p.title : null,          // 제목은 관리자에게만
                     planned: !!p.plannedAt, seen: !!p.seenAt, voices: sv.length,
                     newVoice: admin && sv.some(v => v.uploadedAt > (p.plannedAt || 0)) && !!p.plannedAt,
@@ -108,6 +109,16 @@ export default async function handler(req, res) {
             if (!r) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
             if (r === 'admin' && !post.seenAt) { post.seenAt = Date.now(); await putJSON(postKey(b.id), post); }
             return send(res, 200, { role: r, post: publicPost(post) });
+        }
+        case 'setPaid': {
+            // 비수강생 네이버 결제를 코치가 확인했다고 표시 (또는 취소)
+            if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자만 할 수 있어요.' }); }
+            const post = await getJSON(postKey(b.id));
+            if (!post) return send(res, 404, { error: '없는 글이에요.' });
+            post.paidAt = b.paid ? Date.now() : null;
+            await putJSON(postKey(b.id), post);
+            return send(res, 200, { post: publicPost(post) });
         }
         case 'savePlan': {
             if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });

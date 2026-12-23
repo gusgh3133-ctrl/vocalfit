@@ -153,3 +153,20 @@ test('앱 캡처 기록: 로그인한 계정만 남고 관리자만 봄, 앱 출
     await account(req, res);
     assert.equal(res.statusCode, 204); assert.equal(h['Access-Control-Allow-Origin'], 'capacitor://localhost');
 });
+
+test('비수강생 결제 확인: 코치만 표시, 목록에 결제 대기/확인', async () => {
+    const g = await A({ action: 'signup', ...base, id: 'guest1', name: '비수강', nick: '게스트', type: 'guest' });
+    const c = await P({ action: 'create', token: g.token, title: '고음', coach: 'kei' });
+    let l = await P({ action: 'list', password: 'admin-test-pw' });
+    assert.equal(l.posts.find(x => x.id === c.id).payment, 'wait');
+    assert.equal(l.posts.find(x => x.id === postId).payment, undefined);   // 수강생 글은 표시 없음
+    assert.equal((await P({ action: 'list', token: g.token })).posts.find(x => x.id === c.id).payment, undefined);
+    assert.equal((await P({ action: 'setPaid', id: c.id, token: g.token, paid: true })).status, 403);
+    const s = await P({ action: 'setPaid', id: c.id, password: 'admin-test-pw', paid: true });
+    assert.ok(s.post.paidAt);
+    l = await P({ action: 'list', password: 'admin-test-pw' });
+    assert.equal(l.posts.find(x => x.id === c.id).payment, 'paid');
+    assert.ok((await P({ action: 'open', id: c.id, token: g.token })).post.paidAt);
+    await P({ action: 'setPaid', id: c.id, password: 'admin-test-pw', paid: false });
+    assert.equal((await P({ action: 'list', password: 'admin-test-pw' })).posts.find(x => x.id === c.id).payment, 'wait');
+});
