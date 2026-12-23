@@ -151,7 +151,7 @@ test('submit with audio and video, reopen and preserve the private upload contra
     const f = fixture();
     await f.act('write');
     const dummy = String(Date.now());
-    f.S.draft = {nick:'가상', title:'연습', coach:'kei', consent:true, pw:dummy, pw2:dummy};
+    f.S.draft = {realName:'가상 이름', nick:'가상', title:'연습', coach:'kei', consent:true, pw:dummy, pw2:dummy};
     f.select(example('audio.m4a',''),example('clip.mp4','video/mp4'));
     await f.act('submit');
     assert.deepEqual(f.store.actions, ['create','addVoice','addVoice','open']);

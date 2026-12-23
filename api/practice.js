@@ -51,6 +51,7 @@ export default async function handler(req, res) {
                 const sv = studentFiles(p);
                 return {
                     id: p.id, nickname: p.nickname, createdAt: p.createdAt, coach: p.coach || '',
+                    realName: admin ? (p.realName || '') : undefined,   // 실제 이름은 관리자(코치)에게만
                     title: admin ? p.title : null,          // 제목은 관리자에게만
                     planned: !!p.plannedAt, seen: !!p.seenAt, voices: sv.length,
                     newVoice: admin && sv.some(v => v.uploadedAt > (p.plannedAt || 0)) && !!p.plannedAt,
@@ -69,7 +70,7 @@ export default async function handler(req, res) {
             const concerns = (Array.isArray(b.concerns) ? b.concerns : []).filter(c => CONCERNS.includes(c)).slice(0, CONCERNS.length);
             const coach = COACHES.includes(b.coach) ? b.coach : '';
             if (!coach) return send(res, 400, { error: '피드백 받을 코치를 골라 주세요.' });
-            const post = { id, nickname, title, content, concerns, coach, song: str(b.song, 80), practiceTime: str(b.practiceTime, 20),
+            const post = { id, nickname, realName: str(b.realName, 20), title, content, concerns, coach, song: str(b.song, 80), practiceTime: str(b.practiceTime, 20),
                 comments: [], salt, pwHash: hashPw(password, salt),
                 createdAt: Date.now(), plan: cleanPlan([]), plannedAt: null, voices: [] };
             await putJSON(postKey(id), post);

@@ -167,7 +167,7 @@
                     <span>🗣 내 녹음에 대한 코치 피드백</span>
                 </div>
             </div>
-            <div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤, <b>예약자 이름에서 성을 뺀 이름</b>을 닉네임으로 글을 남겨 주세요.</div>
+            <div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤, 신청서의 실제 이름 칸에 <b>예약자 이름</b>을 써 주세요. 실제 이름은 코치만 봐요.</div>
             ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버 예약으로 결제하기</a>` : ''}
         </div>
         <div class="pr-foot">${admin
@@ -191,7 +191,7 @@
             <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
                 <span class="pr-item-main">
                     <span class="pr-item-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname)}님의 피드백 요청`}</span>
-                    <span class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
+                    <span class="pr-item-meta">${esc(p.nickname)}${p.realName ? ` (${esc(p.realName)})` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
                 </span>
                 <span class="pr-badges">
                     ${status}
@@ -236,11 +236,14 @@
         return `<div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>피드백 신청</b></div>
         <div class="pr-help" style="margin:0 4px 10px;">요청 글을 남기면 코치가 1~5번 연습 플랜을 짜 드려요.</div>`+`
         <div class="card pr-form">
+            <div class="pr-field-label">실제 이름</div>
+            <input class="pr-input" id="pr-real" data-d="realName" maxlength="20" autocomplete="name" placeholder="예: 김민지" value="${esc(d.realName)}">
+            <div class="pr-help">🔒 <b>코치만</b> 볼 수 있어요. 글 목록이나 다른 사람에게는 보이지 않아요.<br>
+                네이버 예약으로 결제하셨다면 <b>예약자 이름</b>으로 써 주세요.</div>
+
             <div class="pr-field-label">닉네임 등록하기</div>
-            <input class="pr-input" id="pr-nick" data-d="nick" maxlength="20" autocomplete="off" placeholder="예: 민지" value="${esc(d.nick)}">
-            <div class="pr-help">쌤만 알아볼 수 있는 닉네임을 자유롭게 써 주세요.<br>
-                레슨생은 <b>성을 빼고 이름만</b> 써 주시면 쌤이 알아볼 수 있어요. 예) 김민지 → <b>민지</b><br>
-                네이버 예약으로 결제하셨다면 <b>예약자 이름에서 성을 뺀 이름</b>으로 써 주세요.<br>
+            <input class="pr-input" id="pr-nick" data-d="nick" maxlength="20" autocomplete="off" placeholder="예: 고음요정" value="${esc(d.nick)}">
+            <div class="pr-help">글 목록에 보이는 이름이에요. 쓰고 싶은 닉네임을 자유롭게 써 주세요.<br>
                 전화번호 같은 개인 정보는 쓰지 마세요.</div>
 
             <div class="pr-field-label">피드백 받을 코치</div>
@@ -515,7 +518,7 @@
         <div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>${admin ? '요청 보기' : '내 피드백'}</b></div>
         <div class="card pr-post">
             <div class="pr-post-title" style="margin-top:0;">${esc(p.title)}</div>
-            <div class="pr-item-meta">${esc(p.nickname)} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${admin ? ' · <b class="pr-admin-tag">관리자</b>' : ''}</div>
+            <div class="pr-item-meta">${esc(p.nickname)}${p.realName ? ` (${esc(p.realName)}${admin ? '' : ' · 코치만 봐요'})` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${admin ? ' · <b class="pr-admin-tag">관리자</b>' : ''}</div>
             ${statusBar(p)}
             ${(p.concerns || []).length ? `<div class="pr-chips static">${p.concerns.map(c => `<span class="pr-chip on">${esc(c)}</span>`).join('')}</div>` : ''}
             ${p.song || p.practiceTime ? `<div class="pr-slot-grid" style="margin-top:8px;">${p.song ? `<span><em>곡</em>${esc(p.song)}</span>` : ''}${p.practiceTime ? `<span><em>하루 연습</em>${esc(p.practiceTime)}</span>` : ''}</div>` : ''}
@@ -880,9 +883,10 @@
         }
         case 'submit': {
             const d = S.draft;
-            const nickname = (d.nick || '').trim(), pw = d.pw || '', pw2 = d.pw2 || '', title = (d.title || '').trim(), content = (d.content || '').trim();
-            const extra = { coach: d.coach || '', concerns: d.concerns || [], song: (d.song || '').trim(), practiceTime: d.practiceTime || '' };
+            const realName = (d.realName || '').trim(), nickname = (d.nick || '').trim(), pw = d.pw || '', pw2 = d.pw2 || '', title = (d.title || '').trim(), content = (d.content || '').trim();
+            const extra = { realName, coach: d.coach || '', concerns: d.concerns || [], song: (d.song || '').trim(), practiceTime: d.practiceTime || '' };
             const fail = m => { S.msg = m; render(); };
+            if (!realName) return fail('실제 이름을 적어 주세요.');
             if (!nickname) return fail('닉네임을 적어 주세요.');
             if (pw.length < 4) return fail('비밀번호는 4자 이상으로 정해 주세요.');
             if (pw !== pw2) return fail('비밀번호 두 개가 서로 달라요.');
