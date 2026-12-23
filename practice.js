@@ -200,6 +200,7 @@
                 </span>
                 <span class="pr-badges">
                     ${status}
+                    ${p.payment === 'wait' ? '<span class="pr-badge hot">결제 대기</span>' : p.payment === 'paid' ? '<span class="pr-badge done">결제 확인</span>' : ''}
                     ${p.newVoice ? '<span class="pr-badge hot">새 녹음</span>' : ''}
                     ${p.newComment ? '<span class="pr-badge hot">새 질문</span>' : ''}
                     ${p.voices ? `<span class="pr-badge voice">🎤 ${p.voices}</span>` : ''}
@@ -215,6 +216,7 @@
         if (admin && S.filter === 'wait') list = list.filter(p => !p.planned);
         if (admin && S.filter === 'done') list = list.filter(p => p.planned);
         if (admin && S.filter === 'new') list = list.filter(p => p.newVoice || p.newComment || !p.seen);
+        if (admin && S.filter === 'pay') list = list.filter(p => p.payment === 'wait');
         if (admin && S.coachF) list = list.filter(p => p.coach === S.coachF);
         if (S.q) list = list.filter(p => (p.nickname + ' ' + (p.title || '')).toLowerCase().includes(S.q.toLowerCase()));
         const items = list.length ? list.map(itemHtml).join('')
@@ -223,7 +225,7 @@
         <div class="pr-topbar"><button class="pr-back" data-act="home">‹</button><b>${admin ? '요청 관리' : S.mineOnly ? '내 피드백' : '내 글 찾기'}</b></div>
         <div class="card">
             ${admin ? `<div class="pr-filter">
-                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료']].map(([k, t]) =>
+                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료'], ['pay', '결제 대기']].map(([k, t]) =>
                     `<button class="pr-chip${(S.filter || 'all') === k ? ' on' : ''}" data-filter="${k}">${t}</button>`).join('')}
             </div>
             <div class="pr-filter" style="margin-top:0;">
@@ -527,11 +529,20 @@
             <div class="pr-cmt ${c.by}"><b>${c.by === 'admin' ? '코치' : esc(p.nickname)}</b><span>${fmtDateTime(c.at)}</span><div>${esc(c.text)}</div></div>`).join('');
         return `
         <div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>${admin ? '요청 보기' : '내 피드백'}</b></div>
-        ${!admin && p.memberType === 'guest' && BOOKING_URL ? `<div class="card pr-pay">
+        ${!admin && p.memberType === 'guest' && p.paidAt ? `<div class="card pr-pay">
+            <div class="card-label">✅ 결제 확인</div>
+            <div class="pr-help">코치가 결제를 확인했어요. 피드백을 기다려 주세요.</div>
+        </div>` : ''}
+        ${!admin && p.memberType === 'guest' && !p.paidAt && BOOKING_URL ? `<div class="card pr-pay">
             <div class="card-label">💳 결제 안내</div>
             <div class="pr-help">비수강생은 피드백 1회마다 결제가 필요해요. 네이버 이용권에서 결제해 주시면, 코치가 결제를 확인하고 피드백을 시작해요.<br>
                 예약자 이름은 가입할 때 적은 실제 이름(<b>${esc(p.realName || '')}</b>)과 같게 해 주세요.</div>
             <a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>
+        </div>` : ''}
+        ${admin && p.memberType === 'guest' ? `<div class="card pr-pay">
+            <div class="card-label">💳 비수강생 결제</div>
+            <div class="pr-help">${p.paidAt ? `${fmtDateTime(p.paidAt)}에 결제 확인으로 표시했어요.` : '아직 결제 확인 전이에요. 네이버 예약에서 예약자 이름(실제 이름)으로 결제를 확인해 주세요.'}</div>
+            <button class="btn ${p.paidAt ? 'pr-mini' : 'btn-green'}" data-act="set-paid" data-paid="${p.paidAt ? '0' : '1'}" ${S.busy ? 'disabled' : ''}>${p.paidAt ? '결제 확인 취소' : '결제 확인으로 표시'}</button>
         </div>` : ''}
         <div class="card pr-post">
             <div class="pr-post-title" style="margin-top:0;">${esc(p.title)}</div>
@@ -962,6 +973,17 @@
             setBusy(true, '');
             if (S.dirty) { S.planDraft = collectPlan(); S.coachDraft = collectCoach(); }
             try { S.post = (await call({ action: 'deleteVoice', id: S.post.id, password: S.pw, key: btn.dataset.key })).post; S.msg = '녹음을 지웠어요.'; }
+            catch (e) { S.msg = e.message; }
+            setBusy(false);
+            break;
+        }
+        case 'set-paid': {
+            if (S.role !== 'admin') return;
+            const paid = btn.dataset.paid === '1';
+            if (!paid && !confirm('결제 확인 표시를 취소할까요?')) return;
+            if (S.dirty) { S.planDraft = collectPlan(); S.coachDraft = collectCoach(); }
+            setBusy(true, '');
+            try { S.post = (await call({ action: 'setPaid', id: S.post.id, password: S.pw, paid })).post; S.msg = paid ? '결제 확인으로 표시했어요.' : '결제 확인을 취소했어요.'; }
             catch (e) { S.msg = e.message; }
             setBusy(false);
             break;
