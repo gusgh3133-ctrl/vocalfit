@@ -144,7 +144,7 @@ test('home follows login and logout, keeps management, user cards and direct des
     assert.ok(ui.html.includes('data-open="fixture"') && !ui.html.includes('pr-tips') && !ui.html.includes('녹음 잘하는 법'));
     db.admin = true;
     render();
-    assert.deepEqual(tiles(), ['manage']);
+    assert.deepEqual(tiles(), ['manage','accounts']);
     assert.ok(ui.html.includes('요청 관리') && ui.html.includes('새 소식 1개'));
     assert.ok(!/피드백 신청|내 피드백|내 글 찾기|녹음 잘하는 법|data-open="fixture"/.test(ui.html));
     await ui.actions.find(b => b.dataset.act === 'manage').onclick();

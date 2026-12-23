@@ -36,6 +36,9 @@
     const coachName = id => (COACHES.find(c => c.id === id) || {}).name || '';
     const priceTxt = c => c.price ? `회당 ${Number(c.price).toLocaleString('ko-KR')}원` : '가격 오픈 전';
     const CONCERNS = ['고음', '목이 쉬어요', '음정', '호흡', '발음', '음색', '성구 전환', '리듬·박자', '곡 연습', '오디션·공연'];
+    // 로그인한 학생 계정 (account.js)
+    const acct = () => (window.vfAccount && window.vfAccount.user()) || null;
+    const acctToken = () => (window.vfAccount && window.vfAccount.token()) || '';
     const myPosts = () => { try { return JSON.parse(localStorage.getItem('vfMyPosts') || '{}'); } catch { return {}; } };
     const saveMyPost = (id, pw) => { try { const m = myPosts(); if (pw) m[id] = pw; else delete m[id]; localStorage.setItem('vfMyPosts', JSON.stringify(m)); } catch {} };
     const MAX_MEDIA = 5, MAX_BYTES = 200 * 1024 * 1024;
@@ -81,7 +84,8 @@
 
     async function call(body) {
         const version = sessionVersion;
-        const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+        const t = acctToken();
+        const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(t ? { ...body, token: t } : body) });
         let j = {};
         try { j = await r.json(); } catch {}
         if (version !== sessionVersion) throw new Error('로그아웃했어요.');
@@ -128,7 +132,7 @@
     function viewHome() {
         const admin = !!adminPw();
         const mine = admin ? null : myPosts();
-        const myList = mine ? S.posts.filter(p => mine[p.id]) : [];
+        const myList = mine ? S.posts.filter(p => p.mine || mine[p.id]) : [];
         const news = S.posts.filter(p => p.newVoice || p.newComment || !p.seen).length;
         const tile = (act, icon, t, sub, cls = '') => `<button class="pr-tile ${cls}" data-act="${act}"><span class="pr-tile-ic">${icon}</span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
         return `<div class="pr-hero">
@@ -137,9 +141,9 @@
         </div>
         ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}
         <div class="pr-tiles">
-            ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') : `
+            ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') + tile('accounts', '👥', '학생 계정', '목록 · 비밀번호 초기화', 'admin') : `
                 ${tile('write', '✏️', '피드백 신청', '글 쓰고 파일 올리기', 'main')}
-                ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : '이 기기에 저장된 글')}
+                ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : (acct() ? '내 계정으로 쓴 글' : '이 기기에 저장된 글'))}
                 ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}`}
         </div>
         ${myList.length ? `<div class="card"><div class="card-label">📂 내 피드백</div><div class="pr-list">${myList.map(itemHtml).join('')}</div></div>` : ''}
@@ -167,7 +171,7 @@
                     <span>🗣 내 녹음에 대한 코치 피드백</span>
                 </div>
             </div>
-            <div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤, 신청서의 실제 이름 칸에 <b>예약자 이름</b>을 써 주세요. 실제 이름은 코치만 봐요.</div>
+            <div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤 신청해 주세요. 가입할 때 적은 실제 이름이 <b>예약자 이름</b>과 다르면 요청 내용에 예약자 이름을 적어 주세요. 실제 이름은 코치만 봐요.</div>
             ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버 예약으로 결제하기</a>` : ''}
         </div>
         <div class="pr-foot">${admin
@@ -185,13 +189,14 @@
 
     function itemHtml(p) {
         const mine = myPosts();
+        if (p.mine) mine[p.id] = true;
         const status = p.planned ? '<span class="pr-badge done">플랜 완료</span>'
             : p.seen ? '<span class="pr-badge seen">코치 확인</span>' : '<span class="pr-badge">접수</span>';
         return `
             <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
                 <span class="pr-item-main">
                     <span class="pr-item-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname)}님의 피드백 요청`}</span>
-                    <span class="pr-item-meta">${esc(p.nickname)}${p.realName ? ` (${esc(p.realName)})` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
+                    <span class="pr-item-meta">${esc(p.nickname)}${p.realName ? ` (${esc(p.realName)})` : ''}${p.memberType ? ` · ${esc(p.memberType)}` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
                 </span>
                 <span class="pr-badges">
                     ${status}
@@ -206,7 +211,7 @@
     function viewList() {
         const admin = !!adminPw();
         let list = S.posts;
-        if (S.mineOnly) { const m = myPosts(); list = list.filter(p => m[p.id]); }
+        if (S.mineOnly) { const m = myPosts(); list = list.filter(p => p.mine || m[p.id]); }
         if (admin && S.filter === 'wait') list = list.filter(p => !p.planned);
         if (admin && S.filter === 'done') list = list.filter(p => p.planned);
         if (admin && S.filter === 'new') list = list.filter(p => p.newVoice || p.newComment || !p.seen);
@@ -232,11 +237,14 @@
     }
 
     function viewWrite() {
-        const d = S.draft, cs = d.concerns || [];
+        const d = S.draft, cs = d.concerns || [], u = acct();
         return `<div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>피드백 신청</b></div>
         <div class="pr-help" style="margin:0 4px 10px;">요청 글을 남기면 코치가 1~5번 연습 플랜을 짜 드려요.</div>`+`
         <div class="card pr-form">
-            <div class="pr-field-label">실제 이름</div>
+            ${u ? `<div class="pr-field-label">이름 · 닉네임</div>
+            <div class="pr-auto"><b>${esc(u.nick)}</b> (${esc(u.name)})<span>내 계정에서 자동으로 들어가요</span></div>
+            <div class="pr-help">🔒 실제 이름은 <b>코치만</b> 봐요. 글 목록에는 닉네임만 보여요.</div>
+` : `            <div class="pr-field-label">실제 이름</div>
             <input class="pr-input" id="pr-real" data-d="realName" maxlength="20" autocomplete="name" placeholder="예: 김민지" value="${esc(d.realName)}">
             <div class="pr-help">🔒 <b>코치만</b> 볼 수 있어요. 글 목록이나 다른 사람에게는 보이지 않아요.<br>
                 네이버 예약으로 결제하셨다면 <b>예약자 이름</b>으로 써 주세요.</div>
@@ -246,16 +254,18 @@
             <div class="pr-help">글 목록에 보이는 이름이에요. 쓰고 싶은 닉네임을 자유롭게 써 주세요.<br>
                 전화번호 같은 개인 정보는 쓰지 마세요.</div>
 
+`}
             <div class="pr-field-label">피드백 받을 코치</div>
             <div class="pr-coach-pick">${COACHES.map(c => `<button type="button" class="pr-coach-opt${d.coach === c.id ? ' on' : ''}" data-coach="${c.id}"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></button>`).join('')}</div>
             <div class="pr-help">레슨생은 레슨받는 코치를 골라 주세요. 레슨생이 아닌 분은 결제하신 코치를 골라 주세요.</div>
 
-            <div class="pr-field-label">비밀번호 설정</div>
+            ${u ? '' : `            <div class="pr-field-label">비밀번호 설정</div>
             <input class="pr-input" id="pr-pw" data-d="pw" type="password" maxlength="20" autocomplete="new-password" placeholder="4자 이상" value="${esc(d.pw)}">
             <input class="pr-input" id="pr-pw2" data-d="pw2" type="password" maxlength="20" autocomplete="new-password" placeholder="한 번 더 입력" value="${esc(d.pw2)}">
             <div class="pr-help">이 글을 다시 볼 때 필요해요. 잊어버리면 코치에게 말해 주세요.</div>
             <label class="pr-check"><input type="checkbox" data-dc="remember" ${d.remember ? 'checked' : ''}> 이 기기에서 내 글 기억하기 <span class="pr-muted">(내 폰에서만, 다음에 비밀번호 없이 열기)</span></label>
 
+`}
             <div class="pr-field-label">어떤 고민이에요? <span class="pr-opt">(여러 개 선택)</span></div>
             <div class="pr-chips">${CONCERNS.map(c => `<button type="button" class="pr-chip${cs.includes(c) ? ' on' : ''}" data-concern="${esc(c)}">${esc(c)}</button>`).join('')}</div>
 
@@ -595,7 +605,7 @@
             S.post = r.post; S.role = r.role; S.pw = pw; S.view = 'post'; S.msg = '';
             S.planDraft = null; S.coachDraft = null; S.dirty = false; S.cmtDraft = '';
             S.others = r.role === 'admin' ? S.posts.filter(o => o.id !== id && o.planned) : [];
-            if (r.role === 'author' && myPosts()[id] && myPosts()[id] !== pw) saveMyPost(id, pw);
+            if (r.role === 'author' && pw && myPosts()[id] && myPosts()[id] !== pw) saveMyPost(id, pw);
             setTimeout(() => { const el = root(); if (el) el.scrollIntoView({ block: 'start' }); }, 0);
             if (r.role === 'admin') setAdminPw(pw);
         } catch (e) {
@@ -727,7 +737,7 @@
             S.progress = label + '…'; renderMedia();
             const r = await blobClient.upload(path, file, {
                 access: 'private', handleUploadUrl: '/api/upload', contentType: m.type,
-                clientPayload: JSON.stringify({ id, password: pw, kind: m.kind === 'coach' ? 'coach' : 'student' }),
+                clientPayload: JSON.stringify({ id, password: pw, token: acctToken(), kind: m.kind === 'coach' ? 'coach' : 'student' }),
                 multipart: m.size > 8 * 1024 * 1024,
                 onUploadProgress: ev => {
                     const el = document.querySelector('#pr-media .pr-progress');
@@ -789,6 +799,7 @@
             S.backTo = S.view === 'home' ? 'home' : 'list';
             if (a) { openPost(id, a); return; }
             if (mine) { openPost(id, mine); return; }
+            if ((S.posts.find(p => p.id === id) || {}).mine) { openPost(id, ''); return; }
             S.authId = id; S.view = 'auth'; S.msg = ''; render();
             setTimeout(() => { const i = document.getElementById('pr-auth-pw'); if (i) i.focus(); }, 50);
         });
@@ -840,10 +851,11 @@
             break;
         case 'home': S.mineOnly = false; S.q = ''; S.view = 'home'; S.msg = ''; render(); break;
         case 'find': S.mineOnly = false; S.q = ''; S.backTo = 'list'; S.view = 'list'; S.msg = ''; render(); setTimeout(() => { const i = document.getElementById('pr-q'); if (i) i.focus(); }, 50); break;
+        case 'accounts': if (window.vfAccount) window.vfAccount.openCoach(); break;
         case 'manage': S.mineOnly = false; S.view = 'list'; S.msg = ''; render(); break;
         case 'mine': {
-            const m = myPosts(), list = S.posts.filter(p => m[p.id]);
-            if (list.length === 1) { S.backTo = 'home'; openPost(list[0].id, m[list[0].id]); }
+            const m = myPosts(), list = S.posts.filter(p => p.mine || m[p.id]);
+            if (list.length === 1) { S.backTo = 'home'; openPost(list[0].id, m[list[0].id] || ''); }
             else if (list.length) { S.mineOnly = true; S.backTo = 'list'; S.view = 'list'; render(); }
             else { S.msg = '이 기기에 기억된 글이 없어요. "내 글 찾기"에서 닉네임을 찾아 열어 주세요.'; render(); }
             break;
@@ -883,13 +895,14 @@
         }
         case 'submit': {
             const d = S.draft;
-            const realName = (d.realName || '').trim(), nickname = (d.nick || '').trim(), pw = d.pw || '', pw2 = d.pw2 || '', title = (d.title || '').trim(), content = (d.content || '').trim();
+            const u = acct();
+            const realName = u ? u.name : (d.realName || '').trim(), nickname = u ? u.nick : (d.nick || '').trim(), pw = u ? '' : (d.pw || ''), pw2 = u ? '' : (d.pw2 || ''), title = (d.title || '').trim(), content = (d.content || '').trim();
             const extra = { realName, coach: d.coach || '', concerns: d.concerns || [], song: (d.song || '').trim(), practiceTime: d.practiceTime || '' };
             const fail = m => { S.msg = m; render(); };
             if (!realName) return fail('실제 이름을 적어 주세요.');
             if (!nickname) return fail('닉네임을 적어 주세요.');
-            if (pw.length < 4) return fail('비밀번호는 4자 이상으로 정해 주세요.');
-            if (pw !== pw2) return fail('비밀번호 두 개가 서로 달라요.');
+            if (!u && pw.length < 4) return fail('비밀번호는 4자 이상으로 정해 주세요.');
+            if (!u && pw !== pw2) return fail('비밀번호 두 개가 서로 달라요.');
             if (!d.coach) return fail('피드백 받을 코치를 골라 주세요.');
             if (!title) return fail('제목을 적어 주세요.');
             if (!d.consent) return fail('아래 안내에 동의 체크를 해 주세요.');
@@ -902,7 +915,7 @@
                 try { await uploadPending(id, pw); }
                 catch (e) { upErr = uploadError(e); S.progress = ''; }
             }
-            if (d.remember) saveMyPost(id, pw);
+            if (d.remember && !u) saveMyPost(id, pw);
             S.busy = false; S.draft = {}; try { sessionStorage.removeItem('vfPracticeDraft'); } catch {}
             const keep = S.pending.slice(); S.pending = [];
             await openPost(id, pw);
@@ -957,6 +970,9 @@
     window.addEventListener('beforeunload', e => {
         if ((S.busy && S.progress) || S.dirty || (S.pending.length && S.view === 'post')) { e.preventDefault(); e.returnValue = ''; }
     });
+
+    // 로그인·로그아웃하면 목록·신청서를 다시 그림
+    window.addEventListener('vf-account', () => { if (S.view === 'write') render(); else if (S.view === 'home' || S.view === 'list') loadList(S.view); });
 
     // 탭 진입 시 목록 새로고침
     window.practiceInit = function () {
