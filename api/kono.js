@@ -6,7 +6,8 @@
 import crypto from 'node:crypto';
 import { kv, kvPipe, kvReady } from './_kv.js';
 import { presign, headObject, deleteObject, r2Ready } from './_r2.js';
-import { hashPw, isAdmin, sleep, readBody, send } from './_store.js';
+import { hashPw, isAdmin as isAdminPw, sleep, readBody, send } from './_store.js';
+import { adminByToken } from './_acct.js';
 
 export const MAX_BYTES = 150 * 1024 * 1024;   // 영상 하나 150MB
 export const MAX_SEC = 90;                     // 1분 30초
@@ -94,6 +95,9 @@ export default async function handler(req, res) {
     let b;
     try { b = JSON.parse((await readBody(req, 20000)).toString('utf8') || '{}'); }
     catch { return send(res, 400, { error: '잘못된 요청이에요.' }); }
+    // 관리자: 관리자 비밀번호, 또는 관리자로 지정된 계정(토큰)
+    const tokAdmin = b.token && kvReady() ? await adminByToken(b.token).catch(() => false) : false;
+    const isAdmin = pw => tokAdmin || isAdminPw(pw);
     const ready = kvReady() && r2Ready();
     const per = periodOf(now());
     if (!ready) return send(res, b.action === 'list' ? 200 : 503, b.action === 'list'

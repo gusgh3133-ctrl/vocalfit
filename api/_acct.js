@@ -54,8 +54,17 @@ export async function sessionUser(tok) {
     } catch { return null; }
 }
 
+// 관리자 계정: ① 처음 관리자(대표)는 Vercel 환경변수 VF_ADMIN_IDS (쉼표로 구분, 예: kei)
+//             ② 그 뒤 매니저는 '계정 정보' 화면의 매니저 설정으로 지정·해제 (u.manager)
+export const adminIds = () => String(process.env.VF_ADMIN_IDS || '').split(',').map(normId).filter(validLoginId);
+export const isOwnerUser = u => !!u && adminIds().includes(u.id);
+export const isAdminUser = u => !!u && (isOwnerUser(u) || u.manager === true);
+export const RESET_PASSWORD = '1234';   // 코치가 '초기화'를 누르면 이 비밀번호로 돌아가요
+// 요청이 관리자인지: 관리자 비밀번호, 또는 관리자로 지정된 계정으로 로그인한 상태
+export async function adminByToken(tok) { return isAdminUser(await sessionUser(tok)); }
+
 // 화면에 보내도 되는 정보 (실제 이름은 본인·코치에게만 보내요)
-export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: TYPES[u.type] || '', createdAt: u.createdAt });
+export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: TYPES[u.type] || '', createdAt: u.createdAt, isAdmin: isAdminUser(u), manager: u.manager === true, owner: isOwnerUser(u) });
 
 export function clientIp(req) {
     const h = (req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '';

@@ -30,9 +30,19 @@
         if (!r.ok) throw Object.assign(new Error(j.error || '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'), { status: r.status });
         return j;
     }
+    // 관리자로 지정된 계정이면 관리자 모드를 켜요 (서버는 토큰으로 확인)
+    const SENT = '@account';
+    function syncAdmin() {
+        try {
+            const cur = sessionStorage.getItem('vfPracticeAdmin') || '';
+            if (user && user.isAdmin) { if (!cur) sessionStorage.setItem('vfPracticeAdmin', SENT); }
+            else if (cur === SENT) sessionStorage.removeItem('vfPracticeAdmin');
+        } catch {}
+    }
     function setSession(t, u) {
         token = t || ''; user = t ? u : null;
         ls.set(TK, token || null); ls.set(UK, user ? JSON.stringify(user) : null);
+        syncAdmin();
         renderChip();
         window.dispatchEvent(new Event('vf-account'));
     }
@@ -202,13 +212,27 @@
 
     // ═══════════ 내 계정 (상단 버튼 → 시트) ═══════════
     let chip = null;
+    // 전체 메뉴 맨 아래에 작게 '내 계정 정보'
+    function renderMoreLink() {
+        const sh = document.getElementById('mob-more-sheet');
+        if (!sh) return;
+        let a = sh.querySelector('.ac-more-link');
+        if (!a) {
+            a = document.createElement('button'); a.className = 'ac-more-link'; a.type = 'button';
+            a.textContent = '내 계정 정보 · 비밀번호 바꾸기';
+            a.onclick = () => { if (typeof window.closeMobMore === 'function') window.closeMobMore(); openMe(); };
+            sh.appendChild(a);
+        }
+        a.hidden = !user;
+    }
     function renderChip() {
+        renderMoreLink();
         const hd = document.querySelector('header.header');
         if (!hd) return;
         if (!chip) { chip = document.createElement('button'); chip.className = 'ac-chip'; chip.onclick = () => openMe(); hd.appendChild(chip); }
         const coach = !user && adminPw();
         chip.hidden = !user && !coach;
-        chip.innerHTML = user ? `👤 ${esc(user.nick)}` : coach ? '🛠 코치' : '';
+        chip.innerHTML = user ? `${user.isAdmin ? '🛠' : '👤'} ${esc(user.nick)}` : coach ? '🛠 코치' : '';
         if (coach) chip.onclick = () => openCoach(); else chip.onclick = () => openMe();
     }
     function sheet(inner) {
@@ -229,14 +253,15 @@
     function openMe(note) {
         if (!user) return;
         const s = sheet(`
-            <div class="ac-sheet-h">내 계정<button class="ac-x" data-x>✕</button></div>
+            <div class="ac-sheet-h">내 계정 정보<button class="ac-x" data-x>✕</button></div>
             ${note ? `<div class="ac-msg">${esc(note)}</div>` : ''}
             <div class="ac-info">
                 <div><span>닉네임</span><b>${esc(user.nick)}</b></div>
                 <div><span>실제 이름</span><b>${esc(user.name)}</b></div>
                 <div><span>아이디</span><b>${esc(user.id)}</b></div>
-                <div><span>구분</span><b>${esc(user.typeLabel || '')}</b></div>
+                <div><span>구분</span><b>${esc(user.typeLabel || '')}${user.isAdmin ? ' · 관리자' : ''}</b></div>
             </div>
+            ${user.isAdmin ? `<button class="ac-btn" data-a="accounts">👥 계정 정보 보기 (관리자)</button>` : ''}
             <details class="ac-det" ${note ? 'open' : ''}><summary>비밀번호 바꾸기</summary>
                 <input class="ac-in" id="ac-old" type="password" autocomplete="current-password" placeholder="지금 비밀번호">
                 <input class="ac-in" id="ac-new" type="password" autocomplete="new-password" placeholder="새 비밀번호 (6자 이상)">
@@ -253,6 +278,7 @@
         const m = t => { const e = s.querySelector('#ac-me-msg'); e.hidden = !t; e.textContent = t; };
         const v = id => (s.querySelector(id) || {}).value || '';
         s.querySelector('[data-x]').onclick = closeSheet;
+        const ab = s.querySelector('[data-a=accounts]'); if (ab) ab.onclick = () => openCoach();
         s.querySelector('[data-a=pw]').onclick = async () => {
             if (v('#ac-new').length < 6) return m('새 비밀번호는 6자 이상으로 정해 주세요.');
             if (v('#ac-new') !== v('#ac-new2')) return m('새 비밀번호 두 개가 서로 달라요.');
@@ -271,44 +297,71 @@
     }
 
     // ═══════════ 코치 화면: 학생 계정 목록·비밀번호 초기화 ═══════════
-    async function openCoach() {
+    let S_mgr = false;
+    async function openCoach(keepMgr) {
+        if (!keepMgr) S_mgr = false;
         const pw = adminPw();
         if (!pw) return;
-        const s = sheet(`<div class="ac-sheet-h">학생 계정<button class="ac-x" data-x>✕</button></div><div class="ac-help">불러오는 중…</div>`);
+        const s = sheet(`<div class="ac-sheet-h">계정 정보<button class="ac-x" data-x>✕</button></div><div class="ac-help">불러오는 중…</div>`);
         s.querySelector('[data-x]').onclick = closeSheet;
         let users;
-        try { users = (await call({ action: 'adminList', adminPassword: pw })).users || []; }
+        try { users = (await call({ action: 'adminList', adminPassword: pw, token })).users || []; }
         catch (e) { s.querySelector('.ac-help').textContent = e.message; return; }
         const fmt = t => { const d = new Date(t); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
         const nStu = users.filter(u => u.type === 'student').length;
         s.querySelector('.ac-sheet').innerHTML = `
-            <div class="ac-sheet-h">학생 계정 <small>${users.length}명 · 수강생 ${nStu} · 비수강생 ${users.length - nStu}</small><button class="ac-x" data-x>✕</button></div>
+            <div class="ac-sheet-h">계정 정보 <small>${users.length}명 · 수강생 ${nStu} · 비수강생 ${users.length - nStu}</small><button class="ac-x" data-x>✕</button></div>
             <input class="ac-in" id="ac-q" placeholder="이름·닉네임·아이디 검색">
-            <div class="ac-help">비밀번호를 잊은 학생은 <b>초기화</b>를 누르면 임시 비밀번호가 나와요. 학생에게 알려 주면, 로그인한 뒤 새 비밀번호로 바꾸게 안내돼요.</div>
+            <div class="ac-help">비밀번호를 잊은 학생은 <b>초기화</b>를 누르면 비밀번호가 <b>1234</b>로 돌아가요. 학생이 1234로 로그인하면 새 비밀번호로 바꾸라는 안내가 떠요.</div>
+            <button class="ac-btn${S_mgr ? ' main' : ''}" data-mgr>${S_mgr ? '매니저 설정 끝내기' : '🛠 매니저 설정'}</button>
+            ${S_mgr ? '<div class="ac-help">계정을 누르면 매니저(관리자)로 지정되거나 해제돼요. 매니저는 로그인하면 자동으로 관리자 모드로 들어가요.</div>' : ''}
             <div class="ac-users">${users.length ? users.map(u => `
-                <div class="ac-user" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
+                <div class="ac-user${S_mgr && !u.owner ? ' pick' : ''}${u.isAdmin ? ' is-adm' : ''}" data-id="${esc(u.id)}" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
                     <div class="ac-user-main"><b>${esc(u.nick)}</b> <span>${esc(u.name)} · ${esc(u.id)}</span>
-                        <em class="${u.type === 'student' ? 'stu' : ''}">${esc(u.typeLabel)}</em>${u.tempPw ? '<em>임시 비밀번호</em>' : ''}<i>${fmt(u.createdAt)} 가입</i></div>
-                    <div class="ac-user-ctl"><button class="ac-btn sm" data-reset="${esc(u.id)}">초기화</button><button class="ac-btn sm danger" data-del="${esc(u.id)}">삭제</button></div>
+                        <em class="${u.type === 'student' ? 'stu' : ''}">${esc(u.typeLabel)}</em>${u.owner ? '<em class="adm">대표 관리자</em>' : u.isAdmin ? '<em class="adm">매니저</em>' : ''}${S_mgr && !u.owner ? `<em class="mgr-act">${u.isAdmin ? '눌러서 매니저 해제' : '눌러서 매니저 지정'}</em>` : ''}${u.tempPw ? '<em>임시 비밀번호</em>' : ''}<i>${fmt(u.createdAt)} 가입</i></div>
+                    ${S_mgr ? '' : `<div class="ac-user-ctl"><button class="ac-btn sm" data-reset="${esc(u.id)}">초기화</button>${u.owner ? '' : `<button class="ac-btn sm danger" data-del="${esc(u.id)}">삭제</button>`}</div>`}
                     <div class="ac-temp" hidden></div>
                 </div>`).join('') : '<div class="ac-help">아직 가입한 학생이 없어요.</div>'}</div>`;
         s.querySelector('[data-x]').onclick = closeSheet;
+        s.querySelector('[data-mgr]').onclick = () => { S_mgr = !S_mgr; openCoach(true); };
+        s.querySelectorAll('.ac-user.pick').forEach(row => row.onclick = async () => {
+            const id = row.dataset.id, on = !row.classList.contains('is-adm');
+            if (!confirm(on ? `${id} 계정을 매니저(관리자)로 지정할까요?` : `${id} 계정의 매니저를 해제할까요?`)) return;
+            try { await call({ action: 'adminSetManager', adminPassword: pw, token, id, manager: on }); openCoach(true); }
+            catch (e) { alert(e.message); }
+        });
         const q = s.querySelector('#ac-q');
         q.oninput = () => { const t = q.value.trim().toLowerCase(); s.querySelectorAll('.ac-user').forEach(r => { r.hidden = !!t && !r.dataset.q.includes(t); }); };
         s.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => {
-            if (!confirm(`${b.dataset.reset} 계정의 비밀번호를 임시 비밀번호로 바꿀까요? 학생이 쓰던 기기에서는 로그아웃돼요.`)) return;
+            if (!confirm(`${b.dataset.reset} 계정의 비밀번호를 1234로 초기화할까요? 학생이 쓰던 기기에서는 로그아웃돼요.`)) return;
             const box = b.closest('.ac-user').querySelector('.ac-temp');
-            try { const r = await call({ action: 'adminReset', adminPassword: pw, id: b.dataset.reset }); box.hidden = false; box.innerHTML = `임시 비밀번호: <b>${esc(r.tempPassword)}</b> <span>(이 창을 닫으면 다시 볼 수 없어요)</span>`; }
+            try { const r = await call({ action: 'adminReset', adminPassword: pw, token, id: b.dataset.reset }); box.hidden = false; box.innerHTML = `비밀번호를 <b>${esc(r.tempPassword)}</b>로 초기화했어요. <span>학생에게 1234로 로그인한 뒤 새 비밀번호로 바꾸라고 알려 주세요.</span>`; }
             catch (e) { box.hidden = false; box.textContent = e.message; }
         });
         s.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
             if (!confirm(`${b.dataset.del} 계정을 지울까요? 되살릴 수 없어요. (올린 피드백 글은 남아요)`)) return;
-            try { await call({ action: 'adminDelete', adminPassword: pw, id: b.dataset.del }); b.closest('.ac-user').remove(); }
+            try { await call({ action: 'adminDelete', adminPassword: pw, token, id: b.dataset.del }); b.closest('.ac-user').remove(); }
             catch (e) { alert(e.message); }
         });
     }
 
     function expire() { closeSheet(); setSession('', null); G.msg = '로그인이 만료됐어요. 다시 로그인해 주세요.'; G.mode = 'login'; showGate(); }
+
+    // 사이트의 다른 관리 화면(루틴 편집·코노대결·개인 피드백)도 계정으로 확인되게 토큰을 붙여 보내요
+    const ofetch = window.fetch && window.fetch.bind(window);
+    if (ofetch) window.fetch = function (input, init) {
+        try {
+            const url = typeof input === 'string' ? input : (input && input.url) || '';
+            const path = new URL(url, location.href);
+            const need = path.origin === location.origin && (path.pathname === '/api/practice'
+                || (user && user.isAdmin && (path.pathname === '/api/routines' || path.pathname === '/api/kono')));
+            if (need && token && init && typeof init.body === 'string' && init.body[0] === '{') {
+                const b = JSON.parse(init.body);
+                if (b && typeof b === 'object' && !b.token) init = { ...init, body: JSON.stringify({ ...b, token }) };
+            }
+        } catch {}
+        return ofetch(input, init);
+    };
 
     window.vfAccount = {
         token: () => token,
@@ -319,6 +372,7 @@
 
     // ═══════════ 시작 ═══════════
     function start() {
+        syncAdmin();
         renderChip();
         if (inApp) return;                       // 앱에서는 로그인 없이 그대로
         window.addEventListener('vf-admin-logout', () => { renderChip(); if (!user) showGate(); });
@@ -327,7 +381,7 @@
             // 바로 들어가게 하고, 뒤에서 확인 (만료됐을 때만 다시 로그인)
             call({ action: 'me', token }).then(r => {
                 if (r.ready === false) return;
-                if (r.user) { user = r.user; ls.set(UK, JSON.stringify(user)); renderChip(); }
+                if (r.user) { user = r.user; ls.set(UK, JSON.stringify(user)); syncAdmin(); renderChip(); window.dispatchEvent(new Event('vf-account')); }
                 if (r.mustChange) openMe('임시 비밀번호로 들어왔어요. 새 비밀번호로 바꿔 주세요.');
             }).catch(e => { if (e.status === 401) expire(); });
             return;

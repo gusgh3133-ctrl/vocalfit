@@ -1,7 +1,7 @@
 // 녹음·동영상 업로드 토큰 발급 (브라우저 → Blob 직접 업로드, 큰 파일 가능)
 import { handleUpload } from '@vercel/blob/client';
 import { getJSON, role, sleep, postKey, validId, readBody, send } from './_store.js';
-import { sessionUser } from './_acct.js';
+import { sessionUser, isAdminUser } from './_acct.js';
 
 export const MAX_MEDIA = 5;
 export const MAX_BYTES = 200 * 1024 * 1024;   // 파일 하나 200MB
@@ -23,7 +23,7 @@ export default async function handler(req, res) {
                 const post = await getJSON(postKey(p.id));
                 if (!post) throw new Error('없는 글이에요.');
                 let r = role(post, p.password);
-                if (!r && post.accountId && p.token) { const u = await sessionUser(p.token); if (u && u.id === post.accountId) r = 'author'; }
+                if (!r && p.token) { const u = await sessionUser(p.token); if (isAdminUser(u)) r = 'admin'; else if (u && post.accountId && u.id === post.accountId) r = 'author'; }
                 if (!r) { await sleep(600); throw new Error('비밀번호가 맞지 않아요.'); }
                 const coach = p.kind === 'coach';
                 if (coach && r !== 'admin') throw new Error('코치만 올릴 수 있어요.');

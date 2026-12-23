@@ -2,15 +2,17 @@
 import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmin, role, sleep, postKey, validId, newId, readBody, send } from './_store.js';
 import crypto from 'node:crypto';
 import { cleanPron } from './_pron.js';
-import { sessionUser, TYPES } from './_acct.js';
+import { sessionUser, TYPES, isAdminUser } from './_acct.js';
+const isAdminReq = async b => isAdmin(b.password) || (!!b.token && isAdminUser(await sessionUser(b.token)));
 
 // 글쓴이 확인: 글 비밀번호, 관리자 비밀번호, 또는 글을 쓴 계정으로 로그인한 상태
 async function roleOf(post, b) {
     const r = role(post, b.password);
     if (r) return r;
-    if (post && post.accountId && b.token) {
+    if (b.token) {
         const u = await sessionUser(b.token);
-        if (u && u.id === post.accountId) return 'author';
+        if (isAdminUser(u)) return 'admin';
+        if (u && post && post.accountId && u.id === post.accountId) return 'author';
     }
     return null;
 }
@@ -58,7 +60,7 @@ export default async function handler(req, res) {
             const keys = (await listKeys('practice/posts/')).filter(k => k.endsWith('.json'));
             const posts = (await Promise.all(keys.map(k => getJSON(k)))).filter(Boolean);
             posts.sort((x, y) => y.createdAt - x.createdAt);
-            const admin = isAdmin(b.password);
+            const admin = await isAdminReq(b);
             const me = b.token ? await sessionUser(b.token) : null;
             return send(res, 200, { admin, posts: posts.map(p => {
                 const sv = studentFiles(p);
@@ -95,7 +97,7 @@ export default async function handler(req, res) {
             return send(res, 200, { id });
         }
         case 'admin': {
-            if (!isAdmin(b.password)) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
             return send(res, 200, { ok: true });
         }
         case 'open': {
@@ -109,7 +111,7 @@ export default async function handler(req, res) {
         }
         case 'savePlan': {
             if (!validId(b.id)) return send(res, 400, { error: '없는 글이에요.' });
-            if (!isAdmin(b.password)) { await sleep(600); return send(res, 403, { error: '관리자만 저장할 수 있어요.' }); }
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자만 저장할 수 있어요.' }); }
             const post = await getJSON(postKey(b.id));
             if (!post) return send(res, 404, { error: '없는 글이에요.' });
             post.plan = cleanPlan(b.plan);

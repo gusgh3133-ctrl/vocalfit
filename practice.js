@@ -141,7 +141,7 @@
         </div>
         ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}
         <div class="pr-tiles">
-            ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') + tile('accounts', '👥', '학생 계정', '목록 · 비밀번호 초기화', 'admin') : `
+            ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') + tile('accounts', '👥', '계정 정보', '가입한 계정 · 비밀번호 초기화', 'admin') : `
                 ${tile('write', '✏️', '피드백 신청', '글 쓰고 파일 올리기', 'main')}
                 ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : (acct() ? '내 계정으로 쓴 글' : '이 기기에 저장된 글'))}
                 ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}`}

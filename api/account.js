@@ -1,10 +1,11 @@
 // 학생 계정 API — POST JSON { action, ... }
 // signup · login · me · logout · changePw · deleteMe · (코치) adminList · adminReset · adminDelete
-import crypto from 'node:crypto';
 import { kv, kvPipe } from './_kv.js';
 import { isAdmin, sleep, readBody, send } from './_store.js';
 import { kvReady, TYPES, uKey, nKey, sKey, IDS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
-    getUser, putUser, newSession, sessionUser, publicUser, clientIp } from './_acct.js';
+    getUser, putUser, newSession, sessionUser, publicUser, clientIp, adminByToken, isOwnerUser, RESET_PASSWORD } from './_acct.js';
+
+const isAdminReq = async b => isAdmin(b.adminPassword) || (b.token ? await adminByToken(b.token) : false);
 
 const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
 const pwOk = p => typeof p === 'string' && p.length >= 6 && p.length <= 30;
@@ -15,10 +16,6 @@ async function limited(req, kind, max, sec) {
     const k = `acct:rl:${kind}:${sha('vf:' + clientIp(req)).slice(0, 24)}`;
     const [n] = await kvPipe([['INCR', k], ['EXPIRE', k, sec]]);
     return Number(n) > max;
-}
-function tempPassword() {
-    const A = 'abcdefghjkmnpqrstuvwxyz23456789';
-    return Array.from(crypto.randomBytes(8), x => A[x % A.length]).join('');
 }
 
 export default async function handler(req, res) {
@@ -93,7 +90,7 @@ export default async function handler(req, res) {
 
         // ── 코치(관리자) ──
         case 'adminList': {
-            if (!isAdmin(b.adminPassword)) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
             const ids = await kv(['SMEMBERS', IDS]) || [];
             const raws = ids.length ? await kv(['MGET', ...ids.map(uKey)]) : [];
             const users = raws.map(r => { try { return JSON.parse(r); } catch { return null; } }).filter(Boolean)
@@ -102,18 +99,27 @@ export default async function handler(req, res) {
             return send(res, 200, { users });
         }
         case 'adminReset': {
-            if (!isAdmin(b.adminPassword)) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
             const u = await getUser(normId(b.id));
             if (!u) return send(res, 404, { error: '없는 계정이에요.' });
-            const temp = tempPassword();
-            Object.assign(u, hashPassword(temp), { ver: (u.ver || 0) + 1, tempPw: true });
+            Object.assign(u, hashPassword(RESET_PASSWORD), { ver: (u.ver || 0) + 1, tempPw: true });
             await putUser(u);
-            return send(res, 200, { tempPassword: temp });
+            return send(res, 200, { tempPassword: RESET_PASSWORD });
+        }
+        case 'adminSetManager': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            if (isOwnerUser(u)) return send(res, 400, { error: '대표 관리자는 여기서 바꿀 수 없어요.' });
+            u.manager = !!b.manager;
+            await putUser(u);
+            return send(res, 200, { user: publicUser(u) });
         }
         case 'adminDelete': {
-            if (!isAdmin(b.adminPassword)) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
             const u = await getUser(normId(b.id));
             if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            if (isOwnerUser(u)) return send(res, 400, { error: '대표 관리자 계정은 지울 수 없어요.' });
             await kvPipe([['DEL', uKey(u.id), nKey(u.nick)], ['SREM', IDS, u.id]]);
             return send(res, 200, { ok: true });
         }

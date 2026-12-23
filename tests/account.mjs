@@ -72,7 +72,7 @@ test('코치: 목록·비밀번호 초기화 → 예전 로그인 끊김, 임시
     const l = await A({ action: 'adminList', adminPassword: 'admin-test-pw' });
     assert.equal(l.users.length, 2); assert.ok(!JSON.stringify(l).includes('hash'));
     const r = await A({ action: 'adminReset', adminPassword: 'admin-test-pw', id: 'mina' });
-    assert.match(r.tempPassword, /^[a-z2-9]{8}$/);
+    assert.equal(r.tempPassword, '1234');
     assert.equal((await A({ action: 'me', token: tokA })).status, 401);
     const li = await A({ action: 'login', id: 'mina', password: r.tempPassword });
     assert.equal(li.mustChange, true);
@@ -96,4 +96,48 @@ test('로그인 많이 틀리면 잠시 막힘', async () => {
     let last;
     for (let i = 0; i < 21; i++) last = await hit(account, { action: 'login', id: 'mina', password: 'x' }, '9.9.9.9');
     assert.equal(last.status, 429);
+});
+
+test('관리자로 지정한 계정(VF_ADMIN_IDS)은 관리자 비밀번호 없이 관리', async () => {
+    const r = await A({ action: 'signup', ...base, id: 'coachkei', name: '케이', nick: '케이코치', type: 'student' });
+    assert.equal(r.user.isAdmin, false);
+    assert.equal((await A({ action: 'adminList', token: r.token })).status, 403);
+    process.env.VF_ADMIN_IDS = 'coachkei, Ryueun';
+    try {
+        const me = await A({ action: 'me', token: r.token });
+        assert.equal(me.user.isAdmin, true);
+        const l = await A({ action: 'adminList', token: r.token });
+        assert.ok(l.users.some(u => u.id === 'mina' && u.typeLabel === '보컬핏 수강생' && u.name === '김민아'));
+        assert.ok(l.users.find(u => u.id === 'coachkei').isAdmin);
+        assert.equal((await P({ action: 'admin', password: '@account', token: r.token })).ok, true);
+        const lp = await P({ action: 'list', password: '@account', token: r.token });
+        assert.equal(lp.admin, true); assert.equal(lp.posts.find(x => x.id === postId).realName, '김민아');
+        assert.equal((await P({ action: 'open', id: postId, password: '@account', token: r.token })).role, 'admin');
+        // 일반 학생 토큰은 관리자 아님
+        assert.equal((await P({ action: 'admin', password: '@account', token: tokA })).status, 403);
+        assert.equal((await A({ action: 'adminList', token: tokA })).status, 403);
+        const routines = (await import('../api/routines.js')).default;
+        assert.notEqual((await hit(routines, { action: 'save', password: '@account', token: tokA, config: {} })).status, 200);
+    } finally { delete process.env.VF_ADMIN_IDS; }
+});
+
+test('매니저 지정·해제: 관리자가 계정을 매니저로 → 그 계정은 관리자', async () => {
+    const st = await A({ action: 'signup', ...base, id: 'ryueun', name: '류은', nick: '류은코치', type: 'student' });
+    assert.equal((await A({ action: 'adminSetManager', token: tokA, id: 'ryueun', manager: true })).status, 403);
+    const set = await A({ action: 'adminSetManager', adminPassword: 'admin-test-pw', id: 'ryueun', manager: true });
+    assert.equal(set.user.isAdmin, true);
+    assert.equal((await A({ action: 'me', token: st.token })).user.isAdmin, true);
+    assert.equal((await P({ action: 'list', password: '@account', token: st.token })).admin, true);
+    // 매니저가 다른 계정을 매니저로 지정할 수 있음
+    assert.equal((await A({ action: 'adminSetManager', token: st.token, id: 'mina', manager: true })).status, 200);
+    assert.equal((await A({ action: 'adminSetManager', token: st.token, id: 'mina', manager: false })).user.isAdmin, false);
+    // 대표 관리자(환경변수)는 해제·삭제 불가
+    process.env.VF_ADMIN_IDS = 'coachkei';
+    try {
+        assert.equal((await A({ action: 'adminSetManager', token: st.token, id: 'coachkei', manager: false })).status, 400);
+        assert.equal((await A({ action: 'adminDelete', token: st.token, id: 'coachkei' })).status, 400);
+    } finally { delete process.env.VF_ADMIN_IDS; }
+    await A({ action: 'adminSetManager', adminPassword: 'admin-test-pw', id: 'ryueun', manager: false });
+    assert.equal((await A({ action: 'me', token: st.token })).user.isAdmin, false);
+    assert.equal((await P({ action: 'list', password: '@account', token: st.token })).admin, false);
 });

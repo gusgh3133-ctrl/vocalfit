@@ -1,6 +1,7 @@
 // 보컬 루틴 편집 설정 — POST JSON { action: 'get' } | { action: 'save', password, config }
 // 읽기는 누구나(루틴 내용은 공개 정보), 저장은 기존 관리자 비밀번호(VF_ADMIN_PASSWORD)로만.
 import { putJSON, getJSON, isAdmin, sleep, readBody, send } from './_store.js';
+import { adminByToken } from './_acct.js';
 import { cleanPron } from './_pron.js';
 
 const KEY = 'routines/config.json';
@@ -44,7 +45,7 @@ export default async function handler(req, res) {
             return send(res, 200, { config: (c && c.routines) || {}, updatedAt: (c && c.updatedAt) || null });
         }
         if (b.action === 'save') {
-            if (!isAdmin(b.password)) { await sleep(600); return send(res, 403, { error: '관리자만 저장할 수 있어요.' }); }
+            if (!isAdmin(b.password) && !(b.token && await adminByToken(b.token))) { await sleep(600); return send(res, 403, { error: '관리자만 저장할 수 있어요.' }); }
             const routines = clean(b.config);
             const prev = (await getJSON(KEY)) || {};
             const next = { routines: { ...(prev.routines || {}), ...routines }, updatedAt: Date.now() };
