@@ -719,6 +719,7 @@
     <link rel="stylesheet" href="routine-admin.css">
     <link rel="stylesheet" href="first-warmup.css">
     <link rel="stylesheet" href="pitch-piano.css">
+    <link rel="stylesheet" href="harmony.css">
     <link rel="stylesheet" href="account.css">
     <script>/* 로그인 전에는 화면을 가려 둠 (앱·코치 세션 제외). account.js가 확인 후 풀어요 */
     (function(){try{var h=document.documentElement,C=window.Capacitor;if(h.classList.contains('vf-app')||(C&&C.isNativePlatform&&C.isNativePlatform()))return;if(!localStorage.getItem('vfAcctToken')&&!sessionStorage.getItem('vfPracticeAdmin'))h.classList.add('vf-gated');}catch(e){}})();</script>
@@ -737,6 +738,7 @@
         <button class="tab active" data-screen="routine" onclick="switchTab('routine')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>보컬 루틴</button>
         <button class="tab"        data-screen="exercise" onclick="switchTab('exercise')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성 연습</button>
         <button class="tab"        data-screen="riff" onclick="switchTab('riff')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
+        <button class="tab"        data-screen="harmony" onclick="switchTab('harmony')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M9 10l10-2"/></svg>화음 연습</button>
         <button class="tab"        data-screen="pitch" onclick="switchTab('pitch')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정 체크</button>
         <button class="tab"        data-screen="practice" onclick="switchTab('practice')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
         <button class="tab"        data-screen="kono" onclick="switchTab('kono')"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4v4h-4z"/></svg>코노대결</button>
@@ -782,6 +784,7 @@
         <button class="mob-more-item" onclick="switchTab('routine');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></svg>루틴</button>
         <button class="mob-more-item" onclick="switchTab('exercise');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/></svg>발성</button>
         <button class="mob-more-item" onclick="switchTab('riff');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12c2-6 4-6 5 0s3 6 5 0 3-6 5 0 3 6 5 0"/></svg>리프</button>
+        <button class="mob-more-item" onclick="switchTab('harmony');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/><path d="M9 10l10-2"/></svg>화음 연습</button>
         <button class="mob-more-item" onclick="switchTab('pitch');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/></svg>음정</button>
         <button class="mob-more-item" onclick="switchTab('practice');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>개인 피드백</button>
         <button class="mob-more-item" onclick="switchTab('kono');closeMobMore()"><svg class="nav-ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4v4h-4z"/></svg>코노대결</button>
@@ -1903,6 +1906,7 @@
     <!-- ══════════════ 개인 피드백 TAB ══════════════ -->
     <section id="practice-section" class="section"></section>
     <section id="kono-section" class="section"></section>
+    <section id="harmony-section" class="section"></section>
 
     <footer class="app-footer">
         <a class="ft-logo" href="https://www.vocalfitstudio.com/" target="_blank" rel="noopener">VOCAL FIT STUDIO</a>
@@ -2575,7 +2579,7 @@ function switchTab(tab) {
         b.classList.toggle('active', t === tab);
     });
     // If tab is in the "more" group, highlight the more button
-    const moreGroup = ['practice', 'kono', 'notes', 'studio', 'changelog'];
+    const moreGroup = ['practice', 'kono', 'harmony', 'notes', 'studio', 'changelog'];
     document.querySelectorAll('#mob-more-sheet .mob-more-item').forEach(b =>
         b.classList.toggle('active', b.dataset.vfTab === tab || (b.getAttribute('onclick') || '').includes("'" + tab + "'")));
     const moreBtn = document.querySelector('.mob-tab[data-tab="more"]');
@@ -2597,6 +2601,8 @@ function switchTab(tab) {
     if (tab === 'riff') setTimeout(riffInit, 50);
     if (tab === 'practice' && window.practiceInit) setTimeout(window.practiceInit, 30);
     if (tab === 'kono' && window.konoInit) setTimeout(window.konoInit, 30);
+    if (tab !== 'harmony') globalThis.harmonyStop?.();
+    if (tab === 'harmony') globalThis.harmonyInit?.();
     if (tab !== 'spectrogram' && specRunning) stopSpecMic();
     if (tab !== 'pitch' && isMicOn) stopMic();
 }
@@ -6172,5 +6178,6 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="kono.js"></script>
 <script src="routine-admin.js"></script>
 <script src="first-warmup.js"></script>
+<script src="harmony.js"></script>
 </body>
 </html>
