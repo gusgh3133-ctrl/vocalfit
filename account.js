@@ -64,6 +64,7 @@
             <li><b>쓰는 곳:</b> 로그인, 개인 피드백 신청서 자동 입력, 코치가 누가 신청했는지 확인하기</li>
             <li><b>보는 사람:</b> 실제 이름은 나와 코치만 봐요. 다른 사람에게는 닉네임만 보여요.</li>
             <li><b>자료 보호:</b> 로그인하면 화면에 내 아이디가 옅게 표시돼요. 캡처한 자료가 밖에 퍼졌을 때 누구 것인지 알 수 있게 하려는 거예요.</li>
+            <li><b>캡처 기록:</b> 보컬핏 앱에 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요.</li>
             <li><b>보관 기간:</b> 계정을 지울 때까지예요. '내 계정'에서 언제든 지울 수 있어요.</li>
             <li>동의하지 않으면 가입할 수 없어요.</li>
         </ul>`;
@@ -329,6 +330,7 @@
             <div class="ac-help">비밀번호를 잊은 학생은 <b>초기화</b>를 누르면 비밀번호가 <b>1234</b>로 돌아가요. 학생이 1234로 로그인하면 새 비밀번호로 바꾸라는 안내가 떠요.</div>
             <button class="ac-btn${S_mgr ? ' main' : ''}" data-mgr>${S_mgr ? '매니저 설정 끝내기' : '🛠 매니저 설정'}</button>
             ${S_mgr ? '<div class="ac-help">계정을 누르면 매니저(관리자)로 지정되거나 해제돼요. 매니저는 로그인하면 자동으로 관리자 모드로 들어가요.</div>' : ''}
+            <details class="ac-det" id="ac-caps"><summary>📸 앱 캡처 기록</summary><div class="ac-help">불러오는 중…</div></details>
             <div class="ac-users">${users.length ? users.map(u => `
                 <div class="ac-user${S_mgr && !u.owner ? ' pick' : ''}${u.isAdmin ? ' is-adm' : ''}" data-id="${esc(u.id)}" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
                     <div class="ac-user-main"><b>${esc(u.nick)}</b> <span>${esc(u.name)} · ${esc(u.id)}</span>
@@ -337,6 +339,17 @@
                     <div class="ac-temp" hidden></div>
                 </div>`).join('') : '<div class="ac-help">아직 가입한 학생이 없어요.</div>'}</div>`;
         s.querySelector('[data-x]').onclick = closeSheet;
+        const caps = s.querySelector('#ac-caps');
+        caps.addEventListener('toggle', async () => {
+            if (!caps.open || caps.dataset.loaded) return;
+            caps.dataset.loaded = '1';
+            const box = caps.querySelector('.ac-help');
+            try {
+                const rows = (await call({ action: 'adminCaptures', adminPassword: pw, token })).captures || [];
+                const tm = t => { const d = new Date(t); return `${fmt(t)} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+                box.innerHTML = rows.length ? rows.map(r => `<div class="ac-cap"><b>${esc(r.nick || '')}</b> <span>${esc(r.id)}</span> · ${tm(r.at)}${r.screen ? ` · ${esc(r.screen)}` : ''}${r.platform ? ` · ${esc(r.platform)}` : ''}</div>`).join('') : '아직 기록이 없어요.';
+            } catch (e) { box.textContent = e.message; }
+        });
         s.querySelector('[data-mgr]').onclick = () => { S_mgr = !S_mgr; openCoach(true); };
         s.querySelectorAll('.ac-user.pick').forEach(row => row.onclick = async () => {
             const id = row.dataset.id, on = !row.classList.contains('is-adm');

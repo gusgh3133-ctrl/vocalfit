@@ -141,3 +141,15 @@ test('매니저 지정·해제: 관리자가 계정을 매니저로 → 그 계�
     assert.equal((await A({ action: 'me', token: st.token })).user.isAdmin, false);
     assert.equal((await P({ action: 'list', password: '@account', token: st.token })).admin, false);
 });
+
+test('앱 캡처 기록: 로그인한 계정만 남고 관리자만 봄, 앱 출처 CORS', async () => {
+    assert.equal((await A({ action: 'captureLog', screen: 'routine' })).status, 401);
+    assert.equal((await A({ action: 'captureLog', token: tokA, screen: 'routine', platform: 'ios' })).status, 200);
+    assert.equal((await A({ action: 'adminCaptures', token: tokA })).status, 403);
+    const c = await A({ action: 'adminCaptures', adminPassword: 'admin-test-pw' });
+    assert.equal(c.captures[0].id, 'mina'); assert.equal(c.captures[0].screen, 'routine');
+    const req = (async function* () {})(); req.method = 'OPTIONS'; req.headers = { origin: 'capacitor://localhost' };
+    const h = {}; const res = { setHeader(k, v) { h[k] = v; }, end() {} };
+    await account(req, res);
+    assert.equal(res.statusCode, 204); assert.equal(h['Access-Control-Allow-Origin'], 'capacitor://localhost');
+});

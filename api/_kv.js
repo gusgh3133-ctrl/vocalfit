@@ -46,6 +46,9 @@ function runLocal(db, [c, ...a]) {
         const items = Object.entries(db[k].v).sort((x, y) => x[1] - y[1] || (x[0] < y[0] ? -1 : 1));
         return a.includes('WITHSCORES') ? items.flatMap(([m, s]) => [m, String(s)]) : items.map(([m]) => m);
     }
+    case 'LPUSH': { db[k] = db[k] && db[k].t === 'l' ? db[k] : { t: 'l', v: [] }; a.slice(1).forEach(m => db[k].v.unshift(String(m))); return db[k].v.length; }
+    case 'LTRIM': { if (db[k]) { const s = +a[1], e = +a[2]; db[k].v = db[k].v.slice(s, e < 0 ? db[k].v.length + e + 1 : e + 1); } return 'OK'; }
+    case 'LRANGE': { if (!db[k]) return []; const s = +a[1], e = +a[2]; return db[k].v.slice(s, e < 0 ? db[k].v.length + e + 1 : e + 1); }
     case 'INCR': { db[k] = { t: 'v', v: String(Number(db[k] ? db[k].v : 0) + 1) }; return Number(db[k].v); }
     case 'EXPIRE': return db[k] ? 1 : 0;
     default: throw new Error('local kv: ' + C);
