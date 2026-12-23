@@ -1,5 +1,7 @@
 // 코노대결 API — POST JSON { action, ... }
 // 영상: Cloudflare R2 (브라우저가 서명 주소로 직접 올림) · 하트·순위: Upstash Redis
+// 연결: Vercel 환경 변수 R2_ACCOUNT_ID·R2_ACCESS_KEY_ID·R2_SECRET_ACCESS_KEY·R2_BUCKET(버킷 CORS에 사이트 주소 PUT·GET·HEAD 허용)
+//       + Upstash for Redis 연결(KV_REST_API_URL·KV_REST_API_TOKEN). 둘 다 있어야 코노대결이 열려요.
 // 규칙: 분기별 순위, 1~3위만 공개, 한 사람(닉네임·기기) 한 달에 영상 1개, 하트는 기기당 영상마다 1번, 댓글 없음
 import crypto from 'node:crypto';
 import { kv, kvPipe, kvReady } from './_kv.js';
