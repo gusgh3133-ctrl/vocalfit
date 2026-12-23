@@ -1,0 +1,52 @@
+/* 🎶 화음 연습 (harmony.js) */
+#harmony-section .hm-lead { margin: 0 0 12px; font-size: .92rem; line-height: 1.65; color: var(--text2); }
+#harmony-section .hm-lead strong { color: var(--text); }
+#harmony-section .hm-flow { list-style: none; margin: 0; padding: 0; display: flex; gap: 6px; flex-wrap: wrap; }
+#harmony-section .hm-flow li { flex: 1 1 140px; display: flex; align-items: center; gap: 8px; padding: 8px 10px; border: 1px solid var(--border); border-radius: 8px; font-size: .82rem; color: var(--text2); line-height: 1.35; }
+#harmony-section .hm-flow li span { flex-shrink: 0; width: 22px; height: 22px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--purple); color: var(--on-accent); font-size: .74rem; font-weight: 800; }
+
+#harmony-section .hm-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+#harmony-section .hm-chip { flex: 1 1 auto; min-height: 44px; padding: 7px 10px; border: 1px solid rgba(169, 209, 247, .45); border-radius: 8px; background: none; color: var(--text2); font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; display: inline-flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.2; -webkit-tap-highlight-color: transparent; }
+#harmony-section .hm-chip small { font-size: .68rem; font-weight: 600; opacity: .75; }
+#harmony-section .hm-chip.active { background: var(--purple); border-color: var(--purple); color: var(--on-accent); }
+#harmony-section .hm-stages .hm-chip { flex: 1 1 80px; }
+#harmony-section .hm-patterns .hm-chip { flex: 1 1 130px; }
+#harmony-section .hm-mini .hm-chip { flex: 1 1 0; min-height: 40px; flex-direction: row; }
+#harmony-section .hm-desc { margin: 10px 2px 0; font-size: .84rem; color: var(--text2); line-height: 1.6; }
+
+#harmony-section .hm-set { margin-top: 14px; display: flex; flex-direction: column; gap: 10px; }
+#harmony-section .hm-set-row { display: flex; align-items: center; gap: 12px; }
+#harmony-section .hm-set-row > span { width: 4.2em; flex-shrink: 0; font-size: .84rem; font-weight: 700; color: var(--text); }
+#harmony-section .hm-set-row > div { flex: 1; }
+#harmony-section .hm-voice { max-width: none; }
+#harmony-section .hm-key { display: flex; align-items: center; gap: 10px; }
+#harmony-section .hm-key b { flex: 1; text-align: center; font-size: 1rem; color: var(--text); }
+#harmony-section .hm-step { width: 48px; height: 40px; border: 1px solid rgba(169, 209, 247, .45); border-radius: 8px; background: none; color: var(--text); font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+#harmony-section .hm-hint { display: flex; align-items: center; gap: 8px; font-size: .84rem; color: var(--text2); cursor: pointer; }
+#harmony-section .hm-hint input { width: 20px; height: 20px; accent-color: var(--purple); flex-shrink: 0; }
+#harmony-section .hm-hint span { line-height: 1.45; }
+#harmony-section .hm-hint small { display: block; color: var(--muted); font-size: .74rem; }
+
+#harmony-section .hm-row-label { font-size: .74rem; font-weight: 700; letter-spacing: .04em; color: var(--muted); margin: 2px 0 6px; }
+#harmony-section .hm-row-label.hm-sung { color: var(--purple); margin-top: 12px; }
+#harmony-section .hm-row { display: flex; flex-wrap: wrap; gap: 4px; }
+#harmony-section .hm-note { flex-basis: 38px; min-width: 38px; padding: 6px 2px; border: 1px solid var(--border); border-radius: 6px; display: flex; flex-direction: column; align-items: center; gap: 1px; background: var(--card2); transition: background .12s, transform .12s; }
+#harmony-section .hm-note b { font-size: .88rem; color: var(--text); }
+#harmony-section .hm-note small { font-size: .62rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+#harmony-section .hm-row-sung .hm-note { border-color: rgba(169, 209, 247, .5); }
+#harmony-section .hm-note.on { background: var(--purple); border-color: var(--purple); transform: translateY(-2px); }
+#harmony-section .hm-note.on b, #harmony-section .hm-note.on small { color: var(--on-accent); }
+#harmony-section[data-phase="3"] .hm-row-sung, #harmony-section[data-phase="ready"] .hm-row-sung { outline: 2px dashed var(--purple); outline-offset: 4px; border-radius: 6px; }
+
+#harmony-section .hm-status { margin: 14px 0 10px; min-height: 2.8em; padding: 10px 12px; border-radius: 8px; background: var(--bg2); font-size: .9rem; font-weight: 700; color: var(--text); line-height: 1.5; }
+#harmony-section[data-phase="3"] .hm-status { color: var(--purple); }
+#harmony-section .hm-go { min-height: 50px; font-size: 1rem; }
+#harmony-section .hm-solo, #harmony-section .hm-rec-play { display: flex; gap: 6px; margin-top: 8px; }
+#harmony-section .hm-solo .btn, #harmony-section .hm-rec-play .btn { flex: 1; min-height: 44px; padding: 8px 4px; font-size: .84rem; }
+#harmony-section .hm-rec .hm-desc { margin: 0 0 12px; }
+#harmony-section .hm-rec-btn { min-height: 48px; }
+#harmony-section .hm-rec-play .btn:disabled { opacity: .45; cursor: default; }
+#harmony-section .hm-foot { margin: 10px 2px 0; font-size: .74rem; color: var(--muted); line-height: 1.6; }
+
+/* 전체 메뉴 칸 순서: 리프 바로 뒤 */
+.mob-more-item[onclick*="'harmony'"] { order: 3; }
