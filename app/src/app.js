@@ -2552,7 +2552,6 @@
                 <div class="vf-week">
                     <div class="vf-week-top"><b>이번 주</b><span class="vf-week-n"></span></div>
                     <div class="vf-week-days" aria-hidden="true"></div>
-                    <div class="vf-week-goal"><span>목표</span>${[3, 4, 5, 6].map(n => `<button type="button" class="vf-chip" data-goal="${n}">주 ${n}일</button>`).join('')}</div>
                 </div>
                 <p class="vf-day-yest"></p>
                 <p class="vf-day-hint"></p>
@@ -2648,9 +2647,9 @@
             const days = [...Array(7)].map((_, i) => { const d = new Date(mon); d.setDate(mon.getDate() + i); return d; });
             const did = d => (practiceLog[dayKey(d)] || []).length > 0 || minutesOf(d) > 0;
             const n = days.filter(did).length;
-            wk.querySelector('.vf-week-n').textContent = n >= weekGoal ? `${n}일 · 목표 달성!` : `${n}/${weekGoal}일`;
-            wk.querySelector('.vf-week-n').setAttribute('aria-label', `이번 주 ${n}일 연습, 목표 주 ${weekGoal}일`);
-            wk.classList.toggle('met', n >= weekGoal);
+            // 주간 목표는 뺌 (케이 요청): 이번 주 연습한 날 수만
+            wk.querySelector('.vf-week-n').textContent = `${n}일 연습`;
+            wk.querySelector('.vf-week-n').setAttribute('aria-label', `이번 주 ${n}일 연습`);
             wk.querySelector('.vf-week-days').innerHTML = days.map(d => `<i class="${did(d) ? 'on' : ''}${dayKey(d) === dayKey() ? ' today' : ''}"><small>${WEEKDAY[d.getDay()]}</small></i>`).join('');
             wk.querySelectorAll('[data-goal]').forEach(b => { const on = +b.dataset.goal === weekGoal; b.classList.toggle('active', on); b.setAttribute('aria-pressed', on); });
         }
