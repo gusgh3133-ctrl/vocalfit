@@ -2665,7 +2665,7 @@
             body = `<p class="vf-myfb-empty">아직 올린 피드백이 없어요. 내 소리를 올리면 코치가 연습 루틴을 만들어 줘요.</p>
                 <button type="button" class="btn btn-outline vf-myfb-cta" data-fb="all">코치에게 피드백 받기</button>`;
         } else {
-            body = (acct.token ? '<div class="vf-myfb-all"><button type="button" class="vf-text-btn" data-fb="all">전체 보기</button></div>' : '') + fb.posts.map(p => {
+            body = fb.posts.map(p => {
                 const badge = p.planned ? '<span class="vf-fb-badge done">루틴 도착</span>' : p.seen ? '<span class="vf-fb-badge">코치 확인 중</span>' : '<span class="vf-fb-badge">접수됨</span>';
                 const opened = fb.open === p.id;
                 const plan = fb.plans[p.id];
@@ -2688,7 +2688,7 @@
                     </button>
                     ${inner}
                 </div>`;
-            }).join('');
+            }).join('') + '<div class="vf-myfb-all"><button type="button" class="vf-text-btn" data-fb="all">전체 보기</button></div>';
         }
         box.innerHTML = head + body;
     }
@@ -2745,13 +2745,7 @@
     function buildToday() {
         const s = el(`<section id="today-section" class="section">
             <div class="vf-cond-slot"></div>
-            <div class="vf-quick">
-                <button type="button" class="vf-quick-main" data-wu="wu"><span class="vf-quick-play" aria-hidden="true"></span><span class="vf-quick-txt"><b>워밍업 시작</b><small>워밍업 1부터 바로 재생</small></span></button>
-                <div class="vf-quick-sub">
-                    <button type="button" class="vf-text-btn" data-wu="wu2">워밍업 2 하기</button>
-                    <button type="button" class="vf-text-btn" data-quick="routine">루틴 전체 보기</button>
-                </div>
-            </div>
+            <!-- 큰 워밍업 시작 버튼 줄은 뺌 (케이 요청: 루틴 화면에 같은 게 있음) -->
             <div class="vf-myfb" aria-live="polite"></div>
             <div class="vf-day">
                 <div class="vf-day-head"><span class="vf-kicker">${ICON.wave}<span>TODAY</span></span><b>오늘 연습</b></div>
@@ -2767,8 +2761,6 @@
         s.querySelectorAll('[data-goal]').forEach(b => b.addEventListener('click', () => {
             tap(); weekGoal = +b.dataset.goal; store.set('weekGoal', String(weekGoal)); renderTodaySummary();
         }));
-        s.querySelectorAll('[data-wu]').forEach(b => b.addEventListener('click', () => { tap(); startWarmup(b.dataset.wu); }));
-        s.querySelector('[data-quick="routine"]').addEventListener('click', () => { tap(); switchTab('routine'); });
         s.querySelector('.vf-myfb').addEventListener('click', onMyFeedbackClick);
         return s;
     }

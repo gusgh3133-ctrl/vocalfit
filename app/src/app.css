@@ -1089,3 +1089,5 @@ html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-si
 .vf-coach-delbox { padding: 12px; border-radius: 10px; border: 1px solid rgba(220,38,38,.45); background: #fff5f5; }
 .vf-coach-delgo { background: #dc2626; color: #fff; border: none; }
 .vf-coach-delgo:disabled { opacity: .4; }
+
+.vf-myfb-all { margin: 2px 0 -6px; }

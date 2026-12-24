@@ -115,8 +115,7 @@ const tabs = [...d.querySelectorAll('.vf-tabbar .vf-tab')].map(b => b.textConten
 ok(tabs.join(',') === '오늘,연습,악기,더보기', '하단 탭 4개: ' + tabs.join(' · '));
 ok(d.getElementById('today-section').classList.contains('active'), '첫 화면은 오늘');
 const todayKids = [...d.querySelector('#today-section').children].map(c => c.className.split(' ')[0]);
-ok(todayKids.indexOf('vf-cond-slot') < todayKids.indexOf('vf-quick') && todayKids.indexOf('vf-quick') < todayKids.indexOf('vf-myfb'), '오늘: 목 상태 → 바로 워밍업 → 나의 피드백 순서');
-ok(d.querySelector('#today-section .vf-quick-main')?.dataset.wu === 'wu' && d.querySelector('#today-section .vf-quick-sub [data-wu]')?.dataset.wu === 'wu2', '오늘: 큰 워밍업 시작 버튼 하나 + 워밍업 2 작은 링크');
+ok(todayKids.indexOf('vf-cond-slot') < todayKids.indexOf('vf-myfb') && todayKids.indexOf('vf-myfb') < todayKids.indexOf('vf-day') && !d.querySelector('#today-section .vf-quick'), '오늘: 목 상태 → 나의 피드백 → 오늘 연습 (워밍업 버튼 줄은 뺌)');
 ok(/로그인하면/.test(d.querySelector('#today-section .vf-myfb').textContent), '오늘: 로그인 전 나의 피드백 안내');
 ok(!d.querySelector('#today-section .vf-tut') && !d.getElementById('vf-first-warmup'), '처음 5단계와 첫 발성 연습 칸은 앱에서 뺌');
 ok(!!d.querySelector('#today-section .vf-cond') && !d.querySelector('#routine-section .vf-cond') && !!d.querySelector('#routine-section .vf-cond-mini'), '목 상태 고르기는 오늘 화면, 루틴에는 한 줄 요약');
