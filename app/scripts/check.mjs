@@ -157,6 +157,7 @@ ok(d.getElementById('riff-play-btn')?.parentElement?.contains(d.getElementById('
 ok(!d.getElementById('riff-orn-row'), '리프: 장식 줄 없음');
 ok(d.querySelector('#exercise-section .vf-key-panel #key-grid') && d.querySelector('#exercise-section .vf-key-fold b').textContent.length > 0, '발성 연습: 시작 음은 버튼으로 접힘');
 ok(d.querySelector('#exercise-section .vf-scale-panel .scale-selector') && d.querySelector('#exercise-section .vf-scale-panel .vf-label-note') && d.querySelector('#exercise-section .vf-scale-fold b').textContent.length > 0, '발성 연습: 스케일도 버튼으로 접힘, 안내 문구는 안에');
+ok(d.querySelectorAll('#vf-exkb .vf-exkb-w').length >= 14 && d.querySelectorAll('#vf-exkb .in').length > 0, '발성 연습: 피아노 그림(2옥타브, 스케일 음 표시)');
 seg()[2].click();
 await new Promise(r => setTimeout(r, 30));
 ok(d.getElementById('harmony-section').classList.contains('active') && d.getElementById('harmony-section').textContent.includes('3도'), '화음 연습 화면 (웹 화음 연습을 앱 안에)');

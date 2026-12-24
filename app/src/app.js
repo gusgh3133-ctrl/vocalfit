@@ -1974,6 +1974,75 @@
         sync();
     }
 
+    // 발성 연습 피아노 그림: 지금 키의 스케일 음은 점으로, 재생 중인 음은 건반에 불이 들어옴 (약 2옥타브)
+    function exerciseKeyboard() {
+        const playCard = document.getElementById('play-card');
+        const noteEl = document.getElementById('play-note');
+        if (!playCard || !noteEl || document.getElementById('vf-exkb')) return;
+        const gv = expr => { try { return Function('return ' + expr)(); } catch (e) { return undefined; } };
+        const BLACKS = new Set([1, 3, 6, 8, 10]);
+        const NAMES = ['C', 'C#', 'D', 'D#', 'E', 'F', 'F#', 'G', 'G#', 'A', 'A#', 'B'];
+        const isB = m => BLACKS.has(((m % 12) + 12) % 12);
+        const card = el(`<div class="card vf-exkb" id="vf-exkb"><div class="vf-exkb-keys" aria-hidden="true"></div></div>`);
+        playCard.before(card);
+        const box = card.querySelector('.vf-exkb-keys');
+        let lo = 0, hi = -1, lit = null, sig = '';
+        const scaleMidis = () => {
+            const sc = gv('curScale()'), keys = gv('getKeys()');
+            const idx = gv('isPlaying') ? gv('curKeyIdx') : gv('keyIdx');
+            if (!sc || !keys || !keys.length) return [];
+            const k = keys[Math.min(idx || 0, keys.length - 1)];
+            return k ? sc.notes.map(n => k.midi + n) : [];
+        };
+        function draw(around) {
+            const ms = scaleMidis();
+            let a = ms.length ? Math.min(...ms) : 48, b = ms.length ? Math.max(...ms) : 72;
+            if (around != null && (around < a || around > b)) { a = Math.min(a, around); b = Math.max(b, around); }
+            let start = a - (((a % 12) + 12) % 12);         // 그 옥타브의 C부터
+            let end = Math.max(b, start + 23);              // 최소 2옥타브
+            while (isB(end + 1) || ((end + 1) % 12 !== 0 && (end - start) < 23)) end++;
+            if (isB(end)) end++;
+            lo = start; hi = end;
+            const whites = [];
+            for (let m = lo; m <= hi; m++) if (!isB(m)) whites.push(m);
+            const w = 100 / whites.length;
+            const set = new Set(ms);
+            let html = '';
+            whites.forEach((m, i) => {
+                html += `<div class="vf-exkb-w${set.has(m) ? ' in' : ''}" data-m="${m}" style="left:${i * w}%;width:${w}%">${m % 12 === 0 ? `<span>${NAMES[0]}${Math.floor(m / 12) - 1}</span>` : ''}</div>`;
+            });
+            for (let m = lo; m <= hi; m++) if (isB(m)) {
+                const i = whites.indexOf(m - 1);
+                if (i < 0) continue;
+                html += `<div class="vf-exkb-b${set.has(m) ? ' in' : ''}" data-m="${m}" style="left:${(i + 1) * w - w * 0.3}%;width:${w * 0.6}%"></div>`;
+            }
+            box.innerHTML = html;
+            lit = null;
+            sig = ms.join(',');
+        }
+        function light(m) {
+            if (m == null || m < lo || m > hi) draw(m);
+            box.querySelectorAll('.on').forEach(k => k.classList.remove('on'));
+            const k = m != null ? box.querySelector(`[data-m="${m}"]`) : null;
+            if (k) k.classList.add('on');
+            lit = m;
+        }
+        const parse = t => {
+            const x = /^([A-G]#?)(-?\d)$/.exec((t || '').trim());
+            return x ? NAMES.indexOf(x[1]) + (+x[2] + 1) * 12 : null;
+        };
+        new MutationObserver(() => {
+            const m = parse(noteEl.textContent);
+            if (m == null) { box.querySelectorAll('.on').forEach(k => k.classList.remove('on')); return; }
+            if (scaleMidis().join(',') !== sig) draw(m);
+            light(m);
+        }).observe(noteEl, { childList: true, characterData: true, subtree: true });
+        // 키·스케일을 바꾸면 스케일 점도 다시
+        const refresh = () => setTimeout(() => { if (!gv('isPlaying') && scaleMidis().join(',') !== sig) draw(); }, 0);
+        ['key-grid', 'exercise-section'].forEach(id => document.getElementById(id)?.addEventListener('click', refresh));
+        draw();
+    }
+
     // 발성 연습 '스케일 선택' 옆 안내
     function scaleNote() {
         const label = [...document.querySelectorAll('#exercise-section .card-label')].find(l => l.textContent.trim() === '스케일 선택');
@@ -3169,6 +3238,7 @@
         scaleNote();
         keyFold();
         scaleFold();
+        exerciseKeyboard();
         studioHero();
         selfcheckPolish();
         notesPolish();

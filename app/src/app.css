@@ -1169,3 +1169,18 @@ html.vf-app .riff-bpm-btn.ck3.active { background: var(--ck3); color: #fff; }
 html.vf-app .riff-bpm-btn.ck4.active { background: var(--ck4); color: #fff; }
 /* 발성 연습 스케일 접기 */
 .vf-label-note.vf-label-note-in { display: block; margin: 0 0 10px; }
+
+/* 발성 연습 피아노 그림 */
+.vf-exkb { padding: 12px !important; }
+.vf-exkb-keys { position: relative; height: 92px; }
+.vf-exkb-w, .vf-exkb-b { position: absolute; top: 0; box-sizing: border-box; transition: background .08s; }
+.vf-exkb-w { height: 100%; background: #fff; border: 1px solid #c3cfdd; border-radius: 0 0 5px 5px; }
+.vf-exkb-w span { position: absolute; bottom: 4px; left: 0; right: 0; text-align: center; font-size: .6rem; color: #8a99ad; font-weight: 700; }
+.vf-exkb-b { height: 58%; background: #1d2633; border-radius: 0 0 4px 4px; z-index: 2; }
+.vf-exkb-w.in::after, .vf-exkb-b.in::after { content: ''; position: absolute; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #9fb7d6; }
+.vf-exkb-w.in::after { bottom: 18px; }
+.vf-exkb-b.in::after { bottom: 6px; }
+.vf-exkb-w.on { background: #2f6fd6; border-color: #2f6fd6; }
+.vf-exkb-b.on { background: #2f6fd6; }
+.vf-exkb-w.on::after, .vf-exkb-b.on::after { background: #fff; }
+.vf-exkb-w.on span { color: #fff; }
