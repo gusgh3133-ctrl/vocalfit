@@ -5,7 +5,7 @@
 
 시안: A 흰 바탕+남색 파형 / B 남색 바탕+흰 파형 / C 연한 바탕+남색 원 안 흰 파형
       D 남색 바탕+파형으로 만든 V (12-24 케이 선택, 지금 아이콘)
-시작 화면은 앱 바탕색(#f4f6f9) 가운데에 남색 파형.
+시작 화면은 남색(#07162b, 앱 위쪽 바와 같은 색) 가운데에 아이콘 D의 V 파형 (12-24 케이 선택 A).
 """
 import os, sys
 from PIL import Image, ImageDraw
@@ -57,9 +57,12 @@ def icon(style, size, transparent=False, inner=1.0):
         draw_bars(d, S, WHITE, 0.44 * inner, accent=SKY)
     return im.resize((size, size), Image.LANCZOS)
 
+SPLASH_BG = (7, 22, 43)  # #07162b
+
 def splash_mark(size):
+    """아이콘 D와 같은 V 파형 (흰 막대 + 가운데 하늘색), 바탕 없이"""
     ss = 4; S = size * ss
-    im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); draw_bars(ImageDraw.Draw(im), S, NAVY, 0.9, accent=MID)
+    im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); draw_vwave(ImageDraw.Draw(im), S, 1.0)
     return im.resize((size, size), Image.LANCZOS)
 
 def save(im, rel):
@@ -67,7 +70,7 @@ def save(im, rel):
 
 def make_splash():
     def splash(w, h):
-        im = Image.new('RGB', (w, h), APPBG)
+        im = Image.new('RGB', (w, h), SPLASH_BG)
         m = splash_mark(min(w, h) // 4)
         im.paste(m, ((w - m.width) // 2, (h - m.height) // 2), m)
         return im

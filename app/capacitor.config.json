@@ -18,7 +18,7 @@
     },
     "SplashScreen": {
       "launchAutoHide": false,
-      "backgroundColor": "#f4f6f9",
+      "backgroundColor": "#07162b",
       "showSpinner": false
     }
   }
