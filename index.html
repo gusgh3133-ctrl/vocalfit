@@ -5940,19 +5940,25 @@ function riffTogglePiano() {
 }
 
 // ── 카운트인 → 재생 ──────────────────────────────────────────
+let riffPlayToken = 0;   // [앱] 카운트다운 중 정지 → 다시 재생해도 이전 카운트가 이어지지 않게
 async function riffPlay() {
     if (riffActive || riffCountingIn) return;
     if (!riffCurrentId) return;
+    const token = ++riffPlayToken;
+
+    // [앱] 카운트다운 중에도 버튼은 '정지': 누르면 멈추고 처음으로
+    riffCountingIn = true;
+    const playBtn = document.getElementById('riff-play-btn');
+    playBtn.textContent = '⏹ 정지';
+    playBtn.className = 'btn btn-red';
+    playBtn.setAttribute('onclick', 'riffStop()');
+    playBtn.disabled = false;
 
     acquireWakeLock();
     await vfToneStart();
     await ensurePianoReady();
+    if (!riffCountingIn || token !== riffPlayToken) return; // 취소됨
     riffInitDrums();
-
-    riffCountingIn = true;
-    const playBtn = document.getElementById('riff-play-btn');
-    playBtn.textContent = '…';
-    playBtn.disabled = true;
 
     const countEl = document.getElementById('riff-countdown-display');
     countEl.style.display = 'block';
@@ -5968,7 +5974,7 @@ async function riffPlay() {
             setTimeout(() => click.dispose(), 500);
         } catch(e) {}
         await new Promise(res => setTimeout(res, beatMs));
-        if (!riffCountingIn) return; // 취소됨
+        if (!riffCountingIn || token !== riffPlayToken) return; // 취소됨
     }
 
     countEl.style.display = 'none';
