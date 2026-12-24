@@ -71,8 +71,8 @@ test('분기·달은 한국 시간 기준', () => {
 
 test('올리기 규칙: 길이·용량·형식·안내 체크', async () => {
     globalThis.__vfKonoNow = at(2026, 12, 5);
-    assert.equal((await call({ action: 'create', device: A, ...base, duration: 120 })).status, 400);
-    assert.equal((await call({ action: 'create', device: A, ...base, size: 151 * 1048576 })).status, 400);
+    assert.equal((await call({ action: 'create', device: A, ...base, duration: 250 })).status, 400);
+    assert.equal((await call({ action: 'create', device: A, ...base, size: 501 * 1048576 })).status, 400);
     assert.equal((await call({ action: 'create', device: A, ...base, type: 'image/png' })).status, 400);
     assert.equal((await call({ action: 'create', device: A, ...base, agree: false })).status, 400);
     assert.equal((await call({ action: 'create', device: A, ...base, password: '12' })).status, 400);
@@ -226,6 +226,8 @@ test('화면: 저장소 연결 전엔 예시 화면, 올리기 버튼 잠김', a
     assert.match(html, /하트로만/);
     assert.match(html, /실력이 많이 향상한 사람은 <b>비포에프터 상<\/b>을 드립니다\./);
     assert.match(html, /1분 30초 · 150MB/);
+    const html4 = await renderClient({ ready: false, period: api.periodOf(Date.now()), limits: { maxBytes: api.MAX_BYTES, maxSec: api.MAX_SEC } });
+    assert.match(html4, /4분 · 500MB/);
     assert.match(html, /data-act="write" disabled/);
     assert.doesNotMatch(html, /댓글 쓰기|댓글 달기|<textarea/);
 });
