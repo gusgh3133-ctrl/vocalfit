@@ -23,6 +23,8 @@
     try { user = JSON.parse(ls.get(UK) || 'null'); } catch {}
     if (!token) user = null;
 
+    // 보컬핏 앱에서 연 화면(앱 안 브라우저)에는 결제 안내를 보여 주지 않아요 (앱스토어 결제 규정)
+    const noPay = () => { const c = document.documentElement && document.documentElement.classList; return !!c && (c.contains('vf-from-app') || c.contains('vf-app')); };
     async function call(body) {
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = {};
@@ -112,7 +114,7 @@
             <input class="ac-in" data-f="pw2" type="password" autocomplete="new-password" maxlength="30" placeholder="한 번 더 입력" value="${esc(f.pw2)}">
             <label class="ac-l">실제 이름</label>
             <input class="ac-in" data-f="name" autocomplete="name" maxlength="20" placeholder="예: 김민지" value="${esc(f.name)}">
-            <div class="ac-help">🔒 나와 코치만 봐요. 네이버 예약으로 결제한다면 예약자 이름으로 써 주세요.</div>
+            <div class="ac-help">🔒 나와 코치만 봐요.${noPay() ? '' : ' 네이버 예약으로 결제한다면 예약자 이름으로 써 주세요.'}</div>
             <label class="ac-l">닉네임</label>
             <input class="ac-in" data-f="nick" autocomplete="off" maxlength="20" placeholder="예: 고음요정" value="${esc(f.nick)}">
             <div class="ac-help">다른 사람에게 보이는 이름이에요. 개인 정보는 쓰지 마세요.</div>
@@ -324,17 +326,22 @@
         catch (e) { s.querySelector('.ac-help').textContent = e.message; return; }
         const fmt = t => { const d = new Date(t); return `${d.getFullYear()}.${String(d.getMonth() + 1).padStart(2, '0')}.${String(d.getDate()).padStart(2, '0')}`; };
         const nStu = users.filter(u => u.type === 'student').length;
+        // 탈퇴 요청한 계정을 맨 위로 (요청한 날부터 7일 안에 삭제)
+        const nDel = users.filter(u => u.deleteRequestedAt).length;
+        users.sort((x, y) => (y.deleteRequestedAt ? 1 : 0) - (x.deleteRequestedAt ? 1 : 0));
+        const dueTxt = t => { const d = new Date(t + 7 * 86400000); return `${d.getMonth() + 1}/${d.getDate()}까지 삭제`; };
         s.querySelector('.ac-sheet').innerHTML = `
             <div class="ac-sheet-h">계정 정보 <small>${users.length}명 · 수강생 ${nStu} · 비수강생 ${users.length - nStu}</small><button class="ac-x" data-x>✕</button></div>
+            ${nDel ? `<div class="ac-msg ac-delreq-note">🗑 탈퇴 요청 ${nDel}건이 있어요. 요청한 날부터 7일 안에 <b>삭제</b>를 눌러 주세요. 올린 피드백 글과 녹음도 함께 지워져요.</div>` : ''}
             <input class="ac-in" id="ac-q" placeholder="이름·닉네임·아이디 검색">
             <div class="ac-help">비밀번호를 잊은 학생은 <b>초기화</b>를 누르면 비밀번호가 <b>1234</b>로 돌아가요. 학생이 1234로 로그인하면 새 비밀번호로 바꾸라는 안내가 떠요.</div>
             <button class="ac-btn${S_mgr ? ' main' : ''}" data-mgr>${S_mgr ? '매니저 설정 끝내기' : '🛠 매니저 설정'}</button>
             ${S_mgr ? '<div class="ac-help">계정을 누르면 매니저(관리자)로 지정되거나 해제돼요. 매니저는 로그인하면 자동으로 관리자 모드로 들어가요.</div>' : ''}
             <details class="ac-det" id="ac-caps"><summary>📸 앱 캡처 기록</summary><div class="ac-help">불러오는 중…</div></details>
             <div class="ac-users">${users.length ? users.map(u => `
-                <div class="ac-user${S_mgr && !u.owner ? ' pick' : ''}${u.isAdmin ? ' is-adm' : ''}" data-id="${esc(u.id)}" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
+                <div class="ac-user${S_mgr && !u.owner ? ' pick' : ''}${u.isAdmin ? ' is-adm' : ''}${u.deleteRequestedAt ? ' del-req' : ''}" data-id="${esc(u.id)}" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
                     <div class="ac-user-main"><b>${esc(u.nick)}</b> <span>${esc(u.name)} · ${esc(u.id)}</span>
-                        <em class="${u.type === 'student' ? 'stu' : ''}">${esc(u.typeLabel)}</em>${u.owner ? '<em class="adm">대표 관리자</em>' : u.isAdmin ? '<em class="adm">매니저</em>' : ''}${S_mgr && !u.owner ? `<em class="mgr-act">${u.isAdmin ? '눌러서 매니저 해제' : '눌러서 매니저 지정'}</em>` : ''}${u.tempPw ? '<em>임시 비밀번호</em>' : ''}<i>${fmt(u.createdAt)} 가입</i></div>
+                        <em class="${u.type === 'student' ? 'stu' : ''}">${esc(u.typeLabel)}</em>${u.owner ? '<em class="adm">대표 관리자</em>' : u.isAdmin ? '<em class="adm">매니저</em>' : ''}${S_mgr && !u.owner ? `<em class="mgr-act">${u.isAdmin ? '눌러서 매니저 해제' : '눌러서 매니저 지정'}</em>` : ''}${u.tempPw ? '<em>임시 비밀번호</em>' : ''}${u.deleteRequestedAt ? `<em class="del">탈퇴 요청 · ${dueTxt(u.deleteRequestedAt)}</em>` : ''}<i>${fmt(u.createdAt)} 가입</i></div>
                     ${S_mgr ? '' : `<div class="ac-user-ctl"><button class="ac-btn sm" data-type="${esc(u.id)}" data-to="${u.type === 'student' ? 'guest' : 'student'}">${u.type === 'student' ? '비수강생으로' : '수강생으로'}</button><button class="ac-btn sm" data-reset="${esc(u.id)}">초기화</button>${u.owner ? '' : `<button class="ac-btn sm danger" data-del="${esc(u.id)}">삭제</button>`}</div>`}
                     <div class="ac-temp" hidden></div>
                 </div>`).join('') : '<div class="ac-help">아직 가입한 학생이 없어요.</div>'}</div>`;
@@ -372,7 +379,7 @@
             catch (e) { box.hidden = false; box.textContent = e.message; }
         });
         s.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => {
-            if (!confirm(`${b.dataset.del} 계정을 지울까요? 되살릴 수 없어요. (올린 피드백 글은 남아요)`)) return;
+            if (!confirm(`${b.dataset.del} 계정을 지울까요? 올린 피드백 글과 녹음·영상도 함께 지워지고, 되살릴 수 없어요.`)) return;
             try { await call({ action: 'adminDelete', adminPassword: pw, token, id: b.dataset.del }); b.closest('.ac-user').remove(); }
             catch (e) { alert(e.message); }
         });

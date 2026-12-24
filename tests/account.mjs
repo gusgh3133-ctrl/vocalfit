@@ -188,3 +188,25 @@ test('비수강생은 취미/음성 관련 직업을 골라야 가입, 관리자
     const l = await A({ action: 'adminList', adminPassword: 'admin-test-pw' });
     assert.equal(l.users.find(u => u.id === 'hobby1').typeLabel, '비수강생 · 음성 관련 직업');
 });
+
+test('탈퇴 요청: 본인이 요청·취소, 코치 목록에 표시, 코치가 지우면 앱이 삭제 완료를 알 수 있음', async () => {
+    const r = await hit(account, { action: 'signup', ...base, id: 'leaver', name: '떠남', nick: '떠나요', type: 'guest', purpose: 'hobby' }, '2.2.2.2');   // 가입 횟수 제한 피해 다른 IP
+    assert.equal((await A({ action: 'deleteRequest' })).status, 401);
+    const q = await A({ action: 'deleteRequest', token: r.token });
+    assert.equal(q.status, 200); assert.ok(q.user.deleteRequestedAt); assert.equal(q.days, 7);
+    const first = q.user.deleteRequestedAt;
+    assert.equal((await A({ action: 'deleteRequest', token: r.token })).user.deleteRequestedAt, first);   // 두 번 눌러도 처음 시각
+    assert.equal((await A({ action: 'me', token: r.token })).user.deleteRequestedAt, first);
+    assert.equal((await A({ action: 'adminList', adminPassword: 'admin-test-pw' })).users.find(u => u.id === 'leaver').deleteRequestedAt, first);
+    assert.equal((await A({ action: 'deleteRequest', token: r.token, cancel: true })).user.deleteRequestedAt, undefined);
+    await A({ action: 'deleteRequest', token: r.token });
+    // 비밀번호 초기화로 끊긴 로그인은 '삭제'가 아님
+    const other = await hit(account, { action: 'signup', ...base, id: 'stayer', name: '남음', nick: '남아요', type: 'student' }, '2.2.2.2');
+    await A({ action: 'adminReset', adminPassword: 'admin-test-pw', id: 'stayer' });
+    const m1 = await A({ action: 'me', token: other.token });
+    assert.equal(m1.status, 401); assert.equal(m1.deleted, undefined);
+    assert.equal((await A({ action: 'adminDelete', adminPassword: 'admin-test-pw', id: 'leaver' })).status, 200);
+    const m2 = await A({ action: 'me', token: r.token });
+    assert.equal(m2.status, 401); assert.equal(m2.deleted, true);
+    assert.equal((await A({ action: 'me', token: 'y'.repeat(40) })).deleted, undefined);
+});

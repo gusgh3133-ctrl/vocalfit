@@ -65,7 +65,10 @@ export const RESET_PASSWORD = '1234';   // 코치가 '초기화'를 누르면 �
 export async function adminByToken(tok) { return isAdminUser(await sessionUser(tok)); }
 
 // 화면에 보내도 되는 정보 (실제 이름은 본인·코치에게만 보내요)
-export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: (TYPES[u.type] || '') + (u.type === 'guest' && PURPOSES[u.purpose] ? ` · ${PURPOSES[u.purpose]}` : ''), purpose: u.purpose || '', createdAt: u.createdAt, isAdmin: isAdminUser(u), manager: u.manager === true, owner: isOwnerUser(u) });
+// 탈퇴 요청을 받으면 이 기간 안에 코치가 계정을 지워요 (개인정보처리방침 9번과 같게)
+export const DELETE_DAYS = 7;
+
+export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: (TYPES[u.type] || '') + (u.type === 'guest' && PURPOSES[u.purpose] ? ` · ${PURPOSES[u.purpose]}` : ''), purpose: u.purpose || '', createdAt: u.createdAt, isAdmin: isAdminUser(u), manager: u.manager === true, owner: isOwnerUser(u), ...(u.deleteRequestedAt ? { deleteRequestedAt: u.deleteRequestedAt } : {}) });
 
 export function clientIp(req) {
     const h = (req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '';

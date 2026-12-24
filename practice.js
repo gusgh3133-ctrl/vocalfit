@@ -7,6 +7,9 @@
     const SLOTS = 5;
     // 네이버 예약 결제 링크 (외부 신청용). 비워 두면 안내가 숨겨져요.
     const BOOKING_URL = 'https://map.naver.com/p/entry/place/1735650181?placePath=%2Fticket';
+    // 보컬핏 앱에서 연 화면(앱 안 브라우저, ?from=app)에는 결제·가격·이용권 안내를 보여 주지 않아요 (앱스토어 결제 규정)
+    const inApp = () => { const c = document.documentElement && document.documentElement.classList; return !!c && (c.contains('vf-from-app') || c.contains('vf-app')); };
+    const showPay = () => !inApp();
     const NOTE_EN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTE_KO = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
     const NOTES = [];
@@ -34,7 +37,7 @@
         { id: 'ryueun', name: '류은 코치', sub: '재미있게, 곡에 바로 적용', price: '' },
     ];
     const coachName = id => (COACHES.find(c => c.id === id) || {}).name || '';
-    const priceTxt = c => c.price ? `회당 ${Number(c.price).toLocaleString('ko-KR')}원` : '가격 오픈 전';
+    const priceTxt = c => !showPay() ? '' : c.price ? `회당 ${Number(c.price).toLocaleString('ko-KR')}원` : '가격 오픈 전';
     const CONCERNS = ['고음', '목이 쉬어요', '음정', '호흡', '발음', '음색', '성구 전환', '리듬·박자', '곡 연습', '오디션·공연'];
     // 로그인한 학생 계정 (account.js)
     const acct = () => (window.vfAccount && window.vfAccount.user()) || null;
@@ -137,7 +140,7 @@
         const tile = (act, icon, t, sub, cls = '') => `<button class="pr-tile ${cls}" data-act="${act}"><span class="pr-tile-ic">${icon}</span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
         return `<div class="pr-hero">
             <div class="pr-hero-t">🎯 코치 1:1 피드백</div>
-            <div class="pr-hero-tag">수강생은 무료, 비수강생은 이용권</div>
+            ${showPay() ? '<div class="pr-hero-tag">수강생은 무료, 비수강생은 이용권</div>' : ''}
             <div class="pr-hero-s"><b>레슨 없는 날에도</b> 코치 피드백을 받아요.<br>녹음을 올리면 내 목소리에 맞는<br>발성 연습 루틴 5가지를 짜 드려요.</div>
         </div>
         ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}
@@ -162,18 +165,18 @@
             <div class="pr-class-t">바쁜 직장인, 레슨이 부담스러운 분도<br>내 시간에 맞춰 피드백 받으세요</div>
             <ul class="pr-class-list">
                 <li><b>보컬핏 레슨생</b> — 레슨 외 시간에도 바로 신청할 수 있어요.</li>
-                <li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>
+                ${showPay() ? '<li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>' : ''}
             </ul>
             <div class="pr-class-coaches">${COACHES.map(c => `<div class="pr-class-coach"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></div>`).join('')}</div>
             <div class="pr-class-box">
-                <div class="pr-class-box-t">1회 결제 시 받는 것</div>
+                <div class="pr-class-box-t">${showPay() ? '1회 결제 시 받는 것' : '한 번 신청하면 받는 것'}</div>
                 <div class="pr-class-items">
                     <span>🎼 발성 연습 루틴 5가지</span>
                     <span>🗣 내 녹음에 대한 코치 피드백</span>
                 </div>
             </div>
-            <div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤 신청해 주세요. 가입할 때 적은 실제 이름이 <b>예약자 이름</b>과 다르면 요청 내용에 예약자 이름을 적어 주세요. 실제 이름은 코치만 봐요.</div>
-            ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>` : ''}
+            ${showPay() ? `<div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤 신청해 주세요. 가입할 때 적은 실제 이름이 <b>예약자 이름</b>과 다르면 요청 내용에 예약자 이름을 적어 주세요. 실제 이름은 코치만 봐요.</div>
+            ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>` : ''}` : ''}
         </div>
         <div class="pr-foot">${admin
             ? `<button class="pr-link" data-act="admin-out">관리자 로그아웃</button>`
@@ -249,8 +252,8 @@
             <div class="pr-help">🔒 실제 이름은 <b>코치만</b> 봐요. 글 목록에는 닉네임만 보여요.</div>
 ` : `            <div class="pr-field-label">실제 이름</div>
             <input class="pr-input" id="pr-real" data-d="realName" maxlength="20" autocomplete="name" placeholder="예: 김민지" value="${esc(d.realName)}">
-            <div class="pr-help">🔒 <b>코치만</b> 볼 수 있어요. 글 목록이나 다른 사람에게는 보이지 않아요.<br>
-                네이버 예약으로 결제하셨다면 <b>예약자 이름</b>으로 써 주세요.</div>
+            <div class="pr-help">🔒 <b>코치만</b> 볼 수 있어요. 글 목록이나 다른 사람에게는 보이지 않아요.${showPay() ? `<br>
+                네이버 예약으로 결제하셨다면 <b>예약자 이름</b>으로 써 주세요.` : ''}</div>
 
             <div class="pr-field-label">닉네임 등록하기</div>
             <input class="pr-input" id="pr-nick" data-d="nick" maxlength="20" autocomplete="off" placeholder="예: 고음요정" value="${esc(d.nick)}">
@@ -260,7 +263,7 @@
 `}
             <div class="pr-field-label">피드백 받을 코치</div>
             <div class="pr-coach-pick">${COACHES.map(c => `<button type="button" class="pr-coach-opt${d.coach === c.id ? ' on' : ''}" data-coach="${c.id}"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></button>`).join('')}</div>
-            <div class="pr-help">레슨생은 레슨받는 코치를 골라 주세요. 레슨생이 아닌 분은 결제하신 코치를 골라 주세요.</div>
+            <div class="pr-help">레슨생은 레슨받는 코치를 골라 주세요.${showPay() ? ' 레슨생이 아닌 분은 결제하신 코치를 골라 주세요.' : ''}</div>
 
             ${u ? '' : `            <div class="pr-field-label">비밀번호 설정</div>
             <input class="pr-input" id="pr-pw" data-d="pw" type="password" maxlength="20" autocomplete="new-password" placeholder="4자 이상" value="${esc(d.pw)}">
@@ -291,7 +294,7 @@
             <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox()}</div>
 
-            ${u && u.type === 'guest' ? `<div class="pr-help pr-pay-note">💳 비수강생은 글을 올린 다음 화면에서 <b>네이버 이용권 결제</b>로 이어져요.</div>` : ''}
+            ${u && u.type === 'guest' && showPay() ? `<div class="pr-help pr-pay-note">💳 비수강생은 글을 올린 다음 화면에서 <b>네이버 이용권 결제</b>로 이어져요.</div>` : ''}
             <label class="pr-check pr-consent"><input type="checkbox" data-dc="consent" ${d.consent ? 'checked' : ''}> 올린 글과 녹음은 <b>코치가 피드백을 위해서만</b> 보고 들어요. 글을 지우면 녹음도 함께 지워져요. (동의)</label>
 
             ${S.msg ? `<div class="pr-msg err">${esc(S.msg)}</div>` : ''}
@@ -530,11 +533,11 @@
             <div class="pr-cmt ${c.by}"><b>${c.by === 'admin' ? '코치' : esc(p.nickname)}</b><span>${fmtDateTime(c.at)}</span><div>${esc(c.text)}</div></div>`).join('');
         return `
         <div class="pr-topbar"><button class="pr-back" data-act="back">‹</button><b>${admin ? '요청 보기' : '내 피드백'}</b></div>
-        ${!admin && p.memberType === 'guest' && p.paidAt ? `<div class="card pr-pay">
+        ${!admin && p.memberType === 'guest' && p.paidAt && showPay() ? `<div class="card pr-pay">
             <div class="card-label">✅ 결제 확인</div>
             <div class="pr-help">코치가 결제를 확인했어요. 피드백을 기다려 주세요.</div>
         </div>` : ''}
-        ${!admin && p.memberType === 'guest' && !p.paidAt && BOOKING_URL ? `<div class="card pr-pay">
+        ${!admin && p.memberType === 'guest' && !p.paidAt && BOOKING_URL && showPay() ? `<div class="card pr-pay">
             <div class="card-label">💳 결제 안내</div>
             <div class="pr-help">비수강생은 피드백 1회마다 결제가 필요해요. 네이버 이용권에서 결제해 주시면, 코치가 결제를 확인하고 피드백을 시작해요.<br>
                 예약자 이름은 가입할 때 적은 실제 이름(<b>${esc(p.realName || '')}</b>)과 같게 해 주세요.</div>
@@ -941,7 +944,7 @@
             S.pending = keep;
             const guest = (S.post && S.post.memberType === 'guest');
             S.msg = upErr ? `글은 올렸는데 파일은 못 올렸어요. ${upErr} 아래에서 다시 올려 주세요.`
-                : guest ? '글을 올렸어요. 위 결제 안내에 따라 네이버에서 결제해 주세요. 결제를 확인하면 코치가 피드백을 시작해요.'
+                : guest && showPay() ? '글을 올렸어요. 위 결제 안내에 따라 네이버에서 결제해 주세요. 결제를 확인하면 코치가 피드백을 시작해요.'
                 : '글을 올렸어요. 코치가 확인하고 연습을 짜 드릴게요.';
             render();
             break;

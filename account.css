@@ -75,3 +75,7 @@ html.vf-gated #vf-wm { display: none; }
 .ac-cap { padding: 6px 0; border-bottom: 1px solid var(--border, #26384f); color: var(--text, #f5f8fc); font-size: .82rem; }
 .ac-cap span { color: var(--muted, #7d8da4); }
 .ac-muted { color: var(--muted, #7d8da4); font-size: .78rem; }
+
+/* 탈퇴 요청 (코치 계정 정보 화면) */
+.ac-user.del-req { background: rgba(239,68,68,.08); border-radius: 10px; padding-left: 8px; padding-right: 8px; }
+.ac-user-main em.del { background: rgba(239,68,68,.18); color: #fca5a5; }

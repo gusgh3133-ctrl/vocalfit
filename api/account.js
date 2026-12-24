@@ -1,8 +1,8 @@
 // 학생 계정 API — POST JSON { action, ... }
-// signup · login · me · logout · changePw · (코치) adminList · adminReset · adminDelete
+// signup · login · me · logout · changePw · deleteRequest · (코치) adminList · adminReset · adminDelete
 import { kv, kvPipe } from './_kv.js';
 import { isAdmin, sleep, readBody, send, listKeys, getJSON, delKeys } from './_store.js';
-import { kvReady, TYPES, PURPOSES, uKey, nKey, sKey, IDS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
+import { kvReady, TYPES, PURPOSES, uKey, nKey, sKey, IDS, DELETE_DAYS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
     getUser, putUser, newSession, sessionUser, publicUser, clientIp, adminByToken, isOwnerUser, RESET_PASSWORD } from './_acct.js';
 
 const isAdminReq = async b => isAdmin(b.adminPassword) || (b.token ? await adminByToken(b.token) : false);
@@ -21,6 +21,16 @@ async function limited(req, kind, max, sec) {
 // 보컬핏 앱(아이폰·안드로이드)에서 로그인·캡처 기록을 보낼 수 있게 허용하는 출처
 const APP_ORIGINS = ['capacitor://localhost', 'https://localhost', 'http://localhost', 'ionic://localhost'];
 const CAP_KEY = 'acct:captures';
+
+// 로그인 토큰은 남아 있는데 계정이 없으면 = 코치가 계정을 지운 것 (앱이 '삭제 완료'를 알려 줄 수 있게)
+async function deletedSession(tok) {
+    if (typeof tok !== 'string' || tok.length < 20 || tok.length > 100) return false;
+    try {
+        const raw = await kv(['GET', sKey(tok)]);
+        if (!raw) return false;
+        return !(await getUser(JSON.parse(raw).u));
+    } catch { return false; }
+}
 
 export default async function handler(req, res) {
     const origin = req.headers && req.headers.origin;
@@ -76,7 +86,7 @@ export default async function handler(req, res) {
 
         case 'me': {
             const u = await sessionUser(b.token);
-            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
+            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.', ...(await deletedSession(b.token) ? { deleted: true } : {}) });
             return send(res, 200, { user: publicUser(u), mustChange: !!u.tempPw });
         }
 
@@ -95,6 +105,17 @@ export default async function handler(req, res) {
             return send(res, 200, { token: await newSession(u), user: publicUser(u) });
         }
 
+
+        // 탈퇴 요청: 학생이 앱·웹에서 요청하면 코치의 계정 정보 화면에 '탈퇴 요청'으로 보이고, 코치가 삭제해요
+        case 'deleteRequest': {
+            const u = await sessionUser(b.token);
+            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
+            if (isOwnerUser(u)) return send(res, 400, { error: '대표 관리자 계정은 탈퇴를 요청할 수 없어요.' });
+            if (b.cancel) delete u.deleteRequestedAt;
+            else if (!u.deleteRequestedAt) u.deleteRequestedAt = Date.now();
+            await putUser(u);
+            return send(res, 200, { user: publicUser(u), days: DELETE_DAYS });
+        }
 
         // 앱에서 화면 캡처를 감지하면 남기는 기록 (로그인한 계정만)
         case 'captureLog': {

@@ -721,6 +721,9 @@
     <link rel="stylesheet" href="pitch-piano.css">
     <link rel="stylesheet" href="harmony.css">
     <link rel="stylesheet" href="account.css">
+    <script>/* 보컬핏 앱에서 연 화면(?from=app)이면 이 탭이 닫힐 때까지 결제·이용권 안내를 숨겨요 (앱스토어 결제 규정) */
+    (function(){try{var h=document.documentElement;if(new URLSearchParams(location.search).get('from')==='app')sessionStorage.setItem('vfFromApp','1');if(sessionStorage.getItem('vfFromApp')==='1')h.classList.add('vf-from-app');}catch(e){}})();</script>
+    <style>html.vf-from-app .vf-pay-only, html.vf-app .vf-pay-only { display: none !important; }</style>
     <script>/* 로그인 전에는 화면을 가려 둠 (앱·코치 세션 제외). account.js가 확인 후 풀어요 */
     (function(){try{var h=document.documentElement,C=window.Capacitor;if(h.classList.contains('vf-app')||(C&&C.isNativePlatform&&C.isNativePlatform()))return;if(!localStorage.getItem('vfAcctToken')&&!sessionStorage.getItem('vfPracticeAdmin'))h.classList.add('vf-gated');}catch(e){}})();</script>
 </head>
@@ -810,7 +813,7 @@
             </div>
             <div class="cl-item">✏️ <strong>피드백 요청 글쓰기</strong> — 닉네임과 비밀번호로 비밀글 남기기</div>
             <div class="cl-item">🎼 <strong>연습 플랜 1~5</strong> — 코치가 스케일·음역·속도·발음을 짜 드려요</div>
-            <div class="cl-item">🎟 <strong>피드백 레슨반</strong> — 레슨 없는 날에도 피드백, 레슨생이 아니어도 매 회 결제 후 신청 (발성 연습 루틴 5가지 + 피드백), 케이·류은 코치 중 선택</div>
+            <div class="cl-item vf-pay-only">🎟 <strong>피드백 레슨반</strong> — 레슨 없는 날에도 피드백, 레슨생이 아니어도 매 회 결제 후 신청 (발성 연습 루틴 5가지 + 피드백), 케이·류은 코치 중 선택</div>
             <div class="cl-item">🔲 <strong>전체 메뉴를 네모 칸으로</strong> — 아래 '전체' 버튼에서 모든 메뉴를 한눈에</div>
             <div class="cl-item">📱 <strong>개인 피드백 첫 화면</strong> — 신청 · 내 피드백 · 내 글 찾기 · 녹음 팁 칸으로 바로 들어가기</div>
             <div class="cl-item">🧭 <strong>진행 단계 표시</strong> — 접수 → 코치 확인 → 플랜 완료</div>
