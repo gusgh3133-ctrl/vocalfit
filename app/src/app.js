@@ -2730,7 +2730,7 @@
     // 로그인한 계정으로 올린 코치 피드백 글을 보여 주고, 코치가 짠 연습 플랜(1~5)을 눌러 바로 연습.
     // 서버는 웹과 같은 /api/practice (list: 내 글 표시 mine, open: 계정이 글쓴이면 비밀번호 없이 열림). 서버 변경 없음.
     const FB_COACH = { kei: '케이 코치', ryueun: '류은 코치' };
-    const fb = { posts: null, total: 0, at: 0, busy: false, err: '', open: null, plans: {}, loading: '', folded: false };
+    const fb = { posts: null, total: 0, at: 0, busy: false, err: '', open: null, plans: {}, loading: '', folded: false, all: [], showAll: false };
     store.get('fbFolded').then(v => { fb.folded = v === '1'; renderMyFeedback(); }).catch(() => {});
     async function fbCall(body) {
         const r = await fetch(SERVER + '/api/practice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, token: acct.token }) });
@@ -2750,7 +2750,8 @@
             if (token !== acct.token) return;
             const mine = (r.posts || []).filter(p => p.mine);
             fb.total = mine.length;
-            fb.posts = mine.slice(0, 3);
+            fb.all = mine;
+            fb.posts = fb.showAll ? mine : mine.slice(0, 3);
             fb.at = Date.now(); fb.err = '';
         } catch (e) { fb.err = '피드백을 불러오지 못했어요. 잠시 후 다시 열어 주세요.'; }
         finally { fb.busy = false; renderMyFeedback(); }
@@ -2777,7 +2778,7 @@
         const box = document.querySelector('#today-section .vf-myfb');
         if (!box) return;
         // 접기·펼치기 (케이 요청: 나중에 많아질 테니). 접혀 있으면 제목과 개수·루틴 도착 수만
-        const arrived = (fb.posts || []).filter(p => p.planned).length;
+        const arrived = (fb.all || []).filter(p => p.planned).length;
         const sum = acct.token && fb.posts ? (fb.total ? `${fb.total}개${arrived ? ` · 루틴 도착 ${arrived}` : ''}` : '아직 없음') : '';
         const head = `<button type="button" class="vf-myfb-head vf-myfb-toggle" data-fb="toggle" aria-expanded="${!fb.folded}">
             <span class="vf-myfb-title"><span class="vf-kicker">${ICON.feedback}<span>MY FEEDBACK</span></span><b>나의 피드백</b></span>
@@ -2812,7 +2813,7 @@
                     </button>
                     ${inner}
                 </div>`;
-            }).join('') + '<div class="vf-myfb-all"><button type="button" class="vf-text-btn" data-fb="all">전체 보기</button></div>';
+            }).join('') + (fb.total > 3 ? `<div class="vf-myfb-all"><button type="button" class="vf-text-btn" data-fb="${fb.showAll ? 'less' : 'more'}">${fb.showAll ? '접기' : `전체 보기 (${fb.total})`}</button></div>` : '');
         }
         box.innerHTML = head + body;
     }
@@ -2838,6 +2839,14 @@
         if (!b) return;
         tap();
         if (b.dataset.fb === 'all') { switchTab('practice'); return; }
+        // 전체 보기: 화면을 바꾸지 않고 그 자리에서 나머지도 펼침 (케이 요청)
+        if (b.dataset.fb === 'more' || b.dataset.fb === 'less') {
+            fb.showAll = b.dataset.fb === 'more';
+            fb.posts = fb.showAll ? fb.all : fb.all.slice(0, 3);
+            if (!fb.showAll && fb.open && !fb.posts.some(x => x.id === fb.open)) fb.open = null;
+            renderMyFeedback();
+            return;
+        }
         if (b.dataset.fb === 'toggle') { fb.folded = !fb.folded; store.set('fbFolded', fb.folded ? '1' : '0'); renderMyFeedback(); return; }
         if (b.dataset.step != null) {
             const plan = fb.plans[fb.open];
