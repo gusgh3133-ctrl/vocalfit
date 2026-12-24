@@ -75,6 +75,7 @@
     }
     const nextMonthText = () => { const d = new Date(Date.now() + KST); return `${(d.getUTCMonth() + 1) % 12 + 1}월 1일`; };
     const secTxt = s => s ? `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}` : '';
+    const limTxt = s => `${Math.floor(s / 60)}분${s % 60 ? ` ${s % 60}초` : ''}`;   // 4분, 1분 30초
 
     // ── 예시 화면 (저장소 연결 전 / ?kono=demo) ──
     function demoData() {
@@ -143,7 +144,7 @@
             `한 사람당 <b>한 달에 영상 1개</b>까지 올릴 수 있어요.`,
             '댓글 없이 <b>하트로만</b> 응원해요. 영상마다 하트는 한 번씩이에요.',
             '실력이 많이 향상한 사람은 <b>비포에프터 상</b>을 드립니다.',
-            `영상은 <b>${Math.floor(lim.maxSec / 60)}분 ${lim.maxSec % 60}초 · ${Math.round(lim.maxBytes / 1048576)}MB</b>까지예요.`,
+            `영상은 <b>${limTxt(lim.maxSec)} · ${Math.round(lim.maxBytes / 1048576)}MB</b>까지예요.`,
         ];
         return `
         <div class="card kn-head">
@@ -207,7 +208,7 @@
             <input id="kn-pw" class="kn-input" type="password" maxlength="20" autocomplete="new-password" value="${esc(f.password || '')}">
             <label class="kn-l" for="kn-file">영상</label>
             <input id="kn-file" class="kn-input" type="file" accept="video/mp4,video/quicktime,video/webm,video/*">
-            <div class="kn-help">${fi ? esc(fi) : `${Math.floor(lim.maxSec / 60)}분 ${lim.maxSec % 60}초 · ${Math.round(lim.maxBytes / 1048576)}MB까지. 길면 하이라이트만 잘라서 올려 주세요.`}</div>
+            <div class="kn-help">${fi ? esc(fi) : `${limTxt(lim.maxSec)} · ${Math.round(lim.maxBytes / 1048576)}MB까지. 길면 하이라이트만 잘라서 올려 주세요.`}</div>
             <label class="kn-agree"><input id="kn-agree" type="checkbox" ${f.agree ? 'checked' : ''}> 제가 직접 부른 영상이에요. 함께 나온 사람이 있으면 동의를 받았어요.</label>
             ${S.msg ? `<div class="kn-msg${S.err ? ' err' : ''}">${esc(S.msg)}</div>` : ''}
             ${S.progress ? progressView() : ''}
