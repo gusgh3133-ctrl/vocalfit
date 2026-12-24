@@ -276,34 +276,25 @@
     }
 
     // ───────────────────────── 더보기 / 설정 / 앱 정보 ─────────────────────────
-    function listItem(screen, label, sub) {
-        return `<button type="button" class="vf-li" data-go="${screen}">
-            <span class="vf-li-ic">${ICON[screen]}</span>
-            <span class="vf-li-txt"><b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</span>
-            <span class="vf-li-chev">${ICON.chevron}</span></button>`;
-    }
-
     function bindGo(root) {
         root.querySelectorAll('[data-go]').forEach(b => b.addEventListener('click', () => { tap(); switchTab(b.dataset.go); }));
     }
 
+    // 더보기: 세로 목록 대신 네모 칸 바둑판 (2칸씩, 넓은 화면은 3칸)
+    function tile(go, icon, label, sub, extra) {
+        return `<button type="button" class="vf-tile${extra ? ' ' + extra : ''}" data-go="${go}">
+            <span class="vf-tile-ic">${ICON[icon]}</span>
+            <b>${label}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
+    }
     function buildMore() {
         const s = el(`<section id="more-section" class="section">
-            <div class="vf-list">
-                ${listItem('history', '연습 기록', '최근 2주 연습한 날과 내 음역')}
-                ${listItem('lesson', '레슨 과제', '코치가 내준 과제 적어 두기')}
-                <button type="button" class="vf-li" data-go="practice">
-                    <span class="vf-li-ic">${ICON.feedback}</span>
-                    <span class="vf-li-txt"><b>코치 피드백</b><small>내 소리를 보내고 코치에게 피드백 받기</small></span>
-                    <span class="vf-li-chev">${ICON.chevron}</span></button>
-                <button type="button" class="vf-li vf-kono-link" data-go="kono">
-                    <span class="vf-li-ic">${ICON.kono}</span>
-                    <span class="vf-li-txt"><b>코노대결</b><small>코인노래방 영상 올리고 하트로 순위 겨루기</small></span>
-                    <span class="vf-li-chev">${ICON.chevron}</span></button>
-            </div>
-            <div class="vf-list">
-                ${listItem('settings', '설정', '기본 목소리, 글자 크기, 연습 알림')}
-                ${listItem('about', '앱 정보', '개인정보 안내, 라이선스, 버전')}
+            <div class="vf-tiles">
+                ${tile('history', 'history', '연습 기록', '최근 2주 연습한 날과 음역')}
+                ${tile('lesson', 'lesson', '레슨 과제', '코치가 내준 과제 적기')}
+                ${tile('practice', 'feedback', '코치 피드백', '내 소리 보내고 피드백 받기')}
+                ${tile('kono', 'kono', '코노대결', '영상 올리고 하트로 순위', 'vf-kono-link')}
+                ${tile('settings', 'settings', '설정', '목소리, 글자 크기, 알림')}
+                ${tile('about', 'about', '앱 정보', '개인정보 안내, 버전')}
             </div>
         </section>`);
         bindGo(s);

@@ -179,8 +179,8 @@ ok(d.querySelector('.pk[data-midi="60"]').classList.contains('is-target') && !d.
 
 clickTab('more');
 ok(d.getElementById('more-section').classList.contains('active'), '더보기 목록');
-const items = [...d.querySelectorAll('#more-section .vf-li b')].map(b => b.textContent);
-ok(items.join(',') === '연습 기록,레슨 과제,코치 피드백,코노대결,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
+const items = [...d.querySelectorAll('#more-section .vf-tiles .vf-tile b')].map(b => b.textContent);
+ok(items.join(',') === '연습 기록,레슨 과제,코치 피드백,코노대결,설정,앱 정보', '더보기 네모 칸: ' + items.join(' · '));
 ok(!d.body.textContent.includes('웹에서 열려요') && !d.querySelector('a[href*="tab=practice"], a[href*="tab=kono"]'), '피드백·코노대결이 웹으로 나가지 않음');
 // 로그인 전: 앱 안 화면에 로그인 안내, 서버로 아무것도 안 보냄
 d.querySelector('#more-section [data-go="practice"]').click();

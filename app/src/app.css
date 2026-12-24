@@ -178,11 +178,15 @@ html.vf-app .two-toggle .ttoggle.active { background: var(--purple); color: var(
 /* 리프 난이도 배지: 색은 유지하고 채움 없이 */
 html.vf-app .riff-level-badge { background: none; border-radius: 4px; font-weight: 600; }
 
-/* ── 더보기: 루틴 목록과 같은 가는 구분선 목록 ── */
-html.vf-app #more-section .vf-list { background: none; border: none; border-top: 1px solid rgba(169, 209, 247, .35); border-radius: 0; margin-bottom: 26px; }
-html.vf-app #more-section .vf-li { padding: 16px 2px; border-bottom: 1px solid var(--border); }
-html.vf-app #more-section .vf-li + .vf-li { border-top: none; }
-html.vf-app #more-section .vf-li-ic { background: none; border: 1px solid var(--border); border-radius: 6px; }
+/* ── 더보기: 네모 칸 바둑판 (2칸씩, 넓은 화면은 3칸) ── */
+.vf-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin: 4px 0 24px; }
+.vf-tile { aspect-ratio: 1 / 1; min-height: 132px; display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-end; gap: 4px; padding: 14px; border: 1px solid var(--border); border-radius: 14px; background: var(--card); color: var(--text); font: inherit; text-align: left; cursor: pointer; position: relative; transition: transform .12s, background .12s; -webkit-tap-highlight-color: transparent; }
+.vf-tile:active { transform: scale(.97); background: var(--card2); }
+.vf-tile-ic { position: absolute; top: 14px; left: 14px; width: 42px; height: 42px; border-radius: 11px; background: rgba(31, 90, 158, .09); color: var(--purple); display: inline-flex; align-items: center; justify-content: center; }
+.vf-tile-ic svg { width: 23px; height: 23px; }
+.vf-tile b { font-size: 1.02rem; font-weight: 800; letter-spacing: -.02em; line-height: 1.25; }
+.vf-tile small { font-size: .74rem; color: var(--muted); line-height: 1.4; }
+@media (min-width: 600px) { .vf-tiles { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
 /* ── 첫 실행 안내: 홈페이지의 밝은 구획처럼 ── */
 html.vf-app .vf-intro .vf-intro-card { background: #f7f9fc; border: none; border-radius: 14px; color: #07162b; }
