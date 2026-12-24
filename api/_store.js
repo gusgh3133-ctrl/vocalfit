@@ -93,6 +93,21 @@ export async function readBody(req, max) {
     for await (const c of req) { n += c.length; if (n > max) throw Object.assign(new Error('too large'), { code: 413 }); chunks.push(c); }
     return Buffer.concat(chunks);
 }
+// 보컬핏 앱(아이폰·안드로이드)에서 서버를 바로 부를 수 있게 허용하는 출처 (앱 안의 화면 주소)
+export const APP_ORIGINS = ['capacitor://localhost', 'https://localhost', 'http://localhost', 'ionic://localhost'];
+// 앱 출처면 허용 헤더를 붙이고, 미리 묻는 요청(OPTIONS)이면 바로 답해요. 답했으면 true.
+export function appCors(req, res) {
+    const origin = req.headers && req.headers.origin;
+    if (origin && APP_ORIGINS.includes(origin)) {
+        res.setHeader('Access-Control-Allow-Origin', origin);
+        res.setHeader('Vary', 'Origin');
+        res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
+        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
+        res.setHeader('Access-Control-Max-Age', '600');
+    }
+    if (req.method === 'OPTIONS') { res.statusCode = 204; res.end(); return true; }
+    return false;
+}
 export function send(res, status, obj) {
     res.statusCode = status;
     res.setHeader('Content-Type', 'application/json; charset=utf-8');

@@ -6,7 +6,7 @@
 import crypto from 'node:crypto';
 import { kv, kvPipe, kvReady } from './_kv.js';
 import { presign, headObject, deleteObject, r2Ready } from './_r2.js';
-import { hashPw, isAdmin as isAdminPw, sleep, readBody, send } from './_store.js';
+import { hashPw, isAdmin as isAdminPw, sleep, readBody, send, appCors } from './_store.js';
 import { sessionUser, isAdminUser } from './_acct.js';
 
 export const MAX_BYTES = 150 * 1024 * 1024;   // 영상 하나 150MB
@@ -91,6 +91,7 @@ async function removeEntry(e) {
 }
 
 export default async function handler(req, res) {
+    if (appCors(req, res)) return;
     if (req.method !== 'POST') return send(res, 405, { error: '잘못된 요청이에요.' });
     let b;
     try { b = JSON.parse((await readBody(req, 20000)).toString('utf8') || '{}'); }

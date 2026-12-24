@@ -35,7 +35,7 @@ function fixture(role = 'author', voices = []) {
         objects: new Map(), actions: [], sends: [], writes: 0,
     };
     const mocks = {
-        cleanPron, validId: value => value === id, newId: () => id, postKey: key => key,
+        appCors: () => false, cleanPron, validId: value => value === id, newId: () => id, postKey: key => key,
         role: () => role, sleep: noop, hashPw: noop, crypto: { randomBytes: () => new Uint8Array() },
         readBody: req => Buffer.from(req.body),
         send: (_, status, data) => ({ status, ok: status === 200, json: async () => structuredClone(data) }),

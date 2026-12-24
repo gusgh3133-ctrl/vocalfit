@@ -1,7 +1,7 @@
 // 학생 계정 API — POST JSON { action, ... }
 // signup · login · me · logout · changePw · deleteRequest · (코치) adminList · adminReset · adminDelete
 import { kv, kvPipe } from './_kv.js';
-import { isAdmin, sleep, readBody, send, listKeys, getJSON, delKeys } from './_store.js';
+import { isAdmin, sleep, readBody, send, appCors, listKeys, getJSON, delKeys } from './_store.js';
 import { kvReady, TYPES, PURPOSES, uKey, nKey, sKey, IDS, DELETE_DAYS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
     getUser, putUser, newSession, sessionUser, publicUser, clientIp, adminByToken, isOwnerUser, RESET_PASSWORD } from './_acct.js';
 
@@ -18,8 +18,6 @@ async function limited(req, kind, max, sec) {
     return Number(n) > max;
 }
 
-// 보컬핏 앱(아이폰·안드로이드)에서 로그인·캡처 기록을 보낼 수 있게 허용하는 출처
-const APP_ORIGINS = ['capacitor://localhost', 'https://localhost', 'http://localhost', 'ionic://localhost'];
 const CAP_KEY = 'acct:captures';
 
 // 로그인 토큰은 남아 있는데 계정이 없으면 = 코치가 계정을 지운 것 (앱이 '삭제 완료'를 알려 줄 수 있게)
@@ -33,14 +31,7 @@ async function deletedSession(tok) {
 }
 
 export default async function handler(req, res) {
-    const origin = req.headers && req.headers.origin;
-    if (origin && APP_ORIGINS.includes(origin)) {
-        res.setHeader('Access-Control-Allow-Origin', origin);
-        res.setHeader('Vary', 'Origin');
-        res.setHeader('Access-Control-Allow-Methods', 'POST, OPTIONS');
-        res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-    }
-    if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
+    if (appCors(req, res)) return;
     if (req.method !== 'POST') return send(res, 405, { error: '잘못된 요청이에요.' });
     let b;
     try { b = JSON.parse((await readBody(req, 8000)).toString('utf8') || '{}'); }

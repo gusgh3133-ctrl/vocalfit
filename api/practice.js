@@ -1,5 +1,5 @@
 // 개인 연습 게시판 API — POST JSON { action, ... }
-import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmin, role, sleep, postKey, validId, newId, readBody, send } from './_store.js';
+import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmin, role, sleep, postKey, validId, newId, readBody, send, appCors } from './_store.js';
 import crypto from 'node:crypto';
 import { cleanPron } from './_pron.js';
 import { sessionUser, TYPES, isAdminUser, putUser } from './_acct.js';
@@ -49,6 +49,7 @@ function cleanPlan(plan) {
 }
 
 export default async function handler(req, res) {
+    if (appCors(req, res)) return;
     if (req.method !== 'POST') return send(res, 405, { error: '잘못된 요청이에요.' });
     let b;
     try { b = JSON.parse((await readBody(req, 20000)).toString('utf8') || '{}'); }

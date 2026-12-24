@@ -90,7 +90,7 @@ function fixture(admin = true, plan = [slot(1, {bpm:80, reps:'세 번', low:'C#3
         plan, coachGood:'코치 의견', voices:[{kind:'rec', key:'clip', type:'audio/wav', name:'clip.wav', size:12, uploadedAt:1}],
     }};
     const handler = runInContext(api + '\nhandler', createContext({
-        cleanPron, validId: id => id === 'fixture', postKey: id => id, sleep: noop,
+        appCors: () => false, cleanPron, validId: id => id === 'fixture', postKey: id => id, sleep: noop,
         isAdmin: () => db.admin, role: () => db.admin ? 'admin' : 'author',
         readBody: req => Buffer.from(req.body), getJSON: () => structuredClone(db.post),
         putJSON: (_,p) => { db.writes++; db.post = structuredClone(p); },
