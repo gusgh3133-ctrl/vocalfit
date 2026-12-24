@@ -14,11 +14,20 @@ export function r2AccountId(v = E.R2_ACCOUNT_ID) {
     s = s.replace(/\.(?:[a-z]+\.)?r2\.cloudflarestorage\.com\.?$/, '');
     return s;
 }
+// 보컬핏 Cloudflare 계정 ID (공개 값: 버킷 Settings › S3 API 주소의 앞부분, 2026-12-24 케이 확인).
+// Vercel의 R2_ACCOUNT_ID가 이 값과 다르면 이 값을 쓰고 로그에 '다름'만 남겨요 (값은 안 남김).
+export const R2_ACCOUNT = '6fd8a9b9699adea82fd55203e2c3630f';
+let warned = false;
+function accountId() {
+    const env = r2AccountId();
+    if (env !== R2_ACCOUNT && !warned && !LOCAL) { warned = true; console.warn('[r2] Vercel R2_ACCOUNT_ID가 Cloudflare 계정 ID와 달라서 계정 ID 상수를 씀 (env 길이 ' + env.length + ')'); }
+    return R2_ACCOUNT;
+}
 // EU 등 관할 구역 버킷이면 R2_JURISDICTION=eu (주소가 <id>.eu.r2.cloudflarestorage.com)
 const jur = () => String(E.R2_JURISDICTION || '').trim().toLowerCase();
-export const r2Host = () => `${r2AccountId()}${/^[a-z]+$/.test(jur()) ? '.' + jur() : ''}.r2.cloudflarestorage.com`;
+export const r2Host = () => `${accountId()}${/^[a-z]+$/.test(jur()) ? '.' + jur() : ''}.r2.cloudflarestorage.com`;
 const bucket = () => String(E.R2_BUCKET || '').trim();
-export const r2Ready = () => !!LOCAL || !!(/^[a-z0-9]{8,64}$/.test(r2AccountId()) && E.R2_ACCESS_KEY_ID && E.R2_SECRET_ACCESS_KEY && bucket());
+export const r2Ready = () => !!LOCAL || !!(E.R2_ACCESS_KEY_ID && E.R2_SECRET_ACCESS_KEY && bucket());
 
 const enc = s => encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
