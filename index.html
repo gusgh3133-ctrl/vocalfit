@@ -2069,6 +2069,8 @@ async function vfEnsureCtx() {
                 '| unlocked:', VF.unlocked);
 
     if (VF.unlocked) _vfMarkBannerReady();
+    // [앱] 소리가 열리면 피아노를 바로 불러오기 시작 (재생을 누를 때까지 기다리지 않음)
+    if (VF.unlocked && !piano && !pianoLoadFailed) setTimeout(() => { try { if (!piano) initPiano(); } catch(e) {} }, 0);
     return VF.ctx;
 }
 
@@ -2491,6 +2493,13 @@ let pianoLoadFailed = false;
 let pianoLateSampler = null;   // [앱] 8초 안에 못 불러오면 기본 음색으로 먼저 재생하고, 샘플은 뒤에서 계속 불러와 준비되면 바꿔 씀
 let pianoRetried = false;
 const pianoBaseUrl = () => new URL('./assets/grand-piano/', document.baseURI).href;
+const PIANO_CORE = ['C2','D#2','F#2','A2','C3','D#3','F#3','A3','C4','D#4','F#4','A4','C5','D#5','F#5','A5','C6'];
+// 나머지 샘플: 다 불러온 것만 하나씩 붙임 (불러오는 중인 빈 소리가 쓰이지 않게)
+function pianoAddRest(sampler) {
+    Object.entries(pianoFiles).filter(([n]) => !PIANO_CORE.includes(n)).forEach(([n, f]) => {
+        try { new Tone.ToneAudioBuffer(pianoBaseUrl() + f, buf => { try { if (!sampler.disposed) sampler.add(n, buf); } catch(e) {} }); } catch(e) {}
+    });
+}
 const pianoGainFor = dial => dial - 29;
 const pianoFiles = {
                 A0:'A0.mp3',  A1:'A1.mp3',  A2:'A2.mp3',  A3:'A3.mp3',
@@ -2530,12 +2539,15 @@ function initPiano() {
     try { Tone.Destination.volume.value = 10; } catch(e) {}
     pianoOutput = new Tone.Limiter(-13).toDestination();
     try {
+        // [앱] 노래 음역(C2~C6) 17개를 먼저 불러와 바로 쓰고, 나머지 13개(아주 낮거나 높은 음)는 뒤에서 이어 불러옴
+        const coreFiles = Object.fromEntries(Object.entries(pianoFiles).filter(([n]) => PIANO_CORE.includes(n)));
         const sampled = new Tone.Sampler({
-            urls: pianoFiles,
+            urls: coreFiles,
             baseUrl: pianoBaseUrl(),
             volume: pianoGainFor(pianoVolume),
             release: 0.38,
             onload: () => {
+                pianoAddRest(sampled);
                 if (piano === sampled && !pianoLoadFailed) pianoShowReady(true);
                 else if (pianoLateSampler === sampled) {          // [앱] 늦게 다 불러왔으면 그랜드피아노로 바꿈
                     const synth = piano; piano = sampled; pianoLateSampler = null; pianoLoadFailed = false;

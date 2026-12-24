@@ -1244,8 +1244,13 @@
         // 트랙을 직접 중지하는 기능도 처리한다. 요청 중에는 재생 모드로 돌리지 않는다.
         if (navigator.audioSession) setInterval(restorePlayback, 2000);
         // 터치할 때마다: 멈춰 있던 오디오(배경에 다녀온 뒤 등)를 깨움. 마이크를 쓰는 중에는 건드리지 않음.
+        // 피아노를 쓰는 화면에서 처음 누르면 소리를 열고 피아노를 미리 불러옴 (재생 누를 때 기다리지 않게)
+        const PIANO_TABS = ['routine', 'exercise', 'riff', 'harmony', 'piano'];
         const wake = () => {
             if (micBusy()) return;
+            try {
+                if (typeof VF !== 'undefined' && !VF.ctx && typeof window.vfEnsureCtx === 'function' && PIANO_TABS.includes(window.currentTab ?? Function('return currentTab')())) window.vfEnsureCtx();
+            } catch (e) {}
             try {
                 const c = (typeof VF !== 'undefined' && VF.ctx) || null;
                 if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});
@@ -1576,7 +1581,7 @@
     function renderResume(id) {
         const head = document.querySelector('#routine-section .vf-sec-head');
         if (!head || !ROUTINE_NAMES[id]) return;
-        let box = document.querySelector('.vf-resume');
+        let box = document.querySelector('.vf-resume:not(.vf-riff-resume)');   // 리프 쪽 버튼과 섞이지 않게
         if (!box) {
             box = el(`<button type="button" class="vf-resume"><span class="vf-resume-k">이어서 하기</span><b></b><span class="vf-resume-go">${ICON.chevron}</span></button>`);
             head.before(box);
@@ -2052,7 +2057,7 @@
 
     // 스튜디오 첫 카드: 홈페이지 첫 화면처럼 왼쪽 정렬 큰 제목 + 파형 라벨
     // ───────────────────────── 리프 난이도 고르기 ─────────────────────────
-    const RIFF_LEVELS = [['all', '전체'], ['fav', '★ 즐겨찾기'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급']];
+    const RIFF_LEVELS = [['all', '전체'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['fav', '★']];   // 즐겨찾기는 별만, 맨 끝 (케이 요청)
     let riffFavs = []; // 51차: 리프 즐겨찾기 (기기 저장)
     const riffIdOf = c => { const m = (c.getAttribute('onclick') || '').match(/riffSelectRiff\((\d+)\)/); return m ? +m[1] : null; };
     function decorateRiffStars(box) {
@@ -2108,7 +2113,7 @@
         if (!box || document.querySelector('.vf-riff-lv')) return;
         const bar = el(`<div class="vf-riff-bar"><div class="vf-riff-head"><span>난이도</span><span class="vf-riff-count"></span></div>
             <div class="vf-riff-lv" role="group" aria-label="리프 난이도">${RIFF_LEVELS.map(([k, t]) =>
-                `<button type="button" data-lv="${k}">${t}</button>`).join('')}</div></div>`);
+                `<button type="button" data-lv="${k}"${k === 'fav' ? ' class="vf-riff-fav" aria-label="즐겨찾기"' : ''}>${t}</button>`).join('')}</div></div>`);
         box.parentNode.insertBefore(bar, box);
         bar.addEventListener('click', e => {
             const b = e.target.closest('button[data-lv]');
@@ -2127,7 +2132,7 @@
             window.riffRenderList.vfWrapped = true;
         }
         applyRiffFilter();
-        await setupRiffResume(bar);
+        // 리프 '이어서 하기'는 뺌 (케이 요청)
     }
     // 59차: 지난번에 연습한 리프를 목록 위에 '이어서 하기'로
     async function setupRiffResume(bar) {

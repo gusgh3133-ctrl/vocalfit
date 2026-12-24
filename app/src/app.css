@@ -1189,3 +1189,5 @@ html.vf-app .btn.riff-back-btn { order: 2; margin-left: auto; }
 /* 화음 연습: 단계·멜로디 접기 */
 #harmony-section .hm-folds .vf-rset-panel { margin-top: 10px; }
 #harmony-section .hm-folds .vf-rset-btn b { max-width: 100%; }
+/* 리프 즐겨찾기: 별만, 맨 끝 */
+html.vf-app .vf-riff-lv .vf-riff-fav { margin-left: auto; min-width: 44px; font-size: 1.05rem; }
