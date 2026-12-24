@@ -103,7 +103,7 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
     click('.vf-seg-btn:not(.active)');
     screen('record');
     tab('more');
-    assert.ok(one('#more-section .voice-check-link'));
+    assert.ok(!one('#more-section .voice-check-link') && one('#more-section [data-go="practice"]'));
     click('#more-section [data-go="settings"]');
     screen('settings');
     click('.vf-back');

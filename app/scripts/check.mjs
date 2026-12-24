@@ -151,7 +151,7 @@ ok(d.querySelector('.pk[data-midi="60"]').classList.contains('is-target') && !d.
 clickTab('more');
 ok(d.getElementById('more-section').classList.contains('active'), '더보기 목록');
 const items = [...d.querySelectorAll('#more-section .vf-li b')].map(b => b.textContent);
-ok(items.join(',') === '연습 기록,레슨 과제,셀프 평가 ↗,코치 피드백,코노대결,참고사항,용어 풀이,스튜디오,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
+ok(items.join(',') === '연습 기록,레슨 과제,코치 피드백,코노대결,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
 ok(!d.body.textContent.includes('웹에서 열려요') && !d.querySelector('a[href*="tab=practice"], a[href*="tab=kono"]'), '피드백·코노대결이 웹으로 나가지 않음');
 // 로그인 전: 앱 안 화면에 로그인 안내, 서버로 아무것도 안 보냄
 d.querySelector('#more-section [data-go="practice"]').click();
@@ -190,11 +190,15 @@ ok(kc.length > 0 && kc.every(c => c.body.token && c.body.token.startsWith('tok_'
 ok(!d.querySelector('#kono-section .vf-gate-login') && d.querySelector('#kono-section').textContent.trim().length > 20 && !payWords.test(d.getElementById('kono-section').textContent), '로그인 후: 코노대결 화면이 앱 안에 그려짐 (결제 안내 없음)');
 ok(errors.length === 0, '피드백·코노대결 화면 오류 없음' + (errors.length ? ' → ' + errors.slice(0, 3).join(' | ') : ''));
 d.querySelector('.vf-back').click();
-d.querySelector('#more-section [data-go="studio"]').click();
-ok(d.getElementById('studio-section').classList.contains('active') && d.querySelector('.vf-appbar').classList.contains('has-back'), '스튜디오 화면 + 뒤로 버튼');
+d.querySelector('#more-section [data-go="history"]').click();
+ok(d.getElementById('history-section').classList.contains('active') && d.querySelector('.vf-appbar').classList.contains('has-back'), '연습 기록 화면 + 뒤로 버튼');
 d.querySelector('.vf-back').click();
 ok(d.getElementById('more-section').classList.contains('active'), '뒤로 → 더보기');
-ok(d.getElementById('studio-section').textContent.includes('인증'), 'ViP "인증" 문구 그대로');
+// 앱에서 뺀 화면: 셀프 평가(외부 목소리 체크·코치 찾기), 참고사항, 스튜디오, 용어 풀이
+ok(!d.querySelector('#more-section .voice-check-link') && !d.querySelector('#more-section [data-go="notes"], #more-section [data-go="studio"], #more-section [data-go="glossary"], #more-section [data-go="selfcheck"]'), '더보기에 셀프 평가·참고사항·스튜디오·용어 풀이 없음');
+for (const t of ['notes', 'studio', 'selfcheck', 'glossary']) { w.switchTab(t); }
+ok(d.getElementById('routine-section').classList.contains('active'), '뺀 화면으로 가려 하면 루틴으로');
+clickTab('more');
 d.querySelector('#more-section [data-go="about"]').click();
 ok(d.getElementById('about-section').textContent.includes('Salamander') && d.getElementById('about-section').textContent.includes('CC BY 3.0'), '앱 정보에 피아노 소리 출처');
 

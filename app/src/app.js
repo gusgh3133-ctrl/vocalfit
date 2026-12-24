@@ -99,11 +99,7 @@
         spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
         record:      { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'RECORDING' },
         more:        { tab: 'more',     title: '더보기', kicker: 'VOCAL FIT STUDIO' },
-        selfcheck:   { tab: 'more',     title: '셀프 평가', back: true, kicker: 'SELF CHECK' },
-        notes:       { tab: 'more',     title: '참고사항', back: true, kicker: 'NOTES' },
-        glossary:    { tab: 'more',     title: '용어 풀이', back: true, kicker: 'WORDS' },
         lesson:      { tab: 'more',     title: '레슨 과제', back: true, kicker: 'LESSON NOTE' },
-        studio:      { tab: 'more',     title: '스튜디오', back: true, kicker: 'STUDIO' },
         changelog:   { tab: 'more',     title: '업데이트 공지', back: true, kicker: 'UPDATES' },
         settings:    { tab: 'more',     title: '설정', back: true, kicker: 'SETTINGS' },
         about:       { tab: 'more',     title: '앱 정보', back: true, kicker: 'ABOUT' },
@@ -254,10 +250,6 @@
             <div class="vf-list">
                 ${listItem('history', '연습 기록', '최근 2주 연습한 날과 내 음역')}
                 ${listItem('lesson', '레슨 과제', '코치가 내준 과제 적어 두기')}
-                <a class="vf-li voice-check-link" href="https://vocalfit-check.scentedclock512.chatgpt.site/?mode=voice" target="_blank" rel="noopener noreferrer">
-                    <span class="vf-li-ic">${ICON.selfcheck}</span>
-                    <span class="vf-li-txt"><b>셀프 평가 ↗</b><small>스튜디오 홈페이지에서 내 목소리 체크</small></span>
-                    <span class="vf-li-chev">${ICON.chevron}</span></a>
                 <button type="button" class="vf-li" data-go="practice">
                     <span class="vf-li-ic">${ICON.feedback}</span>
                     <span class="vf-li-txt"><b>코치 피드백</b><small>내 소리를 보내고 코치에게 피드백 받기</small></span>
@@ -266,9 +258,6 @@
                     <span class="vf-li-ic">${ICON.kono}</span>
                     <span class="vf-li-txt"><b>코노대결</b><small>코인노래방 영상 올리고 하트로 순위 겨루기</small></span>
                     <span class="vf-li-chev">${ICON.chevron}</span></button>
-                ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
-                ${listItem('glossary', '용어 풀이', '립트릴, 스케일, 센트 같은 말 쉽게 보기')}
-                ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
             </div>
             <div class="vf-list">
                 ${listItem('settings', '설정', '기본 목소리, 글자 크기, 연습 알림')}
@@ -1311,7 +1300,7 @@
             ['처음 5단계', '처음이면 위에서부터 하나씩 눌러 따라 해요. 해 본 것은 자동으로 체크돼요.'],
             ['목 상태 고르기', '매일 목 상태를 고르면 루틴 화면에 오늘 해 볼 루틴이 표시돼요.'],
             ['오늘 연습 보기', '오늘 한 루틴 수, 연습 시간, 연속 연습한 날이 보여요.'],
-        ], tip: '모르는 말은 더보기 › 용어 풀이에 쉽게 풀어 두었어요.' },
+        ], tip: '궁금한 점은 더보기 › 코치 피드백으로 코치에게 물어볼 수 있어요.' },
         routine: { title: '보컬 루틴 쓰는 법', steps: [
             ['빠르기와 소리 고르기', '빠르기는 느리게·보통·빠르게, 피아노 소리는 작게·보통·크게 중에서 골라요. 모든 루틴에 같이 적용돼요.'],
             ['루틴 펼치기', '번호 줄을 누르면 펼쳐져요. 남성·여성을 고르고, 필요하면 최저음·최고음을 정해요.'],
@@ -2571,7 +2560,7 @@
         pitch: '지금 내는 음이 맞는지 바로 보는 곳이에요. 초록 칸 안이면 정확해요.',
         record: '연습 전과 후에 같은 소절을 녹음해서 달라진 소리를 들어 보는 곳이에요.',
         spectrogram: '내 소리를 그래프로 자세히 보는 곳이에요. 음정 체크에 익숙해진 뒤에 써 보세요.',
-        more: '연습 기록, 셀프 평가, 코치 피드백 신청, 설정이 모여 있어요.',
+        more: '연습 기록, 레슨 과제, 코치 피드백, 코노대결, 설정이 모여 있어요.',
     };
     // ? 사용법 창 아래 '지금 해 보기' 버튼
     const GO = {
