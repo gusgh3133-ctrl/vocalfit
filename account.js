@@ -23,8 +23,9 @@
     try { user = JSON.parse(ls.get(UK) || 'null'); } catch {}
     if (!token) user = null;
 
-    // 보컬핏 앱에서 연 화면(앱 안 브라우저)에는 결제 안내를 보여 주지 않아요 (앱스토어 결제 규정)
-    const noPay = () => { const c = document.documentElement && document.documentElement.classList; return !!c && (c.contains('vf-from-app') || c.contains('vf-app')); };
+    // 비수강생 결제는 잠시 꺼 둠 (practice.js PAY_ON). 켜도 보컬핏 앱에서 연 화면에는 결제 안내를 보여 주지 않아요 (앱스토어 결제 규정)
+    const PAY_ON = false;
+    const noPay = () => { if (!PAY_ON) return true; const c = document.documentElement && document.documentElement.classList; return !!c && (c.contains('vf-from-app') || c.contains('vf-app')); };
     async function call(body) {
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = {};

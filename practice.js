@@ -7,9 +7,11 @@
     const SLOTS = 5;
     // 네이버 예약 결제 링크 (외부 신청용). 비워 두면 안내가 숨겨져요.
     const BOOKING_URL = 'https://map.naver.com/p/entry/place/1735650181?placePath=%2Fticket';
-    // 보컬핏 앱에서 연 화면(앱 안 브라우저, ?from=app)에는 결제·가격·이용권 안내를 보여 주지 않아요 (앱스토어 결제 규정)
+    // 비수강생 결제(네이버 이용권)는 잠시 꺼 둠 (2026-12-24 케이). true로 바꾸면 웹에서만 다시 보여요.
+    // 다시 켜도 보컬핏 앱에서 연 화면(앱 안 브라우저, ?from=app)에는 결제·가격·이용권 안내를 보여 주지 않아요 (앱스토어 결제 규정)
+    const PAY_ON = false;
     const inApp = () => { const c = document.documentElement && document.documentElement.classList; return !!c && (c.contains('vf-from-app') || c.contains('vf-app')); };
-    const showPay = () => !inApp();
+    const showPay = () => PAY_ON && !inApp();
     const NOTE_EN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTE_KO = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
     const NOTES = [];
@@ -204,7 +206,7 @@
                 </span>
                 <span class="pr-badges">
                     ${status}
-                    ${p.payment === 'wait' ? '<span class="pr-badge hot">결제 대기</span>' : p.payment === 'paid' ? '<span class="pr-badge done">결제 확인</span>' : ''}
+                    ${!PAY_ON ? '' : p.payment === 'wait' ? '<span class="pr-badge hot">결제 대기</span>' : p.payment === 'paid' ? '<span class="pr-badge done">결제 확인</span>' : ''}
                     ${p.newVoice ? '<span class="pr-badge hot">새 녹음</span>' : ''}
                     ${p.newComment ? '<span class="pr-badge hot">새 질문</span>' : ''}
                     ${p.voices ? `<span class="pr-badge voice">🎤 ${p.voices}</span>` : ''}
@@ -229,7 +231,7 @@
         <div class="pr-topbar"><button class="pr-back" data-act="home">‹</button><b>${admin ? '요청 관리' : S.mineOnly ? '내 피드백' : '내 글 찾기'}</b></div>
         <div class="card">
             ${admin ? `<div class="pr-filter">
-                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료'], ['pay', '결제 대기']].map(([k, t]) =>
+                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료'], ...(PAY_ON ? [['pay', '결제 대기']] : [])].map(([k, t]) =>
                     `<button class="pr-chip${(S.filter || 'all') === k ? ' on' : ''}" data-filter="${k}">${t}</button>`).join('')}
             </div>
             <div class="pr-filter" style="margin-top:0;">
@@ -543,7 +545,7 @@
                 예약자 이름은 가입할 때 적은 실제 이름(<b>${esc(p.realName || '')}</b>)과 같게 해 주세요.</div>
             <a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>
         </div>` : ''}
-        ${admin && p.memberType === 'guest' ? `<div class="card pr-pay">
+        ${admin && p.memberType === 'guest' && PAY_ON ? `<div class="card pr-pay">
             <div class="card-label">💳 비수강생 결제</div>
             <div class="pr-help">${p.paidAt ? `${fmtDateTime(p.paidAt)}에 결제 확인으로 표시했어요.` : '아직 결제 확인 전이에요. 네이버 예약에서 예약자 이름(실제 이름)으로 결제를 확인해 주세요.'}</div>
             <button class="btn ${p.paidAt ? 'pr-mini' : 'btn-green'}" data-act="set-paid" data-paid="${p.paidAt ? '0' : '1'}" ${S.busy ? 'disabled' : ''}>${p.paidAt ? '결제 확인 취소' : '결제 확인으로 표시'}</button>
