@@ -18,7 +18,7 @@ const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'
 // 빌드한 커밋 (앱 정보 맨 아래에 표시). 고친 파일이 있으면 +를 붙임
 let build = '';
 try {
-    build = execFileSync('git', ['-C', repoDir, 'log', '-1', '--format=%h %cd', '--date=format:%m/%d %H:%M'], { encoding: 'utf8' }).trim();
+    build = execFileSync('git', ['-C', repoDir, 'log', '-1', '--format=%h %cd', '--date=format-local:%m/%d %H:%M'], { encoding: 'utf8' }).trim();
     if (execFileSync('git', ['-C', repoDir, 'status', '--porcelain', '--', 'index.html', 'vf-plus.js', 'app/src'], { encoding: 'utf8' }).trim()) build += '+';
 } catch (e) { build = ''; }
 if (!/^[0-9a-f]{6,12} [0-9/: ]+\+?$/.test(build)) build = '';
