@@ -2490,6 +2490,7 @@ let pianoOutput = null;
 let pianoLoadFailed = false;
 let pianoLateSampler = null;   // [앱] 8초 안에 못 불러오면 기본 음색으로 먼저 재생하고, 샘플은 뒤에서 계속 불러와 준비되면 바꿔 씀
 let pianoRetried = false;
+const pianoBaseUrl = () => new URL('./assets/grand-piano/', document.baseURI).href;
 const pianoGainFor = dial => dial - 29;
 const pianoFiles = {
                 A0:'A0.mp3',  A1:'A1.mp3',  A2:'A2.mp3',  A3:'A3.mp3',
@@ -2531,7 +2532,7 @@ function initPiano() {
     try {
         const sampled = new Tone.Sampler({
             urls: pianoFiles,
-            baseUrl: new URL('./assets/grand-piano/', document.baseURI).href,
+            baseUrl: pianoBaseUrl(),
             volume: pianoGainFor(pianoVolume),
             release: 0.38,
             onload: () => {
@@ -2559,7 +2560,7 @@ function retryPianoSamples() {
     try {
         const s2 = new Tone.Sampler({
             urls: pianoFiles,
-            baseUrl: new URL('./assets/grand-piano/', document.baseURI).href,
+            baseUrl: pianoBaseUrl(),
             volume: pianoGainFor(pianoVolume), release: 0.38,
             onload: () => {
                 const old = piano; piano = s2; pianoLateSampler = null; pianoLoadFailed = false;
