@@ -2800,11 +2800,7 @@
             if (c && CONDITIONS[c]) parts.push(`목 상태 ${CONDITIONS[c].label}`);
             y.textContent = parts.length ? `어제: ${parts.join(', ')}` : '';
             y.hidden = !parts.length;
-            let warn = document.querySelector('#today-section .vf-day-warn');
-            if (tired >= 3) {
-                if (!warn) { warn = el('<p class="vf-hist-warn vf-day-warn"></p>'); y.after(warn); }
-                warn.textContent = `최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 오늘은 짧게 하거나 쉬어 가세요. 쉰 목소리가 2주 넘게 이어지면 이비인후과에 가 보세요.`;
-            } else if (warn) warn.remove();
+            // 노란 '피곤함이 잦아요' 안내 박스는 오늘 화면에서 뺌 (케이 요청). 연습 기록 화면에는 그대로
         }
     }
     // 오늘의 큰 버튼: 오늘 아직 안 한 워밍업부터 (둘 다 했으면 쿨다운)
