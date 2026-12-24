@@ -7,7 +7,18 @@ import path from 'node:path';
 
 const E = process.env;
 const LOCAL = E.VF_LOCAL_DIR;
-export const r2Ready = () => !!LOCAL || !!(E.R2_ACCOUNT_ID && E.R2_ACCESS_KEY_ID && E.R2_SECRET_ACCESS_KEY && E.R2_BUCKET);
+// 계정 ID 칸에 주소 전체(https://<id>.r2.cloudflarestorage.com/버킷)나 공백이 들어가도 ID만 골라 씀
+export function r2AccountId(v = E.R2_ACCOUNT_ID) {
+    let s = String(v || '').trim().toLowerCase();
+    s = s.replace(/^[a-z]+:\/\//, '').split('/')[0];
+    s = s.replace(/\.(?:[a-z]+\.)?r2\.cloudflarestorage\.com\.?$/, '');
+    return s;
+}
+// EU 등 관할 구역 버킷이면 R2_JURISDICTION=eu (주소가 <id>.eu.r2.cloudflarestorage.com)
+const jur = () => String(E.R2_JURISDICTION || '').trim().toLowerCase();
+export const r2Host = () => `${r2AccountId()}${/^[a-z]+$/.test(jur()) ? '.' + jur() : ''}.r2.cloudflarestorage.com`;
+const bucket = () => String(E.R2_BUCKET || '').trim();
+export const r2Ready = () => !!LOCAL || !!(/^[a-z0-9]{8,64}$/.test(r2AccountId()) && E.R2_ACCESS_KEY_ID && E.R2_SECRET_ACCESS_KEY && bucket());
 
 const enc = s => encodeURIComponent(s).replace(/[!'()*]/g, c => '%' + c.charCodeAt(0).toString(16).toUpperCase());
 const sha = s => crypto.createHash('sha256').update(s).digest('hex');
@@ -40,9 +51,9 @@ export function sigv4Url({ method, host, uri, region, accessKey, secret, expires
 export function presign(method, key, { expires = 3600, headers = {}, now = Date.now() } = {}) {
     if (LOCAL) return `/__local/${key}?m=${method}`;
     return sigv4Url({
-        method, host: `${E.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
-        uri: '/' + [E.R2_BUCKET, ...key.split('/')].map(enc).join('/'),
-        region: 'auto', accessKey: E.R2_ACCESS_KEY_ID, secret: E.R2_SECRET_ACCESS_KEY,
+        method, host: r2Host(),
+        uri: '/' + [bucket(), ...key.split('/')].map(enc).join('/'),
+        region: 'auto', accessKey: String(E.R2_ACCESS_KEY_ID).trim(), secret: String(E.R2_SECRET_ACCESS_KEY).trim(),
         expires, headers, now,
     });
 }
