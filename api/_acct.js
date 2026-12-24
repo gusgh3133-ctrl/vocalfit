@@ -5,6 +5,7 @@ import { kv, kvPipe, kvReady } from './_kv.js';
 
 export { kvReady };
 export const TYPES = { student: '보컬핏 수강생', guest: '비수강생' };
+export const PURPOSES = { hobby: '취미', pro: '음성 관련 직업' };   // 비수강생만 고름
 export const SESSION_DAYS = 90;
 
 export const uKey = id => `acct:u:${id}`;
@@ -64,7 +65,7 @@ export const RESET_PASSWORD = '1234';   // 코치가 '초기화'를 누르면 �
 export async function adminByToken(tok) { return isAdminUser(await sessionUser(tok)); }
 
 // 화면에 보내도 되는 정보 (실제 이름은 본인·코치에게만 보내요)
-export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: TYPES[u.type] || '', createdAt: u.createdAt, isAdmin: isAdminUser(u), manager: u.manager === true, owner: isOwnerUser(u) });
+export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: (TYPES[u.type] || '') + (u.type === 'guest' && PURPOSES[u.purpose] ? ` · ${PURPOSES[u.purpose]}` : ''), purpose: u.purpose || '', createdAt: u.createdAt, isAdmin: isAdminUser(u), manager: u.manager === true, owner: isOwnerUser(u) });
 
 export function clientIp(req) {
     const h = (req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '';
