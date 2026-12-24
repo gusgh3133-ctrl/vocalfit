@@ -65,7 +65,8 @@
             <li><b>보는 사람:</b> 실제 이름은 나와 코치만 봐요. 다른 사람에게는 닉네임만 보여요.</li>
             <li><b>자료 보호:</b> 로그인하면 화면에 내 아이디가 옅게 표시돼요. 캡처한 자료가 밖에 퍼졌을 때 누구 것인지 알 수 있게 하려는 거예요.</li>
             <li><b>캡처 기록:</b> 보컬핏 앱에 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요.</li>
-            <li><b>보관 기간:</b> 계정을 지울 때까지예요. 계정을 지우고 싶으면 코치에게 말해 주세요.</li>
+            <li><b>보관 기간:</b> 계정을 지울 때까지예요. 계정을 지우면 내가 쓴 피드백 신청 글과 녹음·영상도 함께 지워져요. 계정을 지우고 싶으면 코치에게 말해 주세요.</li>
+            <li><b>만 14세 미만</b>은 가입할 수 없어요.</li>
             <li>동의하지 않으면 가입할 수 없어요.</li>
             <li>자세한 내용은 <a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a>에서 볼 수 있어요.</li>
         </ul>`;
@@ -117,6 +118,7 @@
             <div class="ac-help">다른 사람에게 보이는 이름이에요. 개인 정보는 쓰지 마세요.</div>
 
             <div class="ac-box"><div class="ac-box-t">개인정보 수집·이용 안내</div>${PRIVACY}</div>
+            <label class="ac-check"><input type="checkbox" data-c="agreeAge" ${f.agreeAge ? 'checked' : ''}> 만 14세 이상이에요 (필수)</label>
             <label class="ac-check"><input type="checkbox" data-c="agreePrivacy" ${f.agreePrivacy ? 'checked' : ''}> 개인정보 수집·이용에 동의해요 (필수)</label>
             <div class="ac-box"><div class="ac-box-t">저작권 안내</div>${COPYRIGHT}</div>
             <label class="ac-check"><input type="checkbox" data-c="agreeCopyright" ${f.agreeCopyright ? 'checked' : ''}> 저작권 안내를 읽고 지킬게요 (필수)</label>
@@ -204,12 +206,13 @@
             if (f.pw !== f.pw2) return fail('비밀번호 두 개가 서로 달라요.');
             if (!(f.name || '').trim()) return fail('실제 이름을 적어 주세요.');
             if (!(f.nick || '').trim()) return fail('닉네임을 적어 주세요.');
+            if (!f.agreeAge) return fail('만 14세 이상만 가입할 수 있어요.');
             if (!f.agreePrivacy) return fail('개인정보 수집·이용에 동의해 주세요.');
             if (!f.agreeCopyright) return fail('저작권 안내를 확인하고 체크해 주세요.');
             G.busy = true; G.msg = ''; renderGate();
             try {
                 const r = await call({ action: 'signup', id, password: f.pw, name: f.name.trim(), nick: f.nick.trim(), type: G.type, purpose: G.type === 'guest' ? f.purpose : '',
-                    agreePrivacy: true, agreeCopyright: true });
+                    agreeAge: true, agreePrivacy: true, agreeCopyright: true });
                 G.busy = false; G.f = {}; setSession(r.token, r.user); hideGate();
                 toast(`${r.user.nick}님, 가입을 환영해요!`);
             } catch (e) { fail(e.message); }

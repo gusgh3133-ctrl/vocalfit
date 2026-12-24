@@ -19,12 +19,13 @@ async function hit(handler, body, ip = '1.1.1.1') {
 }
 const A = b => hit(account, b);
 const P = b => hit(practice, b);
-const base = { password: 'secret12', agreePrivacy: true, agreeCopyright: true };
+const base = { password: 'secret12', agreeAge: true, agreePrivacy: true, agreeCopyright: true };
 
 let tokA, tokB, postId;
 test('가입: 수강생 구분·동의·중복 확인', async () => {
     assert.equal((await A({ action: 'signup', ...base, id: 'mina', name: '김민아', nick: '고음요정' })).status, 400); // 구분 없음
     assert.equal((await A({ action: 'signup', ...base, agreeCopyright: false, id: 'mina', name: '김민아', nick: '고음요정', type: 'student' })).status, 400);
+    assert.equal((await A({ action: 'signup', ...base, agreeAge: false, id: 'mina', name: '김민아', nick: '고음요정', type: 'student' })).status, 400); // 만 14세 미만
     assert.equal((await A({ action: 'signup', ...base, id: 'M!', name: '김민아', nick: '고음요정', type: 'student' })).status, 400);
     const r = await A({ action: 'signup', ...base, id: 'Mina', name: '김민아', nick: '고음요정', type: 'student' });
     assert.equal(r.status, 200); assert.equal(r.user.id, 'mina'); assert.equal(r.user.typeLabel, '보컬핏 수강생');
@@ -87,7 +88,13 @@ test('코치: 목록·비밀번호 초기화 → 예전 로그인 끊김, 임시
 test('계정 지우기: 학생 본인은 못 지우고 관리자만', async () => {
     assert.equal((await A({ action: 'deleteMe', token: tokB, password: 'secret12' })).status, 400);
     assert.equal((await A({ action: 'adminDelete', token: tokB, id: 'other' })).status, 403);
-    assert.equal((await A({ action: 'adminDelete', adminPassword: 'admin-test-pw', id: 'other' })).status, 200);
+    // 지우는 계정으로 쓴 피드백 글은 함께 지워지고, 다른 사람 글은 남음
+    const bp = await P({ action: 'create', token: tokB, title: '비수 글', coach: 'kei' });
+    assert.equal(bp.status, 200);
+    const del = await A({ action: 'adminDelete', adminPassword: 'admin-test-pw', id: 'other' });
+    assert.equal(del.status, 200); assert.equal(del.posts, 1);
+    const left = (await P({ action: 'list', password: 'admin-test-pw' })).posts.map(x => x.id);
+    assert.ok(!left.includes(bp.id)); assert.ok(left.includes(postId));
     assert.equal((await A({ action: 'login', id: 'other', password: 'secret12' })).status, 403);
     // 닉네임 다시 쓸 수 있음
     assert.equal((await A({ action: 'signup', ...base, id: 'other2', name: 'y', nick: '비수', type: 'guest', purpose: 'hobby' })).status, 200);

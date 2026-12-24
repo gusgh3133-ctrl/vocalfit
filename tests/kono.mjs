@@ -24,7 +24,7 @@ async function acct(body) {
     await accountApi(req, res);
     return res.body;
 }
-const consent = { password: 'secret12', agreePrivacy: true, agreeCopyright: true };
+const consent = { password: 'secret12', agreeAge: true, agreePrivacy: true, agreeCopyright: true };
 const STU = (await acct({ action: 'signup', ...consent, id: 'konostu', name: '수강', nick: '코노수강', type: 'student' })).token;
 const GUEST = (await acct({ action: 'signup', ...consent, id: 'konoguest', name: '비수', nick: '코노비수', type: 'guest', purpose: 'hobby' })).token;
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -165,6 +165,12 @@ test('하트: 기기당 1번(다시 누르면 취소), 내 영상은 못 누름,
     assert.equal((await call({ action: 'heart', id: ids[3], device: E })).status, 400);
     const cl = await call({ action: 'cleanup', password: 'admin-test-pw' });
     assert.equal(cl.removed, 2); assert.equal(cl.kept, 3);
+    // 1년(4분기) 지나면 1~3위 영상도 지움
+    globalThis.__vfKonoNow = at(2028, 1, 15, 9);
+    const cl2 = await call({ action: 'cleanup', password: 'admin-test-pw' });
+    assert.equal(cl2.expired, 3);
+    for (const i of [0, 1, 2]) assert.equal((await call({ action: 'delete', id: ids[i], password: 'admin-test-pw' })).status, 404);
+    globalThis.__vfKonoNow = at(2027, 4, 1, 9);
     for (const i of [3, 4]) assert.equal((await call({ action: 'delete', id: ids[i], password: 'admin-test-pw' })).status, 404);
 });
 

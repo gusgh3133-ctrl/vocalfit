@@ -1,7 +1,7 @@
 // 학생 계정 API — POST JSON { action, ... }
 // signup · login · me · logout · changePw · (코치) adminList · adminReset · adminDelete
 import { kv, kvPipe } from './_kv.js';
-import { isAdmin, sleep, readBody, send } from './_store.js';
+import { isAdmin, sleep, readBody, send, listKeys, getJSON, delKeys } from './_store.js';
 import { kvReady, TYPES, PURPOSES, uKey, nKey, sKey, IDS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
     getUser, putUser, newSession, sessionUser, publicUser, clientIp, adminByToken, isOwnerUser, RESET_PASSWORD } from './_acct.js';
 
@@ -51,6 +51,7 @@ export default async function handler(req, res) {
             if (!pwOk(b.password)) return send(res, 400, { error: PW_MSG });
             if (!name) return send(res, 400, { error: '이름을 적어 주세요.' });
             if (!nick || !normNick(nick)) return send(res, 400, { error: '닉네임을 적어 주세요.' });
+            if (!b.agreeAge) return send(res, 400, { error: '만 14세 이상만 가입할 수 있어요.' });
             if (!b.agreePrivacy) return send(res, 400, { error: '개인정보 수집에 동의해 주세요.' });
             if (!b.agreeCopyright) return send(res, 400, { error: '저작권 안내를 확인해 주세요.' });
             if (await limited(req, 'signup', 10, 3600)) return send(res, 429, { error: '가입 시도가 너무 많아요. 잠시 후 다시 해 주세요.' });
@@ -58,7 +59,7 @@ export default async function handler(req, res) {
             if (nickOk !== 'OK') return send(res, 409, { error: '이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요.' });
             const { salt, hash } = hashPassword(b.password);
             const now = Date.now();
-            const u = { id, name, nick, type, ...(purpose ? { purpose } : {}), salt, hash, ver: 0, createdAt: now, agreedPrivacyAt: now, agreedCopyrightAt: now };
+            const u = { id, name, nick, type, ...(purpose ? { purpose } : {}), salt, hash, ver: 0, createdAt: now, agreedPrivacyAt: now, agreedCopyrightAt: now, ageConfirmedAt: now };
             const [idOk] = await kvPipe([['SET', uKey(id), JSON.stringify(u), 'NX']]);
             if (idOk !== 'OK') { await kv(['DEL', nKey(nick)]); return send(res, 409, { error: '이미 있는 아이디예요. 다른 아이디를 적어 주세요.' }); }
             await kv(['SADD', IDS, id]);
@@ -153,7 +154,16 @@ export default async function handler(req, res) {
             if (!u) return send(res, 404, { error: '없는 계정이에요.' });
             if (isOwnerUser(u)) return send(res, 400, { error: '대표 관리자 계정은 지울 수 없어요.' });
             await kvPipe([['DEL', uKey(u.id), nKey(u.nick)], ['SREM', IDS, u.id]]);
-            return send(res, 200, { ok: true });
+            // 개인정보처리방침: 계정을 지우면 그 계정으로 쓴 피드백 신청 글과 녹음·영상도 함께 지워요
+            const keys = (await listKeys('practice/posts/')).filter(k => k.endsWith('.json'));
+            let posts = 0;
+            for (const k of keys) {
+                const p = await getJSON(k);
+                if (!p || p.accountId !== u.id) continue;
+                await delKeys([...(p.voices || []).map(v => v.key), k]);
+                posts++;
+            }
+            return send(res, 200, { ok: true, posts });
         }
         default:
             return send(res, 400, { error: '잘못된 요청이에요.' });

@@ -268,7 +268,15 @@ export default async function handler(req, res) {
                 const e = await getEntry(id);
                 if (e) { await removeEntry(e); removed++; } else await kv(['SREM', K.all(q), id]);
             }
-            return send(res, 200, { ok: true, removed, kept: keep.size });
+            // 개인정보처리방침: 1~3위 영상도 1년(4분기)이 지나면 지워요
+            let old = per.q;
+            for (let i = 0; i < 4; i++) old = prevQuarter(old);
+            let expired = 0;
+            for (const id of await kv(['SMEMBERS', K.all(old)]) || []) {
+                const e = await getEntry(id);
+                if (e) { await removeEntry(e); expired++; } else await kv(['SREM', K.all(old), id]);
+            }
+            return send(res, 200, { ok: true, removed, kept: keep.size, expired });
         }
         default:
             return send(res, 400, { error: '잘못된 요청이에요.' });
