@@ -52,12 +52,19 @@ html = replaceOnce(html, '</body>',
     '<script src="app/piano88.js"></script>\n<script src="app/app.js"></script>\n</body>',
     'body 끝');
 
-// 서버(/api)가 필요한 웹 전용 기능은 앱에 넣지 않음: 개인 피드백 게시판(practice)과 루틴 편집(routine-admin).
-// 앱의 코치 피드백은 웹 개인 피드백 주소로 열고, 루틴은 기본 순서를 씀. 앱 안에서는 서버로 아무것도 보내지 않음.
+// 루틴 편집(routine-admin)은 앱에 넣지 않음 (루틴은 기본 순서). 이 브랜치의 예전 개인 피드백(practice) 파일도 빼고,
+// 대신 웹 main에서 가져온 코치 피드백·코노대결 화면(app/src/web, scripts/sync-web-screens.mjs)을 앱 안 화면으로 넣는다.
+// 이 두 화면만 서버(vocalfitpro.com)와 주고받아요. 웹과 같은 계정·글·영상.
 for (const f of ['practice', 'routine-admin']) {
     html = replaceOnce(html, new RegExp(`\\s*<link rel="stylesheet" href="${f}\\.css">`), '', f + '.css');
     html = replaceOnce(html, new RegExp(`<script src="${f}\\.js"></script>\\n?`), '', f + '.js');
 }
+html = replaceOnce(html, '<link rel="stylesheet" href="app/app.css">',
+    '<link rel="stylesheet" href="app/web/practice.css">\n    <link rel="stylesheet" href="app/web/kono.css">\n    <link rel="stylesheet" href="app/app.css">', '앱 화면 스타일');
+html = replaceOnce(html, '<section id="practice-section" class="section"></section>',
+    '<section id="practice-section" class="section"></section>\n    <section id="kono-section" class="section"></section>', '피드백 화면 자리');
+html = replaceOnce(html, '<script src="app/piano88.js"></script>',
+    '<script src="app/web/pron.js"></script>\n<script src="app/web/practice.js"></script>\n<script src="app/web/kono.js"></script>\n<script src="app/piano88.js"></script>', '앱 화면 스크립트');
 
 // 남은 외부 스크립트·스타일이 없어야 오프라인에서 동작
 const external = [...html.matchAll(/<(script|link)[^>]+(src|href)="(https?:[^"]+)"/g)].map(m => m[3]);
@@ -95,6 +102,22 @@ if (!policy.includes('mailto:vocalfit@naver.com') || /<(?:script|iframe|form)\b/
 const appJs = replaceOnce(fs.readFileSync(path.join(appDir, 'src/app.js'), 'utf8'),
     "'__VF_LOCAL_PRIVACY__'", () => JSON.stringify(policy), '개인정보처리방침').replaceAll('__APP_VERSION__', pkg.version);
 fs.writeFileSync(path.join(www, 'app/app.js'), appJs);
+
+// 코치 피드백·코노대결 (웹 main에서 가져온 파일, 서버 주소만 앱용으로)
+const SERVER = 'https://www.vocalfitpro.com';
+const webDir = path.join(appDir, 'src/web');
+fs.mkdirSync(path.join(www, 'app/web/vendor'), { recursive: true });
+let practiceJs = fs.readFileSync(path.join(webDir, 'practice.js'), 'utf8');
+practiceJs = replaceOnce(practiceJs, "const API = '/api/practice';", `const API = '${SERVER}/api/practice';`, '피드백 서버 주소');
+practiceJs = replaceOnce(practiceJs, "import('/vendor/blob-client.js')", "import('./vendor/blob-client.js')", '파일 올리기 모듈');
+practiceJs = replaceOnce(practiceJs, "handleUploadUrl: '/api/upload'", `handleUploadUrl: '${SERVER}/api/upload'`, '파일 올리기 서버 주소');
+fs.writeFileSync(path.join(www, 'app/web/practice.js'), practiceJs);
+let konoJs = fs.readFileSync(path.join(webDir, 'kono.js'), 'utf8');
+konoJs = replaceOnce(konoJs, "(window.VF_KONO_API || '/api/kono')", `'${SERVER}/api/kono'`, '코노대결 서버 주소');
+fs.writeFileSync(path.join(www, 'app/web/kono.js'), konoJs);
+for (const f of ['practice.css', 'kono.css', 'pron.js', 'vendor/blob-client.js']) fs.copyFileSync(path.join(webDir, f), path.join(www, 'app/web', f));
+// 앱 안에서는 상대 주소(/api/...)가 앱 자신을 가리켜서 동작하지 않음 → 남아 있으면 빌드를 멈춤
+if (/['"`]\/(?:api|vendor)\//.test(practiceJs + konoJs)) throw new Error('[build] 피드백·코노대결에 상대 서버 주소가 남아 있음');
 
 // 라이선스
 fs.copyFileSync(path.join(appDir, 'CREDITS.md'), path.join(www, 'CREDITS.md'));

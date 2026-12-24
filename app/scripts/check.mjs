@@ -27,7 +27,18 @@ for (const [name, src] of [
 ok(fs.existsSync(path.join(www, 'vendor/Tone.js')), 'Tone.js 앱 안에 있음');
 ok(fs.readdirSync(path.join(www, 'assets/grand-piano')).filter(f => f.endsWith('.mp3')).length === 30, '그랜드 피아노 샘플 30개');
 for (const f of ['vf-plus.js', 'first-warmup.js', 'pitch-piano.js']) ok(fs.existsSync(path.join(www, f)), '웹앱 파일 들어감: ' + f);
-for (const f of ['practice.js', 'routine-admin.js']) ok(!fs.existsSync(path.join(www, f)) && !html.includes(f), '서버가 필요한 웹 기능은 앱에서 뺌: ' + f);
+ok(!fs.existsSync(path.join(www, 'routine-admin.js')) && !html.includes('routine-admin.js'), '루틴 편집(웹 전용)은 앱에서 뺌');
+ok(!fs.existsSync(path.join(www, 'practice.js')) && !html.includes('"practice.js"'), '이 브랜치의 예전 피드백 파일은 빼고');
+const SERVER = 'https://www.vocalfitpro.com';
+const webJs = {};
+for (const f of ['pron.js', 'practice.js', 'kono.js', 'vendor/blob-client.js', 'practice.css', 'kono.css']) {
+    const p = path.join(www, 'app/web', f);
+    ok(fs.existsSync(p), '코치 피드백·코노대결 화면 파일 들어감: app/web/' + f);
+    if (f.endsWith('.js')) webJs[f] = fs.readFileSync(p, 'utf8');
+}
+ok(webJs['practice.js'].includes(`'${SERVER}/api/practice'`) && webJs['practice.js'].includes(`handleUploadUrl: '${SERVER}/api/upload'`)
+    && webJs['kono.js'].includes(`'${SERVER}/api/kono'`) && !/['"`]\/(?:api|vendor)\//.test(webJs['practice.js'] + webJs['kono.js']), '피드백·코노대결은 운영 서버 주소로 (웹과 같은 계정·기록)');
+ok(html.includes('id="kono-section"'), '코노대결 화면 자리');
 ok(!/https:\/\/(cdnjs|tonejs\.github\.io|fonts\.googleapis)/.test(html), '외부 서버 의존 없음');
 
 // 3) 가상 브라우저에서 화면 구성 확인
@@ -56,9 +67,22 @@ w.AudioContext = w.webkitAudioContext = class extends FakeNode {
 let gumCalls = 0;
 Object.defineProperty(w.navigator, 'mediaDevices', { value: { getUserMedia: () => { gumCalls++; return Promise.reject(new Error('no mic')); } } });
 
+// 서버 흉내: 계정 로그인, 피드백 목록, 코노대결 목록 (실제 인터넷 없음)
+const calls = [];
+const reply = (status, j) => Promise.resolve({ ok: status === 200, status, json: async () => j });
+w.fetch = (url, init = {}) => {
+    const body = init.body ? JSON.parse(init.body) : {};
+    calls.push({ url: String(url), body });
+    if (url === SERVER + '/api/account' && body.action === 'login') return reply(200, { token: 'tok_' + 'x'.repeat(30), user: { id: 'tester', nick: '테스터', name: '홍길동', type: 'student', typeLabel: '보컬핏 수강생', isAdmin: false } });
+    if (url === SERVER + '/api/account') return reply(200, { ok: true });
+    if (url === SERVER + '/api/practice') return reply(200, { admin: false, posts: [] });
+    if (url === SERVER + '/api/kono') return reply(200, { ready: true, period: { q: '2026Q4', year: 2026, qn: 4, month: '202612' }, limits: { maxBytes: 157286400, maxSec: 90 }, top: [], entries: [], myHearts: [], myMonthEntry: null, prev: { q: '2026Q3', top: [] }, admin: false });
+    return reply(404, { error: 'not found' });
+};
 // Tone.js는 실제 오디오가 필요해서 빼고, 가짜 Tone 객체를 넣음
 const toneStub = 'window.Tone = new Proxy({}, { get: () => function(){ return new Proxy({}, { get: () => () => {} }); } });';
 const scripts = [toneStub, ...inline,
+    webJs['pron.js'], webJs['practice.js'], webJs['kono.js'],
     fs.readFileSync(path.join(www, 'app/piano88.js'), 'utf8'),
     fs.readFileSync(path.join(www, 'app/app.js'), 'utf8')];
 for (const s of scripts) {
@@ -127,9 +151,45 @@ ok(d.querySelector('.pk[data-midi="60"]').classList.contains('is-target') && !d.
 clickTab('more');
 ok(d.getElementById('more-section').classList.contains('active'), '더보기 목록');
 const items = [...d.querySelectorAll('#more-section .vf-li b')].map(b => b.textContent);
-ok(items.join(',') === '연습 기록,레슨 과제,셀프 평가 ↗,코치 피드백 신청,코노대결 ↗,참고사항,용어 풀이,스튜디오,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
-ok(/vocalfitpro\.com\/\?tab=practice/.test(d.querySelector('#more-section a.vf-li:not(.voice-check-link):not(.vf-kono-link)')?.getAttribute('href') || ''), '코치 피드백 신청은 웹 개인 피드백으로');
-ok(/vocalfitpro\.com\/\?tab=kono/.test(d.querySelector('#more-section a.vf-kono-link')?.getAttribute('href') || ''), '코노대결은 웹 코노대결로');
+ok(items.join(',') === '연습 기록,레슨 과제,셀프 평가 ↗,코치 피드백,코노대결,참고사항,용어 풀이,스튜디오,설정,앱 정보', '더보기 항목: ' + items.join(' · '));
+ok(!d.body.textContent.includes('웹에서 열려요') && !d.querySelector('a[href*="tab=practice"], a[href*="tab=kono"]'), '피드백·코노대결이 웹으로 나가지 않음');
+// 로그인 전: 앱 안 화면에 로그인 안내, 서버로 아무것도 안 보냄
+d.querySelector('#more-section [data-go="practice"]').click();
+await new Promise(r => setTimeout(r, 80));
+ok(d.getElementById('practice-section').classList.contains('active') && d.querySelector('.vf-title').textContent === '코치 피드백', '코치 피드백은 앱 안 화면으로');
+ok(!!d.querySelector('#practice-section .vf-gate-login') && !calls.some(c => c.url.endsWith('/api/practice')), '로그인 전: 로그인 안내만 (서버 요청 없음)');
+d.querySelector('.vf-back').click();
+d.querySelector('#more-section [data-go="kono"]').click();
+await new Promise(r => setTimeout(r, 80));
+ok(d.getElementById('kono-section').classList.contains('active') && !!d.querySelector('#kono-section .vf-gate-login'), '코노대결도 앱 안 화면 + 로그인 안내');
+// 로그인 → 같은 화면이 서버 목록으로 바뀜, 요청에 로그인 토큰
+d.querySelector('#kono-section .vf-gate-login').click();
+await new Promise(r => setTimeout(r, 120));
+ok(d.getElementById('settings-section').classList.contains('active'), '로그인하러 가기 → 설정의 계정 칸');
+d.getElementById('vf-acct-id').value = 'tester'; d.getElementById('vf-acct-pw').value = 'pw1234';
+d.getElementById('vf-acct-go').click();
+await new Promise(r => setTimeout(r, 150));
+d.querySelector('.vf-back').click();
+d.querySelector('#more-section [data-go="practice"]').click();
+await new Promise(r => setTimeout(r, 250));
+const pc = calls.filter(c => c.url === SERVER + '/api/practice');
+ok(pc.length > 0 && pc.every(c => c.body.token && c.body.token.startsWith('tok_')), '로그인 후: 피드백 목록을 서버에서 (계정 토큰 포함)');
+ok(!d.querySelector('#practice-section .vf-gate-login') && d.querySelector('#practice-section').textContent.trim().length > 20, '로그인 후: 피드백 화면이 앱 안에 그려짐');
+const payWords = /결제|이용권|네이버|가격|원\b/;
+ok(!payWords.test(d.getElementById('practice-section').textContent), '앱 안 피드백 화면에 결제·이용권·가격 안내 없음');
+const writeTile = d.querySelector('#practice-section [data-act="write"]');
+if (writeTile) writeTile.click();
+await new Promise(r => setTimeout(r, 60));
+const ps = d.getElementById('practice-section');
+ok(!!writeTile && !!ps.querySelector('#pr-file') && ps.textContent.includes('테스터') && !payWords.test(ps.textContent), '신청서: 계정 닉네임이 채워지고 파일 올리기 칸, 결제 안내 없음');
+d.querySelector('.vf-back').click();
+d.querySelector('#more-section [data-go="kono"]').click();
+await new Promise(r => setTimeout(r, 250));
+const kc = calls.filter(c => c.url === SERVER + '/api/kono');
+ok(kc.length > 0 && kc.every(c => c.body.token && c.body.token.startsWith('tok_')), '로그인 후: 코노대결 목록을 서버에서 (계정 토큰 포함)');
+ok(!d.querySelector('#kono-section .vf-gate-login') && d.querySelector('#kono-section').textContent.trim().length > 20 && !payWords.test(d.getElementById('kono-section').textContent), '로그인 후: 코노대결 화면이 앱 안에 그려짐 (결제 안내 없음)');
+ok(errors.length === 0, '피드백·코노대결 화면 오류 없음' + (errors.length ? ' → ' + errors.slice(0, 3).join(' | ') : ''));
+d.querySelector('.vf-back').click();
 d.querySelector('#more-section [data-go="studio"]').click();
 ok(d.getElementById('studio-section').classList.contains('active') && d.querySelector('.vf-appbar').classList.contains('has-back'), '스튜디오 화면 + 뒤로 버튼');
 d.querySelector('.vf-back').click();

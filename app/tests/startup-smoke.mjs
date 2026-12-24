@@ -14,10 +14,11 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
     const base = native ? 'capacitor://localhost/' : 'https://student-test.invalid/';
     const files = new Map(), prefs = new Map(), denied = [], errors = [];
     for (const path of ['app/app.css','app/app.js','app/piano88.js']) files.set(base + path, await asset(path));
-    // Same-folder web files the bundled page links to (vf-plus, first-warmup, pitch-piano ...).
+    // Same-folder web files the bundled page links to (vf-plus, first-warmup, pitch-piano ...),
+    // plus the coach feedback and kono screens taken from the web (app/web/).
     const page = (await asset('index.html')).toString();
     for (const [, path] of page.matchAll(/<(?:script|link)[^>]+(?:src|href)="([^"#?:]+\.(?:js|css))"/g))
-        if (!path.startsWith('app/') && path !== 'vendor/Tone.js') files.set(base + path, await asset(path));
+        if ((path.startsWith('app/web/') || !path.startsWith('app/')) && path !== 'vendor/Tone.js') files.set(base + path, await asset(path));
     // Replace the audio library at its original position in the parser sequence.
     files.set(base + 'vendor/Tone.js', Buffer.from('window.Tone = {start: async () => {}};'));
     class LocalOnly extends ResourceLoader {

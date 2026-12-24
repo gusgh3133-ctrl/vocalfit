@@ -1,0 +1,62 @@
+/* 코노대결 */
+#kono-section .kn-title { font-size: 1.15rem; font-weight: 800; color: var(--text); }
+#kono-section .kn-title.sm { font-size: 1rem; margin-top: 8px; }
+#kono-section .kn-sub { font-size: .85rem; color: var(--text2); line-height: 1.6; margin-top: 4px; }
+#kono-section .kn-period { display: inline-block; margin-top: 10px; font-size: .78rem; font-weight: 700; color: var(--on-accent); background: var(--purple); border-radius: 999px; padding: 4px 10px; }
+#kono-section .kn-rules { margin: 12px 0 4px; padding-left: 18px; font-size: .82rem; color: var(--text2); line-height: 1.75; }
+#kono-section .kn-rules b { color: var(--text); }
+#kono-section .kn-note { font-size: .8rem; color: var(--text); background: var(--card2); border: 1px dashed var(--border); border-radius: 8px; padding: 8px 10px; margin: 10px 0 2px; line-height: 1.55; }
+#kono-section .kn-go { margin-top: 12px; }
+#kono-section .kn-go:disabled, #kono-section .btn:disabled { opacity: .55; cursor: default; }
+#kono-section .kn-h { font-weight: 800; font-size: .98rem; color: var(--text); margin-bottom: 10px; }
+#kono-section .kn-h-sub { font-weight: 500; font-size: .74rem; color: var(--muted); margin-left: 6px; }
+#kono-section .kn-empty { font-size: .85rem; color: var(--muted); padding: 14px 4px; text-align: center; line-height: 1.6; }
+#kono-section .kn-msg { font-size: .84rem; color: var(--text); background: var(--card2); border-radius: 8px; padding: 9px 11px; margin: 0 0 12px; }
+#kono-section .kn-msg.err { color: var(--red); }
+#kono-section .kn-podium, #kono-section .kn-list { display: grid; grid-template-columns: 1fr; gap: 12px; }
+@media (min-width: 720px) {
+    #kono-section .kn-podium { grid-template-columns: repeat(3, 1fr); }
+    #kono-section .kn-list { grid-template-columns: repeat(2, 1fr); }
+}
+#kono-section .kn-card { background: var(--card2); border: 1px solid var(--border); border-radius: 12px; padding: 10px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+#kono-section .kn-rank.kn-r1 { border-color: #f5c84c; box-shadow: 0 0 0 1px rgba(245,200,76,.35) inset; }
+#kono-section .kn-rank.kn-r2 { border-color: #c9d2dd; }
+#kono-section .kn-rank.kn-r3 { border-color: #d49a6a; }
+#kono-section .kn-medal { display: flex; align-items: center; gap: 6px; font-size: 1.2rem; }
+#kono-section .kn-medal span { font-size: .85rem; font-weight: 800; color: var(--text); }
+#kono-section .kn-video { width: 100%; aspect-ratio: 9 / 16; max-height: 420px; background: #000; border-radius: 8px; object-fit: contain; display: block; }
+#kono-section .kn-list .kn-video { aspect-ratio: 3 / 4; max-height: 360px; }
+#kono-section .kn-demo-video { display: flex; align-items: center; justify-content: center; font-size: 2rem; background: linear-gradient(160deg, var(--card), var(--bg2)); max-height: 220px; aspect-ratio: 16 / 10; }
+#kono-section .kn-meta { display: flex; align-items: flex-start; gap: 8px; }
+#kono-section .kn-who { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+#kono-section .kn-who b { color: var(--text); font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#kono-section .kn-song { font-size: .78rem; color: var(--muted); overflow-wrap: anywhere; }
+#kono-section .kn-count { font-weight: 800; color: #ff6b8a; font-size: .95rem; white-space: nowrap; }
+#kono-section .kn-row { display: flex; align-items: center; gap: 8px; }
+#kono-section .kn-gap { flex: 1; }
+#kono-section .kn-heart { min-height: 40px; padding: 8px 14px; border-radius: 999px; border: 1px solid #ff6b8a; background: transparent; color: #ff6b8a; font: inherit; font-size: .88rem; font-weight: 700; cursor: pointer; }
+#kono-section .kn-heart.on { background: #ff6b8a; color: #fff; }
+#kono-section .kn-heart:disabled { opacity: .55; cursor: default; }
+#kono-section .kn-own { font-size: .78rem; font-weight: 700; color: var(--purple); border: 1px solid var(--purple); border-radius: 999px; padding: 4px 10px; }
+#kono-section .kn-link { background: none; border: none; color: var(--muted); font: inherit; font-size: .78rem; text-decoration: underline; cursor: pointer; padding: 8px 4px; min-height: 36px; }
+#kono-section .kn-link.danger { color: var(--red); }
+#kono-section .kn-prev { display: flex; flex-direction: column; gap: 6px; font-size: .88rem; color: var(--text); }
+#kono-section .kn-foot { display: flex; align-items: center; gap: 8px; font-size: .74rem; color: var(--muted); padding: 2px 4px 10px; line-height: 1.5; }
+#kono-section .kn-foot span { flex: 1; }
+#kono-section .kn-form .kn-back { padding-left: 0; }
+#kono-section .kn-l { display: block; font-size: .82rem; font-weight: 800; color: var(--text); margin: 14px 0 6px; }
+#kono-section .kn-input { width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--border); background: var(--card2); color: var(--text); font: inherit; font-size: 16px; }
+#kono-section .kn-help { font-size: .76rem; color: var(--muted); line-height: 1.6; font-weight: 500; margin-top: 4px; }
+#kono-section .kn-agree { display: flex; gap: 8px; align-items: flex-start; font-size: .82rem; color: var(--text2); line-height: 1.5; margin: 14px 0 10px; }
+#kono-section .kn-agree input { margin-top: 3px; width: 18px; height: 18px; flex-shrink: 0; }
+#kono-section .kn-progress { font-size: .85rem; color: var(--text); margin: 6px 0 10px; font-weight: 700; }
+#kono-section .kn-admin-row { display: flex; gap: 8px; align-items: center; justify-content: space-between; padding: 8px 0; border-top: 1px solid var(--border); font-size: .84rem; color: var(--text); }
+#kono-section .kn-admin-btns { display: flex; gap: 2px; flex-shrink: 0; }
+#kono-section .kn-clean { width: 100%; padding: 10px; margin-top: 10px; font-size: .84rem; }
+
+/* 수강생 전용 알림 */
+.kn-lock-alert { position: fixed; inset: 0; z-index: 9150; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; padding: 24px; }
+.kn-lock-box { max-width: 340px; width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 16px; padding: 20px 18px 16px; text-align: center; color: var(--text); }
+.kn-lock-t { font-weight: 800; font-size: 1.05rem; margin-bottom: 8px; }
+.kn-lock-box p { color: var(--text2); font-size: .88rem; line-height: 1.55; margin: 0 0 14px; }
+.kn-lock-box .btn { width: 100%; }

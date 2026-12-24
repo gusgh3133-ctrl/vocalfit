@@ -42,6 +42,15 @@ npx cap open ios      # Xcode에서 내 아이폰 선택 후 ▶ (무료 Apple I
 - **스토어에 올릴 때는 꼭** `npm run bundled`로 되돌린 뒤 빌드하세요. 앱 안의 파일만 쓰는 모드입니다.
 - 무료 Apple ID로 설치한 앱은 7일 뒤 열리지 않습니다. 그때는 Xcode에서 ▶를 다시 누르면 됩니다.
 
+## 코치 피드백 · 코노대결 (앱 안 화면)
+
+- 웹 main 브랜치의 화면(`practice.js`, `kono.js`와 스타일)을 `src/web/`에 가져와 앱 안 화면으로 씁니다. 서버는 웹과 같은 `https://www.vocalfitpro.com`이라 계정·글·녹음·영상이 웹과 같습니다.
+- 웹 쪽 화면을 고쳤으면 main을 받아 둔 폴더로 다시 가져옵니다: `node scripts/sync-web-screens.mjs <main 폴더>` → `npm run sync`
+- 앱에서 로그인해야 열립니다. 결제·이용권·가격 안내는 앱 안에서 보이지 않습니다 (`vf-app` 표시).
+- 서버는 앱 출처(`capacitor://localhost`, `https://localhost`)를 허용해야 합니다 (`api/_store.js`의 `appCors`).
+- 코노대결 영상 올리기는 Cloudflare R2 버킷 CORS의 AllowedOrigins에 위 두 앱 출처가 있어야 합니다.
+- 미리보기(live) 모드에서는 이 화면이 들어가지 않습니다. bundled 모드로 확인하세요.
+
 ## 확인한 것과 직접 확인해야 하는 것
 
 - 확인함: 빌드, 자동 점검(`npm run check`, 탭 이동 · 88건반 표시 · 저장 · 마이크를 미리 요청하지 않는지 등 44개 항목), iOS·Android 프로젝트 생성

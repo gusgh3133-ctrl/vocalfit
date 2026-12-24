@@ -108,6 +108,8 @@
         settings:    { tab: 'more',     title: '설정', back: true, kicker: 'SETTINGS' },
         about:       { tab: 'more',     title: '앱 정보', back: true, kicker: 'ABOUT' },
         history:     { tab: 'more',     title: '연습 기록', back: true, kicker: 'PRACTICE LOG' },
+        practice:    { tab: 'more',     title: '코치 피드백', back: true, kicker: 'COACH FEEDBACK' },
+        kono:        { tab: 'more',     title: '코노대결', back: true, kicker: 'KONO BATTLE' },
     };
     const SEGS = {
         practice: [['exercise', '발성 연습'], ['riff', '리프']],
@@ -221,6 +223,8 @@
         if (screen === 'pitch' && window.VFPiano88) requestAnimationFrame(() => window.VFPiano88.refresh());
         if (screen === 'history') renderHistory();
         if (screen === 'today') { renderTutorial(); renderTodaySummary(); }
+        // 코노대결: 웹의 switchTab에는 없는 화면이라 여기서 시작
+        if (screen === 'kono' && window.konoInit) setTimeout(window.konoInit, 30);
     }
 
     // 기존 switchTab을 감싸서 앱 화면 구성을 함께 갱신
@@ -254,14 +258,14 @@
                     <span class="vf-li-ic">${ICON.selfcheck}</span>
                     <span class="vf-li-txt"><b>셀프 평가 ↗</b><small>스튜디오 홈페이지에서 내 목소리 체크</small></span>
                     <span class="vf-li-chev">${ICON.chevron}</span></a>
-                <a class="vf-li" href="${COACH_URL}" target="_blank" rel="noopener">
+                <button type="button" class="vf-li" data-go="practice">
                     <span class="vf-li-ic">${ICON.feedback}</span>
-                    <span class="vf-li-txt"><b>코치 피드백 신청</b><small>내 소리를 보내고 코치에게 피드백 받기 (웹에서 열려요)</small></span>
-                    <span class="vf-li-chev">${ICON.chevron}</span></a>
-                <a class="vf-li vf-kono-link" href="${KONO_URL}" target="_blank" rel="noopener">
+                    <span class="vf-li-txt"><b>코치 피드백</b><small>내 소리를 보내고 코치에게 피드백 받기</small></span>
+                    <span class="vf-li-chev">${ICON.chevron}</span></button>
+                <button type="button" class="vf-li vf-kono-link" data-go="kono">
                     <span class="vf-li-ic">${ICON.kono}</span>
-                    <span class="vf-li-txt"><b>코노대결 ↗</b><small>코인노래방 영상 올리고 하트로 순위 겨루기 (웹에서 열려요)</small></span>
-                    <span class="vf-li-chev">${ICON.chevron}</span></a>
+                    <span class="vf-li-txt"><b>코노대결</b><small>코인노래방 영상 올리고 하트로 순위 겨루기</small></span>
+                    <span class="vf-li-chev">${ICON.chevron}</span></button>
                 ${listItem('notes', '참고사항', '연습 전 주의사항과 발성 팁')}
                 ${listItem('glossary', '용어 풀이', '립트릴, 스케일, 센트 같은 말 쉽게 보기')}
                 ${listItem('studio', '스튜디오', '보컬핏 스튜디오 소개와 예약')}
@@ -394,6 +398,72 @@
         await store.set('acctToken', acct.token);
         await store.set('acctUser', acct.user ? JSON.stringify(acct.user) : '');
         renderAccount();
+        // 코치 피드백·코노대결 화면이 새 계정으로 다시 그리게
+        try { window.dispatchEvent(new Event('vf-account')); } catch (e) {}
+        if (current === 'practice' || current === 'kono') reinitServerScreen(current);
+    }
+    // ── 코치 피드백·코노대결 (웹 main의 화면을 앱 안에 넣음, 서버는 웹과 같음) ──
+    // 웹의 계정 모듈(window.vfAccount)과 같은 모양으로 앱 로그인 정보를 넘겨줘요.
+    const SERVER = 'https://www.vocalfitpro.com';
+    window.vfAccount = {
+        token: () => acct.token,
+        user: () => acct.user,
+        openMe: () => window.switchTab('settings'),
+        // 계정 관리(코치용)는 아직 웹 화면에만 있어요
+        openCoach: () => {
+            if (isNative && Browser) Browser.open({ url: SERVER + '/?from=app' }).catch(() => {});
+            else window.open(SERVER + '/?from=app', '_blank');
+        },
+        expire: () => { saveAcct('', null); appToast('로그인이 만료됐어요. 더보기 › 설정에서 다시 로그인해 주세요.'); },
+    };
+    // 웹처럼 피드백·코노대결 요청에 로그인 토큰을 붙여 보내요 (서버가 계정으로 글쓴이·수강생을 확인)
+    (function patchFetch() {
+        const ofetch = window.fetch && window.fetch.bind(window);
+        if (!ofetch) return;
+        window.fetch = function (input, init) {
+            try {
+                const url = typeof input === 'string' ? input : (input && input.url) || '';
+                if ((url === SERVER + '/api/practice' || url === SERVER + '/api/kono') && acct.token && init && typeof init.body === 'string' && init.body[0] === '{') {
+                    const b = JSON.parse(init.body);
+                    if (b && typeof b === 'object' && !b.token) init = { ...init, body: JSON.stringify({ ...b, token: acct.token }) };
+                }
+            } catch (e) {}
+            return ofetch(input, init);
+        };
+    })();
+    // 로그인 전에는 서버 화면 대신 로그인 안내
+    const SERVER_SCREENS = {
+        practice: { init: 'practiceInit', title: '코치 피드백', text: '보컬핏 계정으로 로그인하면 내 소리를 올리고 코치의 연습 플랜과 답을 이 앱에서 바로 볼 수 있어요.' },
+        kono: { init: 'konoInit', title: '코노대결', text: '코노대결은 보컬핏 수강생 회원 전용이에요. 보컬핏 계정으로 로그인하면 영상을 보고, 하트를 주고, 내 영상도 올릴 수 있어요.' },
+    };
+    function serverGate(screen) {
+        const cfg = SERVER_SCREENS[screen], sec = document.getElementById(screen + '-section');
+        if (!sec) return;
+        sec.innerHTML = `<div class="card vf-gate">
+            <div class="card-label">${cfg.title}</div>
+            <p class="vf-p">${cfg.text}</p>
+            <button type="button" class="btn btn-purple vf-gate-login">로그인하러 가기</button>
+        </div>`;
+        sec.querySelector('.vf-gate-login').addEventListener('click', () => { tap(); window.switchTab('settings'); setTimeout(() => { const i = document.getElementById('vf-acct-id'); if (i) i.focus(); }, 80); });
+    }
+    function wrapServerInit(screen) {
+        const name = SERVER_SCREENS[screen].init, orig = window[name];
+        if (typeof orig !== 'function' || orig.__vfWrapped) return;
+        const w = function () {
+            if (!acct.token) return serverGate(screen);
+            if (navigator.onLine === false) {
+                const sec = document.getElementById(screen + '-section');
+                if (sec) sec.innerHTML = `<div class="card"><div class="card-label">${SERVER_SCREENS[screen].title}</div><p class="vf-p">인터넷에 연결되어 있지 않아요. 연결된 뒤 다시 열어 주세요. 루틴과 연습은 인터넷 없이도 돼요.</p></div>`;
+                return;
+            }
+            return orig.apply(this, arguments);
+        };
+        w.__vfWrapped = true;
+        window[name] = w;
+    }
+    function reinitServerScreen(screen) {
+        const fn = window[SERVER_SCREENS[screen].init];
+        if (typeof fn === 'function') setTimeout(fn, 30);
     }
     async function setupAccount() {
         acct.token = (await store.get('acctToken')) || '';
@@ -610,8 +680,6 @@
     // 녹음은 이 앱이 켜져 있는 동안 메모리에만 두고, 파일로 저장하거나 밖으로 보내지 않는다.
     const REC_MAX = 30;
     const REC_PREVIEW = 'v4';
-    const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice&from=app'; // 웹 개인 피드백 (from=app: 결제·가격·이용권 안내 숨김)
-    const KONO_URL = 'https://www.vocalfitpro.com/?tab=kono&from=app';      // 웹 코노대결 (영상 업로드·하트는 서버가 필요해서 웹에서 열어요)
     const takes = { before: null, after: null };
     let pageAway = false, nativeActive = true;
     function recordingViewActive() {
@@ -658,8 +726,8 @@
             <div class="card vf-coach">
                 <div class="vf-coach-k">COACH FEEDBACK</div>
                 <b>코치에게 봐달라고 하기</b>
-                <p>버튼을 누르면 보컬핏 웹의 개인 피드백이 열려요. 음성 파일이나 동영상을 직접 선택해 코치에게 피드백을 신청할 수 있어요. 이 화면의 비교 녹음은 전송되지 않아요.</p>
-                <a class="btn btn-purple vf-coach-btn" href="${COACH_URL}" target="_blank" rel="noopener">개인 피드백 신청하러 가기</a>
+                <p>코치 피드백 화면에서 바로 녹음하거나 음성 파일·동영상을 골라 신청할 수 있어요. 이 화면의 비교 녹음은 전송되지 않아요.</p>
+                <button type="button" class="btn btn-purple vf-coach-btn" data-go="practice">코치 피드백 신청하러 가기</button>
             </div>
         </section>`);
         s.querySelectorAll('.vf-take').forEach(t => {
@@ -668,6 +736,7 @@
             t.querySelector('.vf-play-btn').addEventListener('click', () => { tap(); playTakes([id]); });
         });
         s.querySelector('.vf-ab-btn').addEventListener('click', () => { tap(); playTakes(['before', 'after']); });
+        bindGo(s.querySelector('.vf-coach'));
         return s;
     }
     function renderTakes() {
@@ -2546,6 +2615,8 @@
         { const last = await store.get('lastRoutine'); if (last) renderResume(last); }
         await setupRange();
         wrapSwitchTab();
+        wrapServerInit('practice');
+        wrapServerInit('kono');
         bindExternalLinks();
         setupAudioSession();
         await setupAccount();
