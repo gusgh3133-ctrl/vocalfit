@@ -65,7 +65,7 @@
             <li><b>보는 사람:</b> 실제 이름은 나와 코치만 봐요. 다른 사람에게는 닉네임만 보여요.</li>
             <li><b>자료 보호:</b> 로그인하면 화면에 내 아이디가 옅게 표시돼요. 캡처한 자료가 밖에 퍼졌을 때 누구 것인지 알 수 있게 하려는 거예요.</li>
             <li><b>캡처 기록:</b> 보컬핏 앱에 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요.</li>
-            <li><b>보관 기간:</b> 계정을 지울 때까지예요. '내 계정'에서 언제든 지울 수 있어요.</li>
+            <li><b>보관 기간:</b> 계정을 지울 때까지예요. 계정을 지우고 싶으면 코치에게 말해 주세요.</li>
             <li>동의하지 않으면 가입할 수 없어요.</li>
         </ul>`;
 
@@ -285,11 +285,7 @@
             </details>
             <div class="ac-msg" id="ac-me-msg" hidden></div>
             <button class="ac-btn main" data-a="logout">로그아웃</button>
-            <details class="ac-det"><summary>계정 지우기</summary>
-                <div class="ac-help">계정과 이름·닉네임 정보가 지워져요. 이미 올린 피드백 글은 남으니, 먼저 글을 지우고 싶다면 개인 피드백에서 지워 주세요.</div>
-                <input class="ac-in" id="ac-del-pw" type="password" autocomplete="current-password" placeholder="비밀번호 확인">
-                <button class="ac-btn danger" data-a="delete">계정 지우기</button>
-            </details>`);
+            <div class="ac-help" style="margin-top:12px;">탈퇴(계정 삭제)를 원하면 코치에게 말해 주세요.</div>`);
         const m = t => { const e = s.querySelector('#ac-me-msg'); e.hidden = !t; e.textContent = t; };
         const v = id => (s.querySelector(id) || {}).value || '';
         s.querySelector('[data-x]').onclick = closeSheet;
@@ -303,11 +299,6 @@
         s.querySelector('[data-a=logout]').onclick = async () => {
             try { await call({ action: 'logout', token }); } catch {}
             closeSheet(); setSession('', null); showGate();
-        };
-        s.querySelector('[data-a=delete]').onclick = async () => {
-            if (!confirm('계정을 지울까요? 되살릴 수 없어요.')) return;
-            try { await call({ action: 'deleteMe', token, password: v('#ac-del-pw') }); closeSheet(); setSession('', null); showGate(); }
-            catch (e) { if (e.status === 401) return expire(); m(e.message); }
         };
     }
 

@@ -1,5 +1,5 @@
 // 학생 계정 API — POST JSON { action, ... }
-// signup · login · me · logout · changePw · deleteMe · (코치) adminList · adminReset · adminDelete
+// signup · login · me · logout · changePw · (코치) adminList · adminReset · adminDelete
 import { kv, kvPipe } from './_kv.js';
 import { isAdmin, sleep, readBody, send } from './_store.js';
 import { kvReady, TYPES, uKey, nKey, sKey, IDS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
@@ -92,13 +92,6 @@ export default async function handler(req, res) {
             return send(res, 200, { token: await newSession(u), user: publicUser(u) });
         }
 
-        case 'deleteMe': {
-            const u = await sessionUser(b.token);
-            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
-            if (!checkPassword(b.password, u)) { await sleep(500); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
-            await kvPipe([['DEL', uKey(u.id), nKey(u.nick), sKey(b.token)], ['SREM', IDS, u.id]]);
-            return send(res, 200, { ok: true });
-        }
 
         // 앱에서 화면 캡처를 감지하면 남기는 기록 (로그인한 계정만)
         case 'captureLog': {
