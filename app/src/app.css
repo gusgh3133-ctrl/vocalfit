@@ -885,3 +885,15 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 .vf-cap-who { color: var(--text); font-weight: 700; margin: 0 0 8px; }
 .vf-cap-law { color: var(--text2); font-size: .86rem; line-height: 1.55; margin: 0 0 14px; }
 .vf-cap-ok { width: 100%; }
+
+/* 탈퇴 요청 (설정 › 보컬핏 계정) */
+.vf-acct-del { border-top: 1px solid var(--border); margin-top: 14px; padding-top: 12px; }
+.vf-acct-del .btn { display: flex; justify-content: center; width: 100%; margin-top: 8px; }
+.vf-danger { color: #dc2626 !important; border-color: rgba(220,38,38,.45) !important; }
+.vf-acct-hint { color: var(--muted); font-size: .85rem; margin-top: 10px; }
+
+/* 개인정보처리방침 표 (웹 방침과 같은 내용) */
+.vf-policy-body table { width: 100%; border-collapse: collapse; font-size: .82rem; line-height: 1.55; margin: 10px 0; table-layout: fixed; }
+.vf-policy-body th, .vf-policy-body td { border: 1px solid var(--border); padding: 6px 7px; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
+.vf-policy-body th { background: rgba(0,0,0,.04); font-weight: 700; }
+.vf-policy-foot { font-size: .85rem; color: var(--muted); margin-top: 18px; }

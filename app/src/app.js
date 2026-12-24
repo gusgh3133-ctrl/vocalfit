@@ -380,12 +380,13 @@
     // 웹(vocalfitpro.com)에서 가입한 계정으로 로그인. 앱은 로그인 없이도 다 쓸 수 있어요.
     // 로그인한 상태로 아이폰에서 화면을 캡처하면 알림을 띄우고 서버에 기록 (안드로이드는 캡처 자체를 막음)
     const ACCOUNT_API = 'https://www.vocalfitpro.com/api/account';
-    const SIGNUP_URL = 'https://www.vocalfitpro.com/';
+    const SIGNUP_URL = 'https://www.vocalfitpro.com/?from=app';   // from=app: 웹이 결제·이용권 안내를 숨겨요 (앱스토어 결제 규정)
+    const DELETE_DAYS = 7;   // 탈퇴 요청 후 코치가 지우는 기한 (개인정보처리방침 9번과 같게)
     let acct = { token: '', user: null };
     async function acctCall(body) {
         const r = await fetch(ACCOUNT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = {}; try { j = await r.json(); } catch (e) {}
-        if (!r.ok) throw Object.assign(new Error(j.error || '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'), { status: r.status });
+        if (!r.ok) throw Object.assign(new Error(j.error || '연결이 불안정해요. 잠시 후 다시 시도해 주세요.'), { status: r.status, deleted: j.deleted === true });
         return j;
     }
     async function saveAcct(token, user) {
@@ -400,20 +401,50 @@
         renderAccount();
         if (acct.token) acctCall({ action: 'me', token: acct.token })
             .then(r => { if (r.user) saveAcct(acct.token, r.user); })
-            .catch(e => { if (e.status === 401) saveAcct('', null); });
+            .catch(e => {
+                if (e.status !== 401) return;
+                const wasRequested = !!(acct.user && acct.user.deleteRequestedAt);
+                saveAcct('', null);
+                if (e.deleted) showNotice('계정 삭제가 끝났어요', `${wasRequested ? '요청하신 대로 ' : ''}보컬핏 계정과 올린 피드백 글·녹음을 모두 지웠어요. 이 기기의 연습 기록은 그대로 있어요. 지우려면 더보기 › 설정 › 모든 기록과 메모 지우기를 눌러 주세요.`);
+            });
     }
     function renderAccount(root) {
         const box = (root || document).querySelector('#vf-acct-body');
         if (!box) return;
         const u = acct.user;
         if (u) {
+            const req = u.deleteRequestedAt;
             box.innerHTML = `<p class="vf-p"><b>${escA(u.nick)}</b> (${escA(u.id)})로 로그인했어요.</p>
-                <button type="button" class="btn btn-ghost" id="vf-acct-out">로그아웃</button>`;
+                <button type="button" class="btn btn-ghost" id="vf-acct-out">로그아웃</button>
+                <div class="vf-acct-del">
+                    <b>탈퇴 (계정 삭제)</b>
+                    ${req ? `<p class="vf-p">${fmtDay(req)}에 탈퇴를 요청했어요. <b>${fmtDay(req + DELETE_DAYS * 86400000)}까지</b> 계정과 올린 피드백 글·녹음을 모두 지우고, 끝나면 이 앱에서 알려 드려요.</p>
+                    <button type="button" class="btn btn-ghost" id="vf-acct-del-cancel">탈퇴 요청 취소</button>`
+                    : `<p class="vf-p">요청하면 ${DELETE_DAYS}일 안에 계정(아이디·이름·닉네임)과 올린 피드백 글·녹음·영상을 모두 지워요. 되살릴 수 없어요.</p>
+                    <button type="button" class="btn btn-ghost vf-danger" id="vf-acct-del">탈퇴 요청</button>`}
+                    <p class="vf-p vf-acct-msg" aria-live="polite"></p>
+                </div>`;
+            const msg = t => { box.querySelector('.vf-acct-msg').textContent = t; };
             box.querySelector('#vf-acct-out').addEventListener('click', async () => {
                 tap();
                 try { await acctCall({ action: 'logout', token: acct.token }); } catch (e) {}
                 saveAcct('', null); appToast('로그아웃했어요.');
             });
+            const sendDel = async cancel => {
+                tap(); msg('보내는 중…');
+                try {
+                    const r = await acctCall({ action: 'deleteRequest', token: acct.token, ...(cancel ? { cancel: true } : {}) });
+                    await saveAcct(acct.token, r.user);
+                    appToast(cancel ? '탈퇴 요청을 취소했어요.' : `탈퇴를 요청했어요. ${DELETE_DAYS}일 안에 지우고 이 앱에서 알려 드려요.`);
+                } catch (e) { if (e.status === 401) { saveAcct('', null); appToast('다시 로그인한 뒤 요청해 주세요.'); } else msg(e.message); }
+            };
+            const del = box.querySelector('#vf-acct-del');
+            if (del) del.addEventListener('click', () => {
+                if (!confirm(`보컬핏 계정 탈퇴를 요청할까요?\n\n${DELETE_DAYS}일 안에 계정과 올린 피드백 글·녹음·영상이 모두 지워지고, 되살릴 수 없어요. 이 기기의 연습 기록은 남아요.`)) return;
+                sendDel(false);
+            });
+            const cancel = box.querySelector('#vf-acct-del-cancel');
+            if (cancel) cancel.addEventListener('click', () => sendDel(true));
             return;
         }
         box.innerHTML = `<p class="vf-p">로그인하지 않아도 앱은 다 쓸 수 있어요. 보컬핏 웹사이트에서 가입한 계정이 있으면 로그인해 주세요.</p>
@@ -421,7 +452,8 @@
             <input class="vf-in" id="vf-acct-pw" type="password" autocomplete="current-password" maxlength="30" placeholder="비밀번호">
             <p class="vf-p vf-acct-msg" aria-live="polite"></p>
             <button type="button" class="btn btn-purple" id="vf-acct-go">로그인</button>
-            <a class="btn btn-ghost" href="${SIGNUP_URL}" target="_blank" rel="noopener">웹사이트에서 가입하기 ↗</a>`;
+            <a class="btn btn-ghost" href="${SIGNUP_URL}" target="_blank" rel="noopener">웹사이트에서 가입하기 ↗</a>
+            <p class="vf-p vf-acct-hint">탈퇴(계정 삭제)는 로그인한 뒤 이 칸에서 요청할 수 있어요.</p>`;
         const msg = t => { box.querySelector('.vf-acct-msg').textContent = t; };
         box.querySelector('#vf-acct-go').addEventListener('click', async () => {
             tap();
@@ -434,6 +466,18 @@
                 appToast(r.mustChange ? '로그인했어요. 웹사이트의 내 계정 정보에서 새 비밀번호로 바꿔 주세요.' : '로그인했어요.');
             } catch (e) { msg(e.message); }
         });
+    }
+    const fmtDay = t => { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; };
+    function showNotice(title, text) {
+        document.querySelectorAll('.vf-cap-alert.vf-notice').forEach(x => x.remove());
+        const m = el(`<div class="vf-cap-alert vf-notice" role="alertdialog" aria-modal="true" aria-labelledby="vf-notice-t">
+            <div class="vf-cap-box">
+                <div class="vf-cap-t" id="vf-notice-t">${escA(title)}</div>
+                <p class="vf-cap-who">${escA(text)}</p>
+                <button type="button" class="btn btn-purple vf-cap-ok">확인</button>
+            </div></div>`);
+        m.querySelector('.vf-cap-ok').addEventListener('click', () => m.remove());
+        document.body.appendChild(m);
     }
     const escA = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
@@ -535,7 +579,7 @@
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
-                <p class="vf-p">로그인 없이 연습할 수 있어요. 더보기 › 설정에서 보컬핏 계정으로 로그인할 수도 있어요(선택). 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요. 음정 체크는 마이크로 들어오는 소리를 기기에서 분석해요. 녹음 비교에서 직접 녹음한 소리는 앱을 완전히 종료하면 사라져요. 연습 기록과 메모는 이 기기에만 저장돼요. 더보기 › 설정에서 지울 수 있어요.</p>
+                <p class="vf-p">로그인 없이 연습할 수 있어요. 더보기 › 설정에서 보컬핏 계정으로 로그인할 수도 있어요(선택). 로그인하면 같은 곳에서 탈퇴(계정 삭제)를 요청할 수 있어요. 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요. 음정 체크는 마이크로 들어오는 소리를 기기에서 분석해요. 녹음 비교에서 직접 녹음한 소리는 앱을 완전히 종료하면 사라져요. 연습 기록과 메모는 이 기기에만 저장돼요. 더보기 › 설정에서 지울 수 있어요.</p>
             </div>
             <div class="card vf-policy">
                 <div class="card-label">개인정보처리방침과 문의</div>
@@ -566,8 +610,8 @@
     // 녹음은 이 앱이 켜져 있는 동안 메모리에만 두고, 파일로 저장하거나 밖으로 보내지 않는다.
     const REC_MAX = 30;
     const REC_PREVIEW = 'v4';
-    const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice'; // 웹 개인 피드백 (앱 안에서는 결제·가격 안내 없음)
-    const KONO_URL = 'https://www.vocalfitpro.com/?tab=kono';      // 웹 코노대결 (영상 업로드·하트는 서버가 필요해서 웹에서 열어요)
+    const COACH_URL = 'https://www.vocalfitpro.com/?tab=practice&from=app'; // 웹 개인 피드백 (from=app: 결제·가격·이용권 안내 숨김)
+    const KONO_URL = 'https://www.vocalfitpro.com/?tab=kono&from=app';      // 웹 코노대결 (영상 업로드·하트는 서버가 필요해서 웹에서 열어요)
     const takes = { before: null, after: null };
     let pageAway = false, nativeActive = true;
     function recordingViewActive() {
