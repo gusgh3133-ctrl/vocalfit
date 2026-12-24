@@ -1042,6 +1042,15 @@
     // 로그인·로그아웃하면 목록·신청서를 다시 그림
     window.addEventListener('vf-account', () => { if (S.view === 'write') render(); else if (S.view === 'home' || S.view === 'list') loadList(S.view); });
 
+    // [앱] 녹음 화면의 녹음을 글쓰기에 붙여서 열기 (올리기는 글을 보낼 때, 진행률·취소 그대로)
+    window.vfPracticeAttach = function (file) {
+        S.view = 'write'; S.msg = '';
+        if (!Object.keys(S.draft).length) S.draft = loadDraft();
+        addPending(file);
+        render();
+        try { document.getElementById('pr-media')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    };
+
     // 탭 진입 시 목록 새로고침
     window.practiceInit = function () {
         if (S.role === 'admin' && !adminPw()) return endAdminSession(true);

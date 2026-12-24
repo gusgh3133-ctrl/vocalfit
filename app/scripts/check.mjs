@@ -155,6 +155,7 @@ ok(d.getElementById('riff-section').classList.contains('active'), '리프로 전
 ok(d.querySelector('.vf-riff-lv .active')?.dataset.lv === '1', '리프는 처음에 입문만');
 ok(![...d.querySelectorAll('.vf-riff-lv [data-lv]')].some(b => b.dataset.lv === '5') && !/최상급/.test(d.querySelector('.vf-riff-lv').textContent), '리프: 최상급 단계 없음');
 ok([...d.querySelectorAll('.vf-riff-lv [data-lv]')].pop()?.dataset.lv === 'fav' && d.querySelector('.vf-riff-lv .vf-riff-fav').textContent === '★' && !d.querySelector('.vf-riff-resume'), '리프: 즐겨찾기는 별만 맨 끝, 이어서 하기 없음');
+ok(d.querySelectorAll('#record-section .vf-send-btn').length === 2 && typeof w.vfPracticeAttach === 'function', '녹음: 코치 피드백 받기 버튼 + 글쓰기에 붙이기');
 ok(d.getElementById('riff-play-btn')?.parentElement?.contains(d.getElementById('riff-key-display')), '리프: 재생 버튼이 키 줄에');
 ok(!d.getElementById('riff-orn-row'), '리프: 장식 줄 없음');
 ok(d.querySelector('#exercise-section .vf-key-panel #key-grid') && d.querySelector('#exercise-section .vf-key-fold b').textContent.length > 0, '발성 연습: 시작 음은 버튼으로 접힘');

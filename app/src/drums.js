@@ -225,8 +225,7 @@
                 <div class="vf-dr-vol"><span>소리 크기</span><input type="range" class="vf-dr-volume" min="0" max="100" value="${Math.round(volume * 100)}" aria-label="드럼 소리 크기"></div>
             </div>
             <div class="vf-dr-dots" aria-hidden="true"></div>
-            <button type="button" class="btn btn-purple vf-dr-play">▶ 재생</button>
-            <p class="vf-p vf-dr-note">드럼 소리는 기기에서 바로 만들어서 인터넷 없이도 나와요. 다른 화면으로 가면 멈춰요.</p>`;
+            <button type="button" class="btn btn-purple vf-dr-play">▶ 재생</button>`;
         container.appendChild(root);
         root.addEventListener('click', e => {
             const b = e.target.closest('button');

@@ -719,6 +719,7 @@
                     <button type="button" class="btn btn-outline vf-rec-btn">녹음</button>
                     <button type="button" class="btn btn-outline vf-play-btn" disabled>듣기</button>
                 </div>
+                <button type="button" class="vf-text-btn vf-send-btn" hidden>이 녹음으로 코치 피드백 받기 ›</button>
             </div>`;
         const s = el(`<section id="record-section" class="section">
             <div class="card vf-hero vf-rec-hero">
@@ -730,7 +731,7 @@
                 ${slot('after', '02', '연습 후', '루틴이나 발성 연습을 마치고 같은 소절을 다시 녹음해요.')}
             </div>
             <button type="button" class="btn btn-green vf-ab-btn" disabled>전·후 이어 듣기</button>
-            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하거나 밖으로 보내지 않아요. 최대 ${REC_MAX}초.${LIVE ? ' · 녹음 미리보기 ' + REC_PREVIEW : ''}</p>
+            <p class="vf-rec-note">녹음은 앱을 닫으면 지워져요. 기기에 저장하지 않고, '코치 피드백 받기'로 직접 올린 녹음만 코치에게 가요. 최대 ${REC_MAX}초.${LIVE ? ' · 녹음 미리보기 ' + REC_PREVIEW : ''}</p>
             <div class="card vf-ab-note">
                 <div class="card-label">이번에 바꾼 것 하나</div>
                 <p class="vf-p">막히는 소절은 한 번에 하나만 바꿔서 녹음해 비교해 보세요. 나아진 방법을 한 줄로 남겨 두면 다음에 바로 써먹을 수 있어요.</p>
@@ -742,7 +743,7 @@
             <div class="card vf-coach">
                 <div class="vf-coach-k">COACH FEEDBACK</div>
                 <b>코치에게 봐달라고 하기</b>
-                <p>코치 피드백 화면에서 바로 녹음하거나 음성 파일·동영상을 골라 신청할 수 있어요. 이 화면의 비교 녹음은 전송되지 않아요.</p>
+                <p>위 녹음 아래 '이 녹음으로 코치 피드백 받기'를 누르면 그 녹음이 붙은 채로 글쓰기가 열려요. 코치 피드백 화면에서 바로 녹음하거나 파일을 골라도 돼요.</p>
                 <button type="button" class="btn btn-purple vf-coach-btn" data-go="practice">코치 피드백 신청하러 가기</button>
             </div>
         </section>`);
@@ -750,10 +751,28 @@
             const id = t.dataset.slot;
             t.querySelector('.vf-rec-btn').addEventListener('click', () => { tap(); rec && rec.slot === id ? stopRecording() : startRecording(id); });
             t.querySelector('.vf-play-btn').addEventListener('click', () => { tap(); playTakes([id]); });
+            t.querySelector('.vf-send-btn').addEventListener('click', () => { tap(); sendTakeToCoach(id); });
         });
         s.querySelector('.vf-ab-btn').addEventListener('click', () => { tap(); playTakes(['before', 'after']); });
         bindGo(s.querySelector('.vf-coach'));
         return s;
+    }
+    // 녹음 → 코치 피드백 글쓰기에 그 녹음을 붙여서 열기 (올리기는 글을 보낼 때, 기존 진행률·취소 그대로)
+    function sendTakeToCoach(id) {
+        const take = takes[id];
+        if (!take || !take.blob) return;
+        if (!acct.token) { appToast('로그인하면 이 녹음을 코치에게 보낼 수 있어요.'); switchTab('practice'); return; }
+        const type = (take.blob.type || 'audio/mp4').split(';')[0];
+        const ext = /webm/.test(type) ? 'webm' : /ogg/.test(type) ? 'ogg' : /wav/.test(type) ? 'wav' : 'm4a';
+        const d = new Date();
+        const name = `${id === 'before' ? '연습 전' : '연습 후'} 녹음 ${d.getMonth() + 1}-${d.getDate()} ${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.${ext}`;
+        let file;
+        try { file = new File([take.blob], name, { type }); } catch (e) { file = Object.assign(new Blob([take.blob], { type }), { name }); }
+        switchTab('practice');
+        setTimeout(() => {
+            if (typeof window.vfPracticeAttach === 'function') window.vfPracticeAttach(file);
+            else appToast('코치 피드백 화면을 열지 못했어요. 다시 눌러 주세요.');
+        }, 120);
     }
     function renderTakes() {
         document.querySelectorAll('#record-section .vf-take').forEach(t => {
@@ -767,6 +786,7 @@
             rb.classList.toggle('btn-outline', !active);
             rb.disabled = !!rec && !active;
             t.querySelector('.vf-play-btn').disabled = !take || !!rec;
+            t.querySelector('.vf-send-btn').hidden = !take || !take.blob || !!rec;
             t.querySelector('.vf-take-time').textContent = active ? `녹음 중 ${fmt((Date.now() - rec.started) / 1000)}` : take ? fmt(take.sec) : '녹음 없음';
             t.classList.toggle('is-rec', active);
         });
@@ -864,8 +884,9 @@
             const previous = takes[slot];
             try {
                 const type = recorder.mimeType || chunks[0].type || 'audio/mp4';
-                const url = URL.createObjectURL(new Blob(chunks, { type }));
-                takes[slot] = { url, sec };
+                const blob = new Blob(chunks, { type });
+                const url = URL.createObjectURL(blob);
+                takes[slot] = { url, sec, blob };
             } catch (e) { recordingFailed(job, '녹음 데이터 생성', e); return; }
             if (previous) URL.revokeObjectURL(previous.url);
         } else appToast('녹음된 소리가 없어요. 다시 녹음해 주세요.');
@@ -1364,7 +1385,7 @@
             ['연습 전 녹음', '같은 소절을 정해 연습 전에 한 번 녹음해요. 최대 30초예요.'],
             ['연습하기', '루틴이나 발성 연습을 해요.'],
             ['연습 후 녹음, 비교', '같은 소절을 다시 녹음하고 둘을 번갈아 들어 보세요.'],
-        ], tip: '녹음은 앱을 닫으면 지워져요. 어디에도 저장하거나 보내지 않아요.' },
+        ], tip: '녹음은 앱을 닫으면 지워져요. 녹음 아래 \'코치 피드백 받기\'를 누른 녹음만 코치에게 가요.' },
     };
     function showHelp(screen) {
         const h = HELP[screen];
@@ -2692,7 +2713,7 @@
             ? `<h2>마이크를 쓸게요</h2>
                <ol class="vf-steps">
                  <li><span class="vf-steps-n">01</span><div><b>쓰는 곳</b><p>녹음 비교, 화음 연습 녹음, 코치 피드백 녹음에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습, 악기는 마이크 없이 돼요.</p></div></li>
-                 <li><span class="vf-steps-n">02</span><div><b>저장하지 않아요</b><p>녹음 비교의 녹음은 앱을 닫으면 지워지고, 밖으로 보내지 않아요. 코치 피드백에 올리기를 누른 녹음만 코치에게 가요.</p></div></li>
+                 <li><span class="vf-steps-n">02</span><div><b>저장하지 않아요</b><p>녹음 비교의 녹음은 앱을 닫으면 지워져요. 코치 피드백 받기를 눌러 직접 올린 녹음만 코치에게 가요.</p></div></li>
                  <li><span class="vf-steps-n">03</span><div><b>다음 화면</b><p>휴대폰이 마이크를 허용할지 물어보면 '허용'을 눌러 주세요.</p></div></li>
                </ol>
                <button type="button" class="btn btn-purple vf-sheet-go" data-act="ok">계속</button>
