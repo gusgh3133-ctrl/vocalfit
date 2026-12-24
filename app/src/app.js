@@ -371,8 +371,8 @@
         return s;
     }
 
-    // 공개 게시를 확인한 뒤에만 외부 링크를 추가한다. 전문은 앱 안에서도 읽을 수 있다.
-    const SUPPORT_URL = '';
+    // 웹에 게시된 개인정보처리방침 (로그인 없이 열림, 앱스토어에도 같은 주소). 전문은 앱 안에서도 읽을 수 있다.
+    const PRIVACY_URL = 'https://www.vocalfitpro.com/privacy/';
     const LOCAL_POLICY = '__VF_LOCAL_PRIVACY__';
     const CONTACT_EMAIL = 'vocalfit@naver.com';
 
@@ -540,8 +540,7 @@
             <div class="card vf-policy">
                 <div class="card-label">개인정보처리방침과 문의</div>
                 <details class="vf-privacy"><summary>개인정보처리방침 전문</summary>${LOCAL_POLICY}</details>
-                ${SUPPORT_URL ? `<a class="btn btn-ghost" href="${SUPPORT_URL}privacy/" rel="noopener noreferrer" target="_blank">개인정보처리방침 웹에서 보기</a>
-                <a class="btn btn-ghost" href="${SUPPORT_URL}" rel="noopener noreferrer" target="_blank">고객지원</a>` : ''}
+                <a class="btn btn-ghost" href="${PRIVACY_URL}" rel="noopener noreferrer" target="_blank">개인정보처리방침 웹에서 보기</a>
                 <a class="btn btn-ghost" href="mailto:${CONTACT_EMAIL}">문의하기 · ${CONTACT_EMAIL}</a>
             </div>
             <div class="card">
