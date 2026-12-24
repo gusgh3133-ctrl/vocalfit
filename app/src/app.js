@@ -94,15 +94,16 @@
     // ───────────────────────── 화면 지도 ─────────────────────────
     // section: 기존 index.html의 화면 id 앞부분 / tab: 하단 탭 / seg: 위쪽 전환 버튼 묶음
     const SCREENS = {
-        today:       { tab: 'today',    title: '오늘', kicker: 'TODAY' },
-        routine:     { tab: 'routine',  title: '보컬 루틴', kicker: 'DAILY ROUTINE' },
+        // 아래 탭 4개 (케이 요청): 오늘(오늘·루틴) · 연습(발성·리프·화음·녹음) · 악기 · 더보기
+        today:       { tab: 'today',    title: '오늘', seg: 'today', kicker: 'TODAY' },
+        routine:     { tab: 'today',    title: '오늘', seg: 'today', kicker: 'DAILY ROUTINE' },
         exercise:    { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
         riff:        { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
         harmony:     { tab: 'practice', title: '연습', seg: 'practice', kicker: 'HARMONY' },
         piano:       { tab: 'inst',     title: '악기', seg: 'inst', kicker: 'PIANO' },
         drum:        { tab: 'inst',     title: '악기', seg: 'inst', kicker: 'DRUMS' },
         // 음정 체크·분석은 앱에서 뺌 (케이 요청). 아래 탭 '녹음'은 녹음 비교 화면 하나
-        record:      { tab: 'pitch',    title: '녹음', kicker: 'RECORDING' },
+        record:      { tab: 'practice', title: '연습', seg: 'practice', kicker: 'RECORDING' },
         more:        { tab: 'more',     title: '더보기', kicker: 'VOCAL FIT STUDIO' },
         lesson:      { tab: 'more',     title: '레슨 과제', back: true, kicker: 'LESSON NOTE' },
         changelog:   { tab: 'more',     title: '업데이트 공지', back: true, kicker: 'UPDATES' },
@@ -113,18 +114,17 @@
         kono:        { tab: 'more',     title: '코노대결', back: true, kicker: 'KONO BATTLE' },
     };
     const SEGS = {
-        practice: [['exercise', '발성 연습'], ['riff', '리프'], ['harmony', '화음 연습']],
+        today: [['today', '오늘'], ['routine', '루틴']],
+        practice: [['exercise', '발성 연습'], ['riff', '리프'], ['harmony', '화음 연습'], ['record', '녹음']],
         inst: [['piano', '피아노'], ['drum', '드럼']],
     };
     const TABS = [
         ['today', '오늘', 'today'],
-        ['routine', '루틴', 'routine'],
         ['practice', '연습', 'exercise'],
-        ['pitch', '녹음', 'record'],
         ['inst', '악기', 'piano'],
         ['more', '더보기', 'more'],
     ];
-    const lastInTab = { practice: 'exercise', pitch: 'record', inst: 'piano', more: 'more' };
+    const lastInTab = { today: 'today', practice: 'exercise', inst: 'piano', more: 'more' };
 
     let appbar, tabbar, current = 'today';
     let p88Home = null;   // 음정 화면에서 88건반이 있던 자리 (악기 › 피아노로 옮겼다가 돌려놓음)
@@ -1104,10 +1104,9 @@
                     <div class="vf-intro-kicker">4 / 4 · 하루 연습</div>
                     <h2>아래 탭 순서대로 따라가면 돼요</h2>
                     <ol class="vf-intro-flow">
-                        <li><b>오늘</b><span>목 상태를 고르고, 워밍업 1·2로 바로 시작해요.</span></li>
-                        <li><b>루틴</b><span>피아노를 따라 부르며 목을 풀어요. 워밍업 1부터요.</span></li>
-                        <li><b>연습</b><span>스케일로 발성을 연습하고, 익숙해지면 리프를 해요.</span></li>
-                        <li><b>녹음</b><span>연습 전·후를 녹음해 달라진 소리를 비교해요.</span></li>
+                        <li><b>오늘</b><span>목 상태를 고르고 워밍업 시작을 눌러요. 위쪽 '루틴'에 루틴이 모두 있어요.</span></li>
+                        <li><b>연습</b><span>발성 연습, 리프, 화음 연습, 그리고 연습 전·후 녹음 비교가 있어요.</span></li>
+                        <li><b>악기</b><span>88건반 피아노와 리듬별 드럼이에요.</span></li>
                     </ol>
                 </div>
                 <div class="vf-intro-dots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -2396,7 +2395,7 @@
     function startWarmup(id) {
         openRoutine(id);
         const b = document.getElementById(id + '-play-btn');
-        if (b && !b.disabled) b.click();
+        if (b && !b.disabled && !b.classList.contains('btn-red')) b.click();   // 이미 재생 중이면 그대로
     }
 
     // ───────────────────────── 오늘 › 나의 피드백 ─────────────────────────
@@ -2538,10 +2537,10 @@
         const s = el(`<section id="today-section" class="section">
             <div class="vf-cond-slot"></div>
             <div class="vf-quick">
-                <div class="vf-quick-head"><span class="vf-kicker">${ICON.wave}<span>WARM UP</span></span><b>바로 워밍업</b></div>
-                <div class="vf-quick-btns">
-                    <button type="button" class="vf-quick-btn" data-wu="wu"><span class="vf-quick-play" aria-hidden="true"></span><b>워밍업 1</b><small>누르면 바로 시작</small></button>
-                    <button type="button" class="vf-quick-btn" data-wu="wu2"><span class="vf-quick-play" aria-hidden="true"></span><b>워밍업 2</b><small>누르면 바로 시작</small></button>
+                <button type="button" class="vf-quick-main" data-wu="wu"><span class="vf-quick-play" aria-hidden="true"></span><span class="vf-quick-txt"><b>워밍업 시작</b><small>워밍업 1부터 바로 재생</small></span></button>
+                <div class="vf-quick-sub">
+                    <button type="button" class="vf-text-btn" data-wu="wu2">워밍업 2 하기</button>
+                    <button type="button" class="vf-text-btn" data-quick="routine">루틴 전체 보기</button>
                 </div>
             </div>
             <div class="vf-myfb" aria-live="polite"></div>
@@ -2561,6 +2560,7 @@
             tap(); weekGoal = +b.dataset.goal; store.set('weekGoal', String(weekGoal)); renderTodaySummary();
         }));
         s.querySelectorAll('[data-wu]').forEach(b => b.addEventListener('click', () => { tap(); startWarmup(b.dataset.wu); }));
+        s.querySelector('[data-quick="routine"]').addEventListener('click', () => { tap(); switchTab('routine'); });
         s.querySelector('.vf-myfb').addEventListener('click', onMyFeedbackClick);
         return s;
     }
@@ -2620,6 +2620,7 @@
         const ci = condIndex();
         box.innerHTML = `<div><b>${streak}<i>일</i></b><span>연속 연습</span></div>
             <div class="vf-ci${ci ? ' vf-ci-' + ci.level : ''}"><b>${ci ? ci.score + '<i>점</i>' : '–'}</b><span>목 컨디션 지수</span><small>${ci ? `최근 7일 중 ${ci.days}일 평균 · ${CONDITIONS[ci.level].label}` : '목 상태를 고르면 계산돼요'}</small></div>`;
+        renderQuick(today);
         const go = document.querySelector('#today-section .vf-day-go');
         // 34차: 목 상태를 골랐으면 아직 안 한 다음 추천 루틴을 바로 연다
         const next = nextRecommended();
@@ -2668,6 +2669,17 @@
                 warn.textContent = `최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 오늘은 짧게 하거나 쉬어 가세요. 쉰 목소리가 2주 넘게 이어지면 이비인후과에 가 보세요.`;
             } else if (warn) warn.remove();
         }
+    }
+    // 오늘의 큰 버튼: 오늘 아직 안 한 워밍업부터 (둘 다 했으면 쿨다운)
+    function renderQuick(today) {
+        const main = document.querySelector('#today-section .vf-quick-main');
+        if (!main) return;
+        const next = ['wu', 'wu2'].find(id => !today.includes(id)) || 'cooldown';
+        main.dataset.wu = next;
+        main.querySelector('b').textContent = next === 'cooldown' ? '쿨다운으로 마무리' : '워밍업 시작';
+        main.querySelector('small').textContent = next === 'wu' ? '워밍업 1부터 바로 재생' : next === 'wu2' ? '워밍업 1을 했어요 · 워밍업 2 바로 재생' : '워밍업 두 개를 다 했어요';
+        const sub = document.querySelector('#today-section .vf-quick-sub [data-wu]');
+        if (sub) { const other = next === 'wu' ? 'wu2' : 'wu'; sub.dataset.wu = other; sub.textContent = other === 'wu' ? '워밍업 1 다시 하기' : '워밍업 2 하기'; }
     }
     const COND_SCORE = { good: 100, okay: 60, tired: 20 };
     function condIndex() {

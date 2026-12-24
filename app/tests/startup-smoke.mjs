@@ -84,7 +84,7 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
         assert.ok(one('link[rel=manifest]'));
         assert.ok(one('meta[http-equiv="Content-Security-Policy"]'));
     }
-    assert.deepEqual(all('.vf-tab').map(b => b.dataset.tab), ['today','routine','practice','pitch','inst','more']);
+    assert.deepEqual(all('.vf-tab').map(b => b.dataset.tab), ['today','practice','inst','more']);
     screen('today');
     for (let i = 0; i < 4; i++) {
         assert.equal(one('.vf-intro-step:not([hidden])').dataset.step,String(i));
@@ -92,20 +92,22 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
     }
     assert.equal(one('.vf-intro'), null);
     assert.equal(native ? prefs.get('introDone') : dom.window.localStorage.getItem('vf.introDone'),'1');
-    tab('routine');
+    tab('today');
+    click('.vf-seg-btn:not(.active)');
+    screen('routine');
     tab('practice','exercise');
     click('.vf-seg-btn:not(.active)');
     screen('riff');
     await wait(100);
-    tab('pitch','record');
-    assert.equal(all('.vf-seg-btn').length,0);
+    click('.vf-seg-btn:last-child');
+    screen('record');
     tab('inst','piano');
     assert.equal(all('#piano-section .pk').length,88);
     assert.deepEqual(all('.vf-seg-btn').map(b => b.textContent),['피아노','드럼']);
     click('.vf-seg-btn:not(.active)');
     screen('drum');
     assert.equal(all('#drum-section .vf-dr-list .vf-chip').length,9);
-    tab('pitch','record');
+    tab('practice','record');
     tab('more');
     assert.ok(!one('#more-section .voice-check-link') && one('#more-section [data-go="practice"]'));
     click('#more-section [data-go="settings"]');
