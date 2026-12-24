@@ -331,7 +331,7 @@
                 <div class="ac-user${S_mgr && !u.owner ? ' pick' : ''}${u.isAdmin ? ' is-adm' : ''}" data-id="${esc(u.id)}" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
                     <div class="ac-user-main"><b>${esc(u.nick)}</b> <span>${esc(u.name)} · ${esc(u.id)}</span>
                         <em class="${u.type === 'student' ? 'stu' : ''}">${esc(u.typeLabel)}</em>${u.owner ? '<em class="adm">대표 관리자</em>' : u.isAdmin ? '<em class="adm">매니저</em>' : ''}${S_mgr && !u.owner ? `<em class="mgr-act">${u.isAdmin ? '눌러서 매니저 해제' : '눌러서 매니저 지정'}</em>` : ''}${u.tempPw ? '<em>임시 비밀번호</em>' : ''}<i>${fmt(u.createdAt)} 가입</i></div>
-                    ${S_mgr ? '' : `<div class="ac-user-ctl"><button class="ac-btn sm" data-reset="${esc(u.id)}">초기화</button>${u.owner ? '' : `<button class="ac-btn sm danger" data-del="${esc(u.id)}">삭제</button>`}</div>`}
+                    ${S_mgr ? '' : `<div class="ac-user-ctl"><button class="ac-btn sm" data-type="${esc(u.id)}" data-to="${u.type === 'student' ? 'guest' : 'student'}">${u.type === 'student' ? '비수강생으로' : '수강생으로'}</button><button class="ac-btn sm" data-reset="${esc(u.id)}">초기화</button>${u.owner ? '' : `<button class="ac-btn sm danger" data-del="${esc(u.id)}">삭제</button>`}</div>`}
                     <div class="ac-temp" hidden></div>
                 </div>`).join('') : '<div class="ac-help">아직 가입한 학생이 없어요.</div>'}</div>`;
         s.querySelector('[data-x]').onclick = closeSheet;
@@ -355,6 +355,12 @@
         });
         const q = s.querySelector('#ac-q');
         q.oninput = () => { const t = q.value.trim().toLowerCase(); s.querySelectorAll('.ac-user').forEach(r => { r.hidden = !!t && !r.dataset.q.includes(t); }); };
+        s.querySelectorAll('[data-type]').forEach(b => b.onclick = async () => {
+            const to = b.dataset.to;
+            if (!confirm(`${b.dataset.type} 계정을 ${to === 'student' ? '보컬핏 수강생' : '비수강생'}으로 바꿀까요?`)) return;
+            try { await call({ action: 'adminSetType', adminPassword: pw, token, id: b.dataset.type, type: to }); openCoach(S_mgr); }
+            catch (e) { alert(e.message); }
+        });
         s.querySelectorAll('[data-reset]').forEach(b => b.onclick = async () => {
             if (!confirm(`${b.dataset.reset} 계정의 비밀번호를 1234로 초기화할까요? 학생이 쓰던 기기에서는 로그아웃돼요.`)) return;
             const box = b.closest('.ac-user').querySelector('.ac-temp');
@@ -377,7 +383,8 @@
             const url = typeof input === 'string' ? input : (input && input.url) || '';
             const path = new URL(url, location.href);
             const need = path.origin === location.origin && (path.pathname === '/api/practice'
-                || (user && user.isAdmin && (path.pathname === '/api/routines' || path.pathname === '/api/kono')));
+                || path.pathname === '/api/kono'
+                || (user && user.isAdmin && path.pathname === '/api/routines'));
             if (need && token && init && typeof init.body === 'string' && init.body[0] === '{') {
                 const b = JSON.parse(init.body);
                 if (b && typeof b === 'object' && !b.token) init = { ...init, body: JSON.stringify({ ...b, token }) };

@@ -15,6 +15,18 @@ process.env.VF_ADMIN_PASSWORD = 'admin-test-pw';
 const api = await import('../api/kono.js');
 const { sigv4Url } = await import('../api/_r2.js');
 const handler = api.default;
+// 코노대결은 수강생 회원 전용: 테스트용 수강생·비수강생 계정 토큰
+const accountApi = (await import('../api/account.js')).default;
+async function acct(body) {
+    const req = (async function* () { yield Buffer.from(JSON.stringify(body)); })();
+    req.method = 'POST'; req.headers = { 'x-forwarded-for': '9.9.9.1' };
+    const res = { setHeader() {}, end(s) { this.body = JSON.parse(s); } };
+    await accountApi(req, res);
+    return res.body;
+}
+const consent = { password: 'secret12', agreePrivacy: true, agreeCopyright: true };
+const STU = (await acct({ action: 'signup', ...consent, id: 'konostu', name: '수강', nick: '코노수강', type: 'student' })).token;
+const GUEST = (await acct({ action: 'signup', ...consent, id: 'konoguest', name: '비수', nick: '코노비수', type: 'guest', purpose: 'hobby' })).token;
 const here = path.dirname(fileURLToPath(import.meta.url));
 
 const KST = 9 * 3600e3;
@@ -23,6 +35,7 @@ const dev = n => n.repeat(32).slice(0, 32);
 const A = dev('a'), B = dev('b'), C = dev('c'), D = dev('d'), E = dev('e');
 
 async function call(body, ip = '1.2.3.4') {
+    if (body.token === undefined) body = { ...body, token: STU };
     const req = (async function* () { yield Buffer.from(JSON.stringify(body)); })();
     req.method = 'POST'; req.headers = { 'x-forwarded-for': ip };
     const res = { statusCode: 0, headers: {}, setHeader(k, v) { this.headers[k] = v; }, end(s) { this.body = JSON.parse(s); } };
@@ -234,4 +247,15 @@ test('웹 페이지에 코노대결 탭·메뉴·섹션·스크립트가 연결�
     assert.match(html, /href="kono.css"/);
     assert.match(html, /tab === 'kono' && window.konoInit/);
     assert.match(html, /moreGroup = \[[^\]]*'kono'/);
+});
+
+test('수강생 전용: 비수강생·로그인 안 한 요청은 막고 관리자는 통과', async () => {
+    for (const token of [GUEST, '']) {
+        for (const action of ['list', 'create', 'heart']) {
+            const r = await call({ action, token, device: A, id: 'abc' });
+            assert.equal(r.status, 403); assert.equal(r.studentOnly, true);
+        }
+    }
+    const adm = await call({ action: 'list', token: '', password: 'admin-test-pw', device: A });
+    assert.notEqual(adm.status, 403);
 });
