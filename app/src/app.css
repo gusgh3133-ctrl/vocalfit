@@ -954,3 +954,10 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 .vf-fb-txt em { font-style: normal; font-size: .76rem; color: var(--text2); line-height: 1.5; }
 .vf-fb-go { flex-shrink: 0; width: 44px; height: 44px; border: none; border-radius: 50%; background: var(--purple); color: var(--on-accent); font-size: .9rem; cursor: pointer; }
 .vf-fb-more { margin: 4px 12px 0; }
+
+/* 연습 기록 캘린더: 그날 고른 목 상태 점 */
+.vf-cal-day { position: relative; }
+.vf-cal-cond { width: 7px; height: 7px; border-radius: 50%; margin-top: 1px; box-shadow: 0 0 0 1.5px #fff; }
+.vf-cal-cond[data-c="good"] { background: #12a36c; }
+.vf-cal-cond[data-c="okay"] { background: #3b82d6; }
+.vf-cal-cond[data-c="tired"] { background: #e08a00; }

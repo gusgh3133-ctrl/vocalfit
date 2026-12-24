@@ -123,9 +123,31 @@
         uiTimers.add(id);
     }
 
+    // 누른 순간(기다리기 전에) 소리 잠금을 푼다: 아이폰은 터치 직후에만 오디오를 깨울 수 있음.
+    // 드럼 화면에서는 마이크를 쓰지 않으니 무음 스위치와 상관없이 나오는 재생 모드로.
+    function unlockNow() {
+        try { if (typeof vfUnmuteIOS === 'function') vfUnmuteIOS(); } catch (e) {}
+        try {
+            const micOn = typeof VF !== 'undefined' && VF.micStream && VF.micStream.active;
+            if (navigator.audioSession && !micOn && navigator.audioSession.type !== 'playback') navigator.audioSession.type = 'playback';
+        } catch (e) {}
+        let c = null;
+        try { c = (typeof VF !== 'undefined' && VF.ctx) || ctx; } catch (e) { c = ctx; }
+        if (!c) return;
+        try {
+            if (c.state !== 'running') c.resume().catch(() => {});
+            const b = c.createBuffer(1, 1, c.sampleRate), src = c.createBufferSource();
+            src.buffer = b; src.connect(c.destination); src.start(0);
+        } catch (e) {}
+    }
     async function start() {
         if (playing) return;
+        unlockNow();
         try { await audio(); } catch (e) { console.warn('[드럼] 소리 준비 실패', e); return; }
+        if (ctx.state !== 'running') {
+            console.warn('[드럼] 오디오 상태', ctx.state);
+            try { if (typeof vfToast === 'function') vfToast('소리를 켜지 못했어요. 시작을 한 번 더 눌러 주세요.', 4000); } catch (e) {}
+        }
         playing = true;
         step = 0;
         nextTime = ctx.currentTime + 0.08;

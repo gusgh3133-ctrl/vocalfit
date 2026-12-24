@@ -3,7 +3,7 @@
  *
  * 웹앱(index.html)은 그대로 두고, 앱으로 빌드할 때만 이 파일이 붙는다.
  *  - 하단 탭 5개: 오늘 · 루틴 · 연습(발성/리프) · 음정(음정/녹음 비교) · 더보기 (미니게임은 뺌)
- *    초보가 배우는 순서대로. '오늘'에 목 상태와 처음 5단계 체크리스트, 각 화면 맨 위에 '이 화면은 뭐 하는 곳' 한 줄
+ *    초보가 배우는 순서대로. '오늘'에 목 상태·바로 워밍업·나의 피드백, 각 화면 맨 위에 '이 화면은 뭐 하는 곳' 한 줄
  *  - 위쪽 앱 바: 화면 이름, 전환 버튼, 더보기 하위 화면의 뒤로 가기
  *  - 더보기, 설정, 앱 정보 화면과 첫 실행 안내 3장
  *  - 아이폰 오디오: 평소에는 재생 전용(무음 모드에서도 소리 남), 마이크를 쓸 때만 녹음 겸용
@@ -99,9 +99,8 @@
         harmony:     { tab: 'practice', title: '연습', seg: 'practice', kicker: 'HARMONY' },
         piano:       { tab: 'inst',     title: '악기', seg: 'inst', kicker: 'PIANO' },
         drum:        { tab: 'inst',     title: '악기', seg: 'inst', kicker: 'DRUMS' },
-        pitch:       { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
-        spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
-        record:      { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'RECORDING' },
+        // 음정 체크·분석은 앱에서 뺌 (케이 요청). 아래 탭 '녹음'은 녹음 비교 화면 하나
+        record:      { tab: 'pitch',    title: '녹음', kicker: 'RECORDING' },
         more:        { tab: 'more',     title: '더보기', kicker: 'VOCAL FIT STUDIO' },
         lesson:      { tab: 'more',     title: '레슨 과제', back: true, kicker: 'LESSON NOTE' },
         changelog:   { tab: 'more',     title: '업데이트 공지', back: true, kicker: 'UPDATES' },
@@ -113,18 +112,17 @@
     };
     const SEGS = {
         practice: [['exercise', '발성 연습'], ['riff', '리프'], ['harmony', '화음 연습']],
-        pitch: [['pitch', '음정 체크'], ['record', '녹음 비교']],
         inst: [['piano', '피아노'], ['drum', '드럼']],
     };
     const TABS = [
         ['today', '오늘', 'today'],
         ['routine', '루틴', 'routine'],
         ['practice', '연습', 'exercise'],
-        ['pitch', '음정', 'pitch'],
+        ['pitch', '녹음', 'record'],
         ['inst', '악기', 'piano'],
         ['more', '더보기', 'more'],
     ];
-    const lastInTab = { practice: 'exercise', pitch: 'pitch', inst: 'piano', more: 'more' };
+    const lastInTab = { practice: 'exercise', pitch: 'record', inst: 'piano', more: 'more' };
 
     let appbar, tabbar, current = 'today';
     let p88Home = null;   // 음정 화면에서 88건반이 있던 자리 (악기 › 피아노로 옮겼다가 돌려놓음)
@@ -344,7 +342,7 @@
             </div>
             <div class="card">
                 <div class="card-label">마이크</div>
-                <p class="vf-p">마이크는 음정 체크와 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
+                <p class="vf-p">마이크는 녹음 비교, 화음 연습 녹음, 코치 피드백 녹음에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 소리가 나요. 권한은 기기 설정 앱에서 바꿀 수 있어요.</p>
             </div>
             ${LIVE ? `<div class="card">
                 <div class="card-label">미리보기 모드</div>
@@ -353,8 +351,6 @@
             </div>` : ''}
             <div class="card">
                 <button type="button" class="btn btn-ghost" id="vf-replay-intro">첫 실행 안내 다시 보기</button>
-                <button type="button" class="btn btn-ghost" id="vf-reset-tut">처음 5단계 체크 처음부터</button>
-                <p class="vf-p vf-reset-note">학생에게 폰을 건네 처음부터 따라 하게 할 때 써요. 연습 기록은 그대로예요.</p>
             </div>
             <div class="card">
                 <div class="card-label">기기에 저장된 내용</div>
@@ -367,13 +363,6 @@
             applyVoice(b.dataset.voice, true);
         }));
         s.querySelector('#vf-replay-intro').addEventListener('click', () => { tap(); showIntro(); });
-        s.querySelector('#vf-reset-tut').addEventListener('click', () => {
-            tap();
-            tut = condition ? { cond: 1 } : {}; tutOpen = null; tutShowDone = false; // 오늘 목 상태를 이미 골랐으면 1단계는 체크해 둔다
-            store.set('tutorial', JSON.stringify(tut));
-            renderTutorial();
-            switchTab('today');
-        });
         s.querySelectorAll('[data-font]').forEach(b => b.addEventListener('click', () => { tap(); applyFont(b.dataset.font, true); }));
         const syncHaptic = () => s.querySelectorAll('[data-haptic]').forEach(b => b.classList.toggle('active', (b.dataset.haptic === '1') === hapticsOn));
         s.querySelectorAll('[data-haptic]').forEach(b => b.addEventListener('click', () => {
@@ -673,7 +662,7 @@
         const s = el(`<section id="about-section" class="section">
             <div class="card">
                 <div class="card-label">개인정보 안내</div>
-                <p class="vf-p">로그인 없이 연습할 수 있어요. 더보기 › 설정에서 보컬핏 계정으로 로그인할 수도 있어요(선택). 로그인하면 같은 곳에서 탈퇴(계정 삭제)를 요청할 수 있어요. 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요. 음정 체크는 마이크로 들어오는 소리를 기기에서 분석해요. 녹음 비교에서 직접 녹음한 소리는 앱을 완전히 종료하면 사라져요. 연습 기록과 메모는 이 기기에만 저장돼요. 더보기 › 설정에서 지울 수 있어요.</p>
+                <p class="vf-p">로그인 없이 연습할 수 있어요. 더보기 › 설정에서 보컬핏 계정으로 로그인할 수도 있어요(선택). 로그인하면 같은 곳에서 탈퇴(계정 삭제)를 요청할 수 있어요. 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요. 녹음 비교에서 직접 녹음한 소리는 앱을 완전히 종료하면 사라져요. 연습 기록과 메모는 이 기기에만 저장돼요. 더보기 › 설정에서 지울 수 있어요.</p>
             </div>
             <div class="card vf-policy">
                 <div class="card-label">개인정보처리방침과 문의</div>
@@ -1107,16 +1096,16 @@
                 <div class="vf-intro-step" data-step="2" hidden>
                     <div class="vf-intro-kicker">3 / 4 · 마이크</div>
                     <h2>소리만 들을 때는 마이크가 필요 없어요</h2>
-                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 음정 체크와 녹음 비교에서 시작 버튼을 누를 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고, 녹음은 앱을 완전히 종료하면 지워져요.</p>
+                    <p>루틴과 발성·리프 연습은 마이크 없이 재생돼요. 녹음을 시작할 때만 마이크 권한을 물어봐요. 목소리는 기기 안에서만 쓰고, 녹음은 앱을 완전히 종료하면 지워져요.</p>
                 </div>
                 <div class="vf-intro-step" data-step="3" hidden>
                     <div class="vf-intro-kicker">4 / 4 · 하루 연습</div>
                     <h2>아래 탭 순서대로 따라가면 돼요</h2>
                     <ol class="vf-intro-flow">
-                        <li><b>오늘</b><span>목 상태를 고르고, 처음 5단계를 하나씩 해 봐요.</span></li>
+                        <li><b>오늘</b><span>목 상태를 고르고, 워밍업 1·2로 바로 시작해요.</span></li>
                         <li><b>루틴</b><span>피아노를 따라 부르며 목을 풀어요. 워밍업 1부터요.</span></li>
                         <li><b>연습</b><span>스케일로 발성을 연습하고, 익숙해지면 리프를 해요.</span></li>
-                        <li><b>음정</b><span>내 음이 맞는지 보고, 연습 전·후를 녹음해 비교해요.</span></li>
+                        <li><b>녹음</b><span>연습 전·후를 녹음해 달라진 소리를 비교해요.</span></li>
                     </ol>
                 </div>
                 <div class="vf-intro-dots"><i class="on"></i><i></i><i></i><i></i></div>
@@ -1252,11 +1241,24 @@
         }
         // 트랙을 직접 중지하는 기능도 처리한다. 요청 중에는 재생 모드로 돌리지 않는다.
         if (navigator.audioSession) setInterval(restorePlayback, 2000);
+        // 터치할 때마다: 멈춰 있던 오디오(배경에 다녀온 뒤 등)를 깨움. 마이크를 쓰는 중에는 건드리지 않음.
+        const wake = () => {
+            if (micBusy()) return;
+            try {
+                const c = (typeof VF !== 'undefined' && VF.ctx) || null;
+                if (c && c.state !== 'running' && c.state !== 'closed') c.resume().catch(() => {});
+            } catch (e) {}
+        };
+        document.addEventListener('touchend', wake, true);
+        document.addEventListener('click', wake, true);
     }
 
     // ───────────────────────── 웹 전용 안내 정리 ─────────────────────────
     // 앱 안에서는 의미 없는 웹 안내(예: "Safari에서 실행해주세요")를 숨긴다. 웹앱은 그대로.
     function tidyWebNotes() {
+        // 루틴 화면의 '첫 발성 연습' 칸은 앱에서 뺌 (케이 요청, 웹은 그대로)
+        const fw = document.getElementById('vf-first-warmup');
+        if (fw) fw.remove();
         const first = document.querySelector('#routine-section > div:not(.card)');
         if (first && /Safari/.test(first.textContent)) first.classList.add('vf-web-only');
     }
@@ -1332,15 +1334,15 @@
     // 앱 바의 ? 버튼. 홈페이지의 01·02·03 단계 목록 형식으로 짧게.
     const HELP = {
         today: { title: '오늘 화면 쓰는 법', steps: [
-            ['처음 5단계', '처음이면 위에서부터 하나씩 눌러 따라 해요. 해 본 것은 자동으로 체크돼요.'],
-            ['목 상태 고르기', '매일 목 상태를 고르면 루틴 화면에 오늘 해 볼 루틴이 표시돼요.'],
-            ['오늘 연습 보기', '오늘 한 루틴 수, 연습 시간, 연속 연습한 날이 보여요.'],
+            ['목 상태 고르기', '매일 목 상태를 고르면 캘린더(더보기 › 연습 기록)에 체크되고, 루틴 화면에 오늘 해 볼 루틴이 표시돼요.'],
+            ['바로 워밍업', '워밍업 1이나 2를 누르면 루틴 화면에서 바로 재생돼요.'],
+            ['나의 피드백', '코치에게 올린 피드백과 코치가 만들어 준 연습 루틴이 여기에 보여요. 눌러서 바로 따라 해요.'],
         ], tip: '궁금한 점은 더보기 › 코치 피드백으로 코치에게 물어볼 수 있어요.' },
         routine: { title: '보컬 루틴 쓰는 법', steps: [
             ['빠르기와 소리 고르기', '빠르기는 느리게·보통·빠르게, 피아노 소리는 작게·보통·크게 중에서 골라요. 모든 루틴에 같이 적용돼요.'],
             ['루틴 펼치기', '번호 줄을 누르면 펼쳐져요. 남성·여성을 고르고, 필요하면 최저음·최고음을 정해요.'],
             ['재생하고 따라 부르기', '재생을 누르면 피아노가 음을 들려주고, 지금 불러야 할 음이 아래 건반에 표시돼요.'],
-        ], tip: '처음이면 워밍업 1부터 시작하세요. 목이 피곤한 날은 웜다운만 해도 좋아요.' },
+        ], tip: '처음이면 워밍업 1부터 시작하세요. 목이 피곤한 날은 쿨다운만 해도 좋아요.' },
         exercise: { title: '발성 연습 쓰는 법', steps: [
             ['음역대 고르기', '남성·여성 중 내 음역에 가까운 쪽을 골라요.'],
             ['스케일 고르기', '연습할 스케일을 누르고, 시작 음을 정해요.'],
@@ -1351,22 +1353,11 @@
             ['패턴 듣기', '패턴 옆 재생 버튼을 누르면 드럼 루프 위에서 패턴이 반복돼요.'],
             ['속도 올리기', '느린 속도로 정확한 음을 먼저 잡고, 익숙해지면 빠르게 올려요.'],
         ], tip: '입문 배지가 붙은 패턴부터 시작하세요.' },
-        pitch: { title: '음정 체크 쓰는 법', steps: [
-            ['마이크 시작', '마이크 시작을 누르고 한 음을 길게 내 보세요. 음 이름과 차이(센트)가 나와요.'],
-            ['기준 음과 비교', '음 이름 칸을 누르면 피아노가 3초 들려주고, 이어서 내 소리를 재요.'],
-            ['건반으로 확인', '88건반을 누르면 그 음이 나요. 옆으로 밀어서 음역을 옮겨요.'],
-            ['길게 유지하기', '초록 칸 안에 머문 시간이 아래에 나와요. 오늘 최고 기록을 조금씩 늘려 보세요.'],
-        ], tip: '비브라토가 있으면 표시가 조금씩 흔들리는 게 자연스러워요. 흔들림의 가운데가 맞는지 보세요.' },
         record: { title: '녹음 비교 쓰는 법', steps: [
             ['연습 전 녹음', '같은 소절을 정해 연습 전에 한 번 녹음해요. 최대 30초예요.'],
             ['연습하기', '루틴이나 발성 연습을 해요.'],
             ['연습 후 녹음, 비교', '같은 소절을 다시 녹음하고 둘을 번갈아 들어 보세요.'],
         ], tip: '녹음은 앱을 닫으면 지워져요. 어디에도 저장하거나 보내지 않아요.' },
-        spectrogram: { title: '분석 화면 보는 법', steps: [
-            ['마이크 시작', '마이크 시작을 누르면 목소리를 실시간으로 그려요.'],
-            ['밝기와 높이 읽기', '오른쪽으로 시간이 흐르고, 밝을수록 강한 소리, 위쪽일수록 높은 소리예요.'],
-            ['기준선과 비교', '가로 점선은 C 음(C3·C4·C5·C6)이에요. 내 소리가 어느 음역에 있는지 비교해 보세요.'],
-        ] },
     };
     function showHelp(screen) {
         const h = HELP[screen];
@@ -1477,7 +1468,7 @@
     }
 
     // ───────────────────────── 오늘의 연습 기록 ─────────────────────────
-    // 루틴을 재생하면(재생 버튼이 정지로 바뀌는 순간) 오늘 한 것으로 기록한다. 웜다운은 펼치면 기록.
+    // 루틴을 재생하면(재생 버튼이 정지로 바뀌는 순간) 오늘 한 것으로 기록한다. 쿨다운은 펼치면 기록.
     // 기기 안에만 저장 (최근 90일), 밖으로 보내지 않는다.
     const ROUTINE_IDS = ['wu', 'wu2', 'hv', 'lv', 'cooldown'];
     let practiceLog = {};
@@ -1601,7 +1592,7 @@
     }
 
     // ───────────────────────── 연습 기록 화면 ─────────────────────────
-    const ROUTINE_NAMES = { wu: '워밍업 1', wu2: '워밍업 2', hv: '무거운 목소리', lv: '가벼운 목소리', cooldown: '웜다운' };
+    const ROUTINE_NAMES = { wu: '워밍업 1', wu2: '워밍업 2', hv: '무거운 목소리', lv: '가벼운 목소리', cooldown: '쿨다운' };
     const WEEKDAY = ['일', '월', '화', '수', '목', '금', '토'];
     function renderHistory() {
         const sec = document.getElementById('history-section');
@@ -1619,15 +1610,15 @@
             <div class="vf-hist-nums">
                 <div><small>최근 7일 중</small><b>${week}<i>일</i></b><span>연습한 날</span></div>
                 <div><small>연속</small><b>${streak}<i>일</i></b><span>${weekMin ? `최근 7일 ${weekMin}분` : streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
-                <div><small>내 음역</small><b class="vf-hist-range">${range ? `${noteName(range.lo)}–${noteName(range.hi)}` : '–'}</b><span>${range ? spanText(range.lo, range.hi) : '음정 체크에서 기록'}</span></div>
+                ${range ? `<div><small>내 음역</small><b class="vf-hist-range">${noteName(range.lo)}–${noteName(range.hi)}</b><span>${spanText(range.lo, range.hi)}</span></div>` : ''}
             </div>
             ${weeksChart()}
             ${rangeGrowText() ? `<p class="vf-rec-note vf-hist-grow">${rangeGrowText()}</p>` : ''}
             <div class="vf-sec-head"><span class="vf-kicker">${ICON.wave}<span>LAST 14 DAYS</span></span><h2 class="vf-sec-title">최근 2주</h2></div>
             <div class="vf-cal" role="img" aria-label="최근 2주 연습한 날">
-                ${days.map(d => `<div class="vf-cal-day${dayKey(d) === dayKey() ? ' today' : ''}" data-n="${Math.min(cnt(d), 5)}"><small>${WEEKDAY[d.getDay()]}</small><b>${d.getDate()}</b></div>`).join('')}
+                ${days.map(d => { const c = condLog[dayKey(d)]; return `<div class="vf-cal-day${dayKey(d) === dayKey() ? ' today' : ''}" data-n="${Math.min(cnt(d), 5)}"><small>${WEEKDAY[d.getDay()]}</small><b>${d.getDate()}</b>${c && CONDITIONS[c] ? `<i class="vf-cal-cond" data-c="${c}" title="목 상태 ${CONDITIONS[c].label}"></i>` : ''}</div>`; }).join('')}
             </div>
-            <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요. 색 표시는 그날 고른 목 상태예요.</p>
+            <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요. 날짜 아래 점은 그날 고른 목 상태예요 (초록 좋음 · 파랑 보통 · 주황 피곤함).</p>
             ${tired >= 3 ? `<p class="vf-hist-warn">최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 쉬는 날을 넣고, 쉰 목소리가 2주 넘게 이어지면 진료를 받아 보세요.</p>` : ''}
             <div class="vf-rows vf-hist-list">
                 ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || (minutesOf(d) ? '발성·리프 연습' : '연습 안 함')}${minutesOf(d) ? ` <em class="vf-hist-min">${minutesOf(d)}분</em>` : ''}${condTag(d)}</span></div>`).join('')
@@ -1700,9 +1691,9 @@
     // ───────────────────────── 오늘 목 상태에 맞춘 추천 ─────────────────────────
     // 고른 상태에 따라 루틴 줄에 '추천'을 표시하고 나머지는 흐리게 (누르는 건 모두 그대로 가능).
     const CONDITIONS = {
-        good:  { label: '좋음',   rec: ['wu', 'wu2', 'hv', 'lv', 'cooldown'], note: '워밍업 두 가지로 몸을 풀고, 목적에 맞게 무거운 목소리나 가벼운 목소리를 한 뒤 웜다운으로 마무리해요.' },
-        okay:  { label: '보통',   rec: ['wu', 'wu2', 'cooldown'],             note: '워밍업 1, 2로 천천히 풀고 웜다운으로 마무리해요. 소리가 편하면 하나를 더 해도 좋아요.' },
-        tired: { label: '피곤함', rec: ['wu', 'cooldown'],                    note: '워밍업 1을 가볍게 하고 웜다운으로 쉬어 가요. 아프거나 쉰 목소리가 계속되면 연습을 쉬세요.' },
+        good:  { label: '좋음',   rec: ['wu', 'wu2', 'hv', 'lv', 'cooldown'], note: '워밍업 두 가지로 몸을 풀고, 목적에 맞게 무거운 목소리나 가벼운 목소리를 한 뒤 쿨다운으로 마무리해요.' },
+        okay:  { label: '보통',   rec: ['wu', 'wu2', 'cooldown'],             note: '워밍업 1, 2로 천천히 풀고 쿨다운으로 마무리해요. 소리가 편하면 하나를 더 해도 좋아요.' },
+        tired: { label: '피곤함', rec: ['wu', 'cooldown'],                    note: '워밍업 1을 가볍게 하고 쿨다운으로 쉬어 가요. 아프거나 쉰 목소리가 계속되면 연습을 쉬세요.' },
     };
     let condition = null;
     let condLog = {};
@@ -1713,7 +1704,7 @@
         if (!box) return;
         box.querySelectorAll('[data-cond]').forEach(b => { const on = b.dataset.cond === condition; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
         const c = CONDITIONS[condition];
-        box.querySelector('.vf-cond-note').textContent = c ? c.note : '오늘 목 상태를 고르면 해 볼 루틴을 표시해 드려요.';
+        box.querySelector('.vf-cond-note').textContent = c ? c.note : '오늘 목 상태를 고르면 매일 캘린더에 체크해둬요.';
         ROUTINE_IDS.forEach(id => {
             const item = document.getElementById(id + '-arrow')?.closest('.accordion-item');
             if (!item) return;
@@ -2029,7 +2020,7 @@
     const GLOSSARY = [
         ['연습 흐름', [
             ['워밍업', '본격적으로 부르기 전에 목과 호흡을 가볍게 푸는 연습이에요.'],
-            ['웜다운', '연습을 마친 뒤 작고 편한 소리로 목을 정리하는 연습이에요. 연습 끝에 3~5분 꼭 넣어 주세요.'],
+            ['쿨다운', '연습을 마친 뒤 작고 편한 소리로 목을 정리하는 연습이에요. 연습 끝에 3~5분 꼭 넣어 주세요.'],
             ['립트릴 (Lip Trill)', "입술을 가볍게 다물고 숨을 내보내 '부르르' 떨며 소리 내는 연습이에요. 목에 힘을 빼고 숨과 소리를 고르게 잇는 데 좋아요."],
             ['무거운 목소리', '말할 때처럼 단단하고 꽉 찬 쪽의 소리를 연습하는 루틴이에요.'],
             ['가벼운 목소리', '힘을 빼고 가볍게 띄우는 쪽의 소리를 연습하는 루틴이에요.'],
@@ -2254,14 +2245,14 @@
         const body = kind === 'ask'
             ? `<h2>마이크를 쓸게요</h2>
                <ol class="vf-steps">
-                 <li><span class="vf-steps-n">01</span><div><b>쓰는 곳</b><p>음정 체크와 녹음 비교에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습은 마이크 없이 돼요.</p></div></li>
-                 <li><span class="vf-steps-n">02</span><div><b>저장하지 않아요</b><p>소리는 이 기기 안에서만 분석해요. 녹음 비교의 녹음은 앱을 닫으면 지워지고, 밖으로 보내지 않아요.</p></div></li>
+                 <li><span class="vf-steps-n">01</span><div><b>쓰는 곳</b><p>녹음 비교, 화음 연습 녹음, 코치 피드백 녹음에서 시작 버튼을 누를 때만 써요. 루틴과 발성·리프 연습, 악기는 마이크 없이 돼요.</p></div></li>
+                 <li><span class="vf-steps-n">02</span><div><b>저장하지 않아요</b><p>녹음 비교의 녹음은 앱을 닫으면 지워지고, 밖으로 보내지 않아요. 코치 피드백에 올리기를 누른 녹음만 코치에게 가요.</p></div></li>
                  <li><span class="vf-steps-n">03</span><div><b>다음 화면</b><p>휴대폰이 마이크를 허용할지 물어보면 '허용'을 눌러 주세요.</p></div></li>
                </ol>
                <button type="button" class="btn btn-purple vf-sheet-go" data-act="ok">계속</button>
                <button type="button" class="vf-text-btn vf-sheet-later" data-act="no">나중에</button>`
             : `<h2>마이크가 꺼져 있어요</h2>
-               <p class="vf-sheet-p">음정 체크와 녹음 비교를 쓰려면 마이크 권한이 필요해요. ${how}</p>
+               <p class="vf-sheet-p">녹음하려면 마이크 권한이 필요해요. ${how}</p>
                <p class="vf-sheet-tip">켠 뒤 앱으로 돌아와 시작 버튼을 다시 누르면 돼요. 루틴과 발성·리프 연습은 마이크 없이도 쓸 수 있어요.</p>
                <button type="button" class="btn btn-purple vf-sheet-go" data-act="ok">확인</button>`;
         return new Promise(resolve => {
@@ -2552,7 +2543,6 @@
                 </div>
             </div>
             <div class="vf-myfb" aria-live="polite"></div>
-            <div class="vf-tut" aria-live="polite"></div>
             <div class="vf-day">
                 <div class="vf-day-head"><span class="vf-kicker">${ICON.wave}<span>TODAY</span></span><b>오늘 연습</b></div>
                 <div class="vf-day-nums"></div>
@@ -2572,14 +2562,6 @@
         s.querySelector('.vf-day-go').addEventListener('click', e => { tap(); const n = e.currentTarget.dataset.next; if (n) openRoutine(n); else switchTab('routine'); });
         s.querySelectorAll('[data-wu]').forEach(b => b.addEventListener('click', () => { tap(); startWarmup(b.dataset.wu); }));
         s.querySelector('.vf-myfb').addEventListener('click', onMyFeedbackClick);
-        s.querySelector('.vf-tut').addEventListener('click', e => {
-            const b = e.target.closest('button');
-            if (!b) return;
-            tap();
-            if (b.classList.contains('vf-tut-showdone')) { tutShowDone = !tutShowDone; renderTutorial(); }
-            else if (b.dataset.go) TUT_GO[b.dataset.go]();
-            else if (b.classList.contains('vf-tut-toggle')) { tutOpen = !tutOpen; renderTutorial(); }
-        });
         return s;
     }
     function tutCount() { return TUT.filter(([k]) => tut[k]).length; }
@@ -2645,12 +2627,12 @@
         if (go) {
             go.dataset.next = next || '';
             if (!c && done > 0 && !today.includes('cooldown')) go.dataset.next = 'cooldown';
-            go.textContent = go.dataset.next === 'cooldown' && !next ? '웜다운으로 마무리하기' : next ? `${ROUTINE_NAMES[next]} 시작하기` : c ? '추천 루틴을 다 했어요 · 루틴 보기' : done ? '루틴 이어서 하기' : '루틴 시작하기';
+            go.textContent = go.dataset.next === 'cooldown' && !next ? '쿨다운으로 마무리하기' : next ? `${ROUTINE_NAMES[next]} 시작하기` : c ? '추천 루틴을 다 했어요 · 루틴 보기' : done ? '루틴 이어서 하기' : '루틴 시작하기';
         }
         renderWeekAndYesterday();
         const hint = document.querySelector('#today-section .vf-day-hint');
         const coolLeft = !c && done > 0 && !today.includes('cooldown');
-        if (hint) hint.textContent = coolLeft ? '오늘 연습을 마칠 때는 웜다운으로 3~5분 정리해 주세요.' : c ? (next ? `오늘 '${c.label}' 추천 ${c.rec.length}개 중 ${c.rec.filter(id => today.includes(id)).length}개 했어요` : `오늘 '${c.label}' 추천 루틴을 모두 했어요. 수고했어요!`) : '위에서 목 상태를 고르면 오늘 할 루틴을 골라 드려요';
+        if (hint) hint.textContent = coolLeft ? '오늘 연습을 마칠 때는 쿨다운으로 3~5분 정리해 주세요.' : c ? (next ? `오늘 '${c.label}' 추천 ${c.rec.length}개 중 ${c.rec.filter(id => today.includes(id)).length}개 했어요` : `오늘 '${c.label}' 추천 루틴을 모두 했어요. 수고했어요!`) : '위에서 목 상태를 고르면 오늘 할 루틴을 골라 드려요';
     }
     // 40차: 어제 한 것과 그날 목 상태 한 줄 (오늘 강도를 정하는 데 참고), 피곤함이 잦으면 쉬어 가기 안내
     // 41차: 이번 주(월~일) 연습한 날과 주간 목표
@@ -2721,7 +2703,7 @@
         </div>`);
         box.querySelector('b').textContent = `${ROUTINE_NAMES[doneId] || '루틴'} 끝!`;
         const coolDone = (practiceLog[dayKey()] || []).includes('cooldown');
-        box.querySelector('span').textContent = next ? `다음 추천: ${ROUTINE_NAMES[next]}` : condition ? '오늘 추천 루틴을 모두 했어요' : coolDone ? '목이 편하면 다음 루틴도 해 보세요' : '마칠 때는 웜다운으로 정리해 주세요';
+        box.querySelector('span').textContent = next ? `다음 추천: ${ROUTINE_NAMES[next]}` : condition ? '오늘 추천 루틴을 모두 했어요' : coolDone ? '목이 편하면 다음 루틴도 해 보세요' : '마칠 때는 쿨다운으로 정리해 주세요';
         const close = () => box.remove();
         box.querySelector('.vf-nextup-x').addEventListener('click', () => { tap(); close(); });
         const go = box.querySelector('.vf-nextup-go');
@@ -2744,9 +2726,7 @@
         routine: '피아노 소리를 따라 부르며 목을 풀고 정리하는 곳이에요. 처음이면 워밍업 1부터 해요.',
         exercise: '도레미처럼 차례로 오르내리는 음(스케일)을 피아노와 같이 부르며 발성을 연습하는 곳이에요.',
         riff: '리프는 노래를 꾸미는 짧은 음 장식이에요. 드럼에 맞춰 따라 해요. 처음엔 입문만 보여 드려요.',
-        pitch: '지금 내는 음이 맞는지 바로 보는 곳이에요. 초록 칸 안이면 정확해요.',
         record: '연습 전과 후에 같은 소절을 녹음해서 달라진 소리를 들어 보는 곳이에요.',
-        spectrogram: '내 소리를 그래프로 자세히 보는 곳이에요. 음정 체크에 익숙해진 뒤에 써 보세요.',
         more: '연습 기록, 레슨 과제, 코치 피드백, 코노대결, 설정이 모여 있어요.',
     };
     // ? 사용법 창 아래 '지금 해 보기' 버튼

@@ -105,21 +105,21 @@ await new Promise(r => setTimeout(r, 300));
 const d = w.document;
 ok(errors.length === 0, '실행 오류 없음' + (errors.length ? ' → ' + errors.slice(0, 3).join(' | ') : ''));
 const tabs = [...d.querySelectorAll('.vf-tabbar .vf-tab')].map(b => b.textContent.trim());
-ok(tabs.join(',') === '오늘,루틴,연습,음정,악기,더보기', '하단 탭 6개: ' + tabs.join(' · '));
+ok(tabs.join(',') === '오늘,루틴,연습,녹음,악기,더보기', '하단 탭 6개: ' + tabs.join(' · '));
 ok(d.getElementById('today-section').classList.contains('active'), '첫 화면은 오늘');
 const todayKids = [...d.querySelector('#today-section').children].map(c => c.className.split(' ')[0]);
 ok(todayKids.indexOf('vf-cond-slot') < todayKids.indexOf('vf-quick') && todayKids.indexOf('vf-quick') < todayKids.indexOf('vf-myfb'), '오늘: 목 상태 → 바로 워밍업 → 나의 피드백 순서');
 ok([...d.querySelectorAll('#today-section .vf-quick-btn')].map(b => b.dataset.wu).join(',') === 'wu,wu2', '오늘: 워밍업 1·2 바로 시작 버튼');
 ok(/로그인하면/.test(d.querySelector('#today-section .vf-myfb').textContent), '오늘: 로그인 전 나의 피드백 안내');
-ok(d.querySelectorAll('#today-section .vf-tut-list li').length === 5 && d.querySelector('.vf-tut-n').textContent === '0/5', '오늘: 처음 5단계 체크리스트 0/5');
+ok(!d.querySelector('#today-section .vf-tut') && !d.getElementById('vf-first-warmup'), '처음 5단계와 첫 발성 연습 칸은 앱에서 뺌');
 ok(!!d.querySelector('#today-section .vf-cond') && !d.querySelector('#routine-section .vf-cond') && !!d.querySelector('#routine-section .vf-cond-mini'), '목 상태 고르기는 오늘 화면, 루틴에는 한 줄 요약');
-ok(!d.querySelector('.vf-tut-list li.now .vf-tut-go'), '1단계는 바로 위 목 상태를 누르라고만 안내 (버튼 없음)');
+ok(d.querySelector('#today-section .vf-cond-note').textContent === '오늘 목 상태를 고르면 매일 캘린더에 체크해둬요.', '목 상태 안내 문구');
 d.querySelector('#today-section [data-cond="okay"]').click();
-ok(d.querySelector('.vf-tut-n').textContent === '1/5' && d.querySelector('.vf-tut-list li.now .vf-tut-go').dataset.go === 'routine', '목 상태 고르면 1단계 체크, 다음은 루틴');
 ok(d.querySelector('#routine-section .vf-rec-on') && /보통/.test(d.querySelector('.vf-cond-mini').textContent), '고른 목 상태가 루틴 추천에 반영');
-d.querySelector('.vf-tut-list li.now .vf-tut-go').click();
-ok(d.getElementById('routine-section').classList.contains('active') && d.getElementById('wu-body').classList.contains('open'), '따라 하기 → 루틴 화면, 워밍업 1 펼침');
-for (const id of ['routine', 'exercise', 'riff', 'pitch', 'record', 'spectrogram', 'more'])
+w.switchTab('history');
+ok(d.querySelector('#history-section .vf-cal-day.today .vf-cal-cond[data-c="okay"]'), '연습 기록 캘린더에 오늘 목 상태 점');
+ok(!d.body.innerHTML.includes('웜다운'), '웜다운 → 쿨다운');
+for (const id of ['routine', 'exercise', 'riff', 'record', 'more'])
     ok(d.querySelector(`#${id}-section > .vf-guide p`)?.textContent.length > 10, '화면 안내 한 줄: ' + id);
 w.switchTab('game');
 ok(d.getElementById('routine-section').classList.contains('active') && !d.querySelector('#game-section.active'), '미니게임으로 가는 길은 루틴으로 돌림');
@@ -158,20 +158,19 @@ ok(w.VFDrums.isPlaying() && drumHits > hitsBefore, '재생하면 드럼 소리�
 clickTab('pitch');
 ok(!w.VFDrums.isPlaying(), '다른 화면으로 가면 드럼 멈춤');
 clickTab('pitch');
-ok(d.getElementById('pitch-section').classList.contains('active'), '음정 탭 → 음정 체크');
-ok(seg().map(b => b.textContent).join(',') === '음정 체크,녹음 비교', '음정 탭 순서: 음정 체크 / 녹음 비교 (심화 분석은 웹처럼 숨김)');
-seg()[1].click();
-ok(d.getElementById('record-section').classList.contains('active'), '음정 탭 → 녹음 비교');
+ok(d.getElementById('record-section').classList.contains('active') && !seg().length && d.querySelector('.vf-title').textContent === '녹음', '녹음 탭 → 녹음 비교 (음정 체크는 뺌)');
+w.switchTab('pitch');
+ok(!d.getElementById('pitch-section').classList.contains('active'), '음정 체크 화면으로는 가지 않음');
 clickTab('practice');
 ok(d.getElementById('harmony-section').classList.contains('active'), '연습 탭으로 돌아오면 마지막에 본 화음 연습');
-clickTab('pitch'); seg()[0].click();
+clickTab('inst');
 
 const keys = d.querySelectorAll('.vf-p88-keys .pk');
 ok(keys.length === 88, '88건반: 건반 ' + keys.length + '개');
 ok(d.querySelectorAll('.vf-p88-keys .pk-w').length === 52, '흰 건반 52개');
 ok(d.querySelectorAll('.vf-p88-strip .sk').length === 88, '위쪽 전체 띠 88개');
 const p88 = d.getElementById('vf-p88');
-ok(p88 && d.getElementById('note-big').closest('.card').compareDocumentPosition(p88) & w.Node.DOCUMENT_POSITION_FOLLOWING, '건반은 음이름·센트 아래');
+ok(p88 && p88.closest('#piano-section'), '88건반은 악기 › 피아노에');
 
 w.dispatchEvent(new w.CustomEvent('vf:pitch', { detail: { midi: 69, cents: 4, freq: 440 } }));
 const a4 = d.querySelector('.pk[data-midi="69"]');

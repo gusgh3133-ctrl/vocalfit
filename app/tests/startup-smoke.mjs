@@ -97,11 +97,8 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
     click('.vf-seg-btn:not(.active)');
     screen('riff');
     await wait(100);
-    tab('pitch');
-    assert.equal(all('#pitch-section .pk').length,88);
-    assert.deepEqual(all('.vf-seg-btn').map(b => b.textContent),['음정 체크','녹음 비교']);
-    click('.vf-seg-btn:not(.active)');
-    screen('record');
+    tab('pitch','record');
+    assert.equal(all('.vf-seg-btn').length,0);
     tab('inst','piano');
     assert.equal(all('#piano-section .pk').length,88);
     assert.deepEqual(all('.vf-seg-btn').map(b => b.textContent),['피아노','드럼']);
@@ -109,9 +106,6 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
     screen('drum');
     assert.equal(all('#drum-section .vf-dr-list .vf-chip').length,9);
     tab('pitch','record');
-    click('.vf-seg-btn:not(.active)');
-    screen('pitch');
-    assert.equal(all('#pitch-section .pk').length,88);
     tab('more');
     assert.ok(!one('#more-section .voice-check-link') && one('#more-section [data-go="practice"]'));
     click('#more-section [data-go="settings"]');
