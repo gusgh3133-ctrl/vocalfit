@@ -16,7 +16,7 @@ if (!src || !fs.existsSync(path.join(src, 'practice.js'))) {
 }
 // 앱에서 직접 고친 부분([앱] 표시)이 있으면 덮어쓰지 않음: 웹 쪽에도 같은 변경을 넣은 뒤 --force로
 const force = process.argv.includes('--force');
-for (const f of ['practice.js', 'kono.js', 'practice.css', 'kono.css']) {
+for (const f of ['practice.js', 'kono.js', 'practice.css', 'kono.css', 'harmony.js', 'harmony.css']) {
     const p = path.join(out, f);
     if (!force && fs.existsSync(p) && fs.readFileSync(p, 'utf8').includes('[앱]')) {
         console.error(`[sync] app/src/web/${f}에 앱에서 고친 부분([앱])이 있어요. 웹에도 반영한 뒤 --force로 다시 실행하세요.`);

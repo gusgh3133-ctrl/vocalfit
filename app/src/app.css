@@ -1186,3 +1186,6 @@ html.vf-app .riff-bpm-btn.ck4.active { background: var(--ck4); color: #fff; }
 .vf-exkb-w.on span { color: #fff; }
 /* 리프 '‹ 목록' 버튼은 오른쪽으로 */
 html.vf-app .btn.riff-back-btn { order: 2; margin-left: auto; }
+/* 화음 연습: 단계·멜로디 접기 */
+#harmony-section .hm-folds .vf-rset-panel { margin-top: 10px; }
+#harmony-section .hm-folds .vf-rset-btn b { max-width: 100%; }

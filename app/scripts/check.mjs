@@ -137,7 +137,8 @@ ok(!d.body.innerHTML.includes('웜다운'), '웜다운 → 쿨다운');
 const nums = [...d.querySelectorAll('#today-section .vf-day-nums span')].map(x => x.textContent);
 ok(nums.join(',') === '연속 연습,목 컨디션 지수' && /60/.test(d.querySelector('#today-section .vf-ci b').textContent), '오늘 연습: 연속 연습 + 목 컨디션 지수 (보통 하루 → 60점)');
 ok(!d.querySelector('#routine-section > .vf-guide, #exercise-section > .vf-guide'), '루틴·발성 연습 맨 위 안내 박스 없음');
-for (const id of ['riff', 'record', 'more'])
+ok(!d.querySelector('#riff-section > .vf-guide, #record-section > .vf-guide'), '리프·녹음 맨 위 안내 박스 없음');
+for (const id of ['more'])
     ok(d.querySelector(`#${id}-section > .vf-guide p`)?.textContent.length > 10, '화면 안내 한 줄: ' + id);
 w.switchTab('game');
 ok(d.getElementById('routine-section').classList.contains('active') && !d.querySelector('#game-section.active'), '미니게임으로 가는 길은 루틴으로 돌림');
