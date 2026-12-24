@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- 시작 화면 바탕 (앱 위쪽 바와 같은 남색 #07162b) -->
+    <color name="vf_splash_bg">#07162B</color>
+</resources>

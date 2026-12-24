@@ -1,2 +1,7 @@
 node_modules/
 www/
+
+# 안드로이드 서명 키 (절대 올리지 않기, 공개 저장소)
+*.jks
+*.keystore
+keystore.properties

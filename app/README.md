@@ -42,6 +42,29 @@ npx cap open ios      # Xcode에서 내 아이폰 선택 후 ▶ (무료 Apple I
 - **스토어에 올릴 때는 꼭** `npm run bundled`로 되돌린 뒤 빌드하세요. 앱 안의 파일만 쓰는 모드입니다.
 - 무료 Apple ID로 설치한 앱은 7일 뒤 열리지 않습니다. 그때는 Xcode에서 ▶를 다시 누르면 됩니다.
 
+## 안드로이드 (맥북에서)
+
+1. [Android Studio](https://developer.android.com/studio)를 받아 설치하고, 처음 열 때 **Standard** 설치로 SDK를 받습니다.
+2. 터미널:
+
+```sh
+cd ~/vocalfit && git checkout app/capacitor-phase1 && git pull
+cd app
+npm install
+npm run bundled        # 앱 안 파일 모드 (코치 피드백·코노대결 화면 포함)
+npx cap open android   # Android Studio가 열림 → 아래쪽 진행 막대(Gradle)가 끝날 때까지 기다리기
+```
+
+3. 실행: 안드로이드 폰(설정 › 휴대전화 정보 › 빌드 번호 7번 눌러 개발자 옵션 › USB 디버깅 켜기)을 케이블로 연결하거나, Device Manager에서 가상 기기(Pixel)를 만들고 위쪽에서 고른 뒤 ▶.
+4. 스토어용 파일: Build › Generate Signed App Bundle or APK › Android App Bundle → 처음이면 **Create new** 로 서명 키(.jks)를 만들고 → release → `app/android/app/release/app-release.aab`.
+   - 서명 키 파일과 비밀번호는 저장소 밖(예: 비밀번호 관리 앱)에 따로 보관합니다. 잃어버리면 업데이트를 못 올리고 재설정 요청을 해야 합니다. `.gitignore`가 `*.jks`를 막아 둡니다.
+   - 버전: `android/app/build.gradle`의 `versionCode`(올릴 때마다 +1)와 `versionName`.
+
+- 화면 캡처 막기(FLAG_SECURE)는 release(스토어) 빌드에서만 켜집니다. ▶로 설치한 개발용 빌드는 플레이 스토어 스크린샷을 찍을 수 있습니다.
+- 마이크 권한 창 문구는 안드로이드가 정하는 고정 문구라 바꿀 수 없습니다. 앱이 권한 창 전에 보여 주는 안내로 이유를 설명합니다.
+- 알림 아이콘: `ic_stat_vocalfit` (흰색 V 파형, `python3 scripts/make-icons.py --notif`로 다시 만듦).
+- 서버는 안드로이드 출처 `https://localhost`를 이미 허용합니다(`api/_store.js`의 `APP_ORIGINS`). 녹음은 기기에 따라 m4a 또는 webm으로 올라가고, 서버는 audio/*·video/*를 받습니다.
+
 ## 코치 피드백 · 코노대결 (앱 안 화면)
 
 - 웹 main 브랜치의 화면(`practice.js`, `kono.js`와 스타일)을 `src/web/`에 가져와 앱 안 화면으로 씁니다. 서버는 웹과 같은 `https://www.vocalfitpro.com`이라 계정·글·녹음·영상이 웹과 같습니다.

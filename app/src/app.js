@@ -3334,6 +3334,13 @@
                 else App.exitApp();
             })).catch(() => {});
         }
+        // 안드로이드 아래쪽 내비게이션 막대: 하단 탭이 흰색이라 버튼을 어두운 색으로 (설정의 DARK는 위쪽 남색 바 기준)
+        if (platform === 'android') {
+            try {
+                const Bars = plugin('SystemBars');
+                if (Bars && Bars.setStyle) Promise.resolve(Bars.setStyle({ style: 'LIGHT', bar: 'NavigationBar' })).catch(() => {});
+            } catch (e) {}
+        }
         // 미리보기 자동 갱신으로 메모리에 남은 비교 녹음을 잃지 않게 한다.
         if (App) {
             let leftAt = 0;

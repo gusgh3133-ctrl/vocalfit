@@ -2,6 +2,7 @@
 
   python3 scripts/make-icons.py A|B|C|D   아이콘(고른 시안)과 시작 화면을 모두 다시 만듦
   python3 scripts/make-icons.py --splash  시작 화면만 다시 만듦 (아이콘은 그대로)
+  python3 scripts/make-icons.py --notif   안드로이드 알림 아이콘(흰색 V 파형)만 다시 만듦
 
 시안: A 흰 바탕+남색 파형 / B 남색 바탕+흰 파형 / C 연한 바탕+남색 원 안 흰 파형
       D 남색 바탕+파형으로 만든 V (12-24 케이 선택, 지금 아이콘)
@@ -82,6 +83,19 @@ def make_splash():
     for fn in os.listdir(d):
         if fn.endswith('.png'): splash(2732, 2732).save(os.path.join(d, fn))
 
+def make_notif():
+    """안드로이드 상단 알림 아이콘: 흰색 한 가지 색 + 투명 바탕이어야 해요 (안 그러면 흰 네모로 보임)"""
+    for dn, f in {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}.items():
+        s = round(24 * f); ss = 4; S = s * ss
+        im = Image.new('RGBA', (S, S), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+        n = 7; w = S * 0.86; L = (S - w) / 2; depth = S * 0.50; seg = S * 0.30
+        bw = w / (n * 1.45); gap = (w - n * bw) / (n - 1)
+        pts = [(L + bw / 2 + i * (bw + gap), depth * (1 - abs(i - 3) / 3)) for i in range(n)]
+        lo = min(y for _, y in pts) - seg / 2; hi = max(y for _, y in pts) + seg / 2; off = S / 2 - (lo + hi) / 2
+        for xc, y in pts:
+            y += off; d.rounded_rectangle([xc - bw / 2, y - seg / 2, xc + bw / 2, y + seg / 2], radius=bw / 2, fill=WHITE + (255,))
+        save(im.resize((s, s), Image.LANCZOS), f'android/app/src/main/res/drawable-{dn}/ic_stat_vocalfit.png')
+
 def make_icons(style):
     big = icon(style, 1024)
     save(big, 'resources/icon.png')
@@ -104,7 +118,9 @@ if __name__ == '__main__':
     arg = (sys.argv[1] if len(sys.argv) > 1 else '').strip()
     if arg == '--splash':
         make_splash(); print('splash ok')
+    elif arg == '--notif':
+        make_notif(); print('notif ok')
     elif arg in ('A', 'B', 'C', 'D'):
-        make_icons(arg); make_splash(); print('icons ok:', arg)
+        make_icons(arg); make_splash(); make_notif(); print('icons ok:', arg)
     else:
         print(__doc__); sys.exit(1)
