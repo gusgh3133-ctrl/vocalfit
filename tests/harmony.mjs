@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 // 화음 연습: 키 안의 음으로 화음을 만드는지, 음역이 맞는지, 화면 연결이 되어 있는지 확인한다.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -52,13 +53,15 @@ test('내가 부를 줄은 음역 안에 들어온다', () => {
 });
 
 test('화면 연결: 탭, 전체 메뉴, 화면 나갈 때 멈춤, 음정 판정 없음', () => {
-    assert.match(html, /data-screen="harmony"/);
-    assert.match(html, /switchTab\('harmony'\);closeMobMore\(\)/);
+    // 화면 이동은 앱과 같은 아래 탭(app/src/app.js)이 맡아요: 연습 › 화음 연습
+    const app = readFileSync(new URL('../app/src/app.js', import.meta.url), 'utf8');
+    assert.match(app, /harmony:\s+\{ tab: 'practice'/);
+    assert.match(app, /\['harmony', '화음 연습'\]/);
+    assert.match(app, /screen === 'harmony' && window\.harmonyInit/);
+    assert.match(app, /prevScreen === 'harmony' && screen !== 'harmony' && window\.harmonyStop/);
     assert.match(html, /<section id="harmony-section" class="section"><\/section>/);
-    assert.match(html, /tab !== 'harmony'\) globalThis\.harmonyStop/);
     assert.match(html, /src="harmony\.js"/);
     assert.match(html, /href="harmony\.css"/);
-    assert.match(html, /moreGroup = \[[^\]]*'harmony'/);
     assert.match(plus, /harmony: \{ title: '화음 연습 쓰는 법'/);
     // 음정 판정·저장·전송 없음
     assert.doesNotMatch(js, /vfGetMic|startMic|fetch\(|analyser|getPitch|autoCorrelate/);

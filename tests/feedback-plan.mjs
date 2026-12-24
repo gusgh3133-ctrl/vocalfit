@@ -138,7 +138,7 @@ test('home follows login and logout, keeps management, user cards and direct des
     const {db, ui, S, render, act} = fixture(false);
     S.posts = [{id:'fixture', nickname:'합성', createdAt:1, newComment:true}];
     const tiles = () => Array.from(ui.html.matchAll(/class="pr-tile [^"]*" data-act="(\w+)"/g), m => m[1]);
-    const regular = ['write','mine','find'];
+    const regular = ['write','mine'];   // '내 글 찾기' 칸은 앱처럼 뺐어요 (화면 자체는 남음)
     await act('home');
     assert.deepEqual(tiles(), regular);
     assert.ok(ui.html.includes('data-open="fixture"') && !ui.html.includes('pr-tips') && !ui.html.includes('녹음 잘하는 법'));

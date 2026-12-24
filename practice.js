@@ -152,7 +152,7 @@
             ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') + tile('accounts', '👥', '계정 정보', '가입한 계정 · 비밀번호 초기화', 'admin') : `
                 ${tile('write', '✏️', '피드백 신청', '글 쓰고 파일 올리기', 'main')}
                 ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : (acct() ? '내 계정으로 쓴 글' : '이 기기에 저장된 글'))}
-                ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}`}
+                ${''/* [앱] '내 글 찾기'는 뺌 (오늘 탭 '나의 피드백'과 '내 피드백'으로 충분, 2026-12-24 케이) */}`}
         </div>
         ${myList.length ? `<div class="card"><div class="card-label">📂 내 피드백</div><div class="pr-list">${myList.map(itemHtml).join('')}</div></div>` : ''}
         <div class="card pr-steps-card">
@@ -172,13 +172,7 @@
                 ${showPay() ? '<li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>' : ''}
             </ul>
             <div class="pr-class-coaches">${COACHES.map(c => `<div class="pr-class-coach"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></div>`).join('')}</div>
-            <div class="pr-class-box">
-                <div class="pr-class-box-t">${showPay() ? '1회 결제 시 받는 것' : '한 번 신청하면 받는 것'}</div>
-                <div class="pr-class-items">
-                    <span>🎼 발성 연습 루틴 5가지</span>
-                    <span>🗣 내 녹음에 대한 코치 피드백</span>
-                </div>
-            </div>
+            ${''/* [앱] 신청 시 받는 것 안내 상자는 뺌 (2026-12-24 케이) */}
             ${showPay() ? `<div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤 신청해 주세요. 가입할 때 적은 실제 이름이 <b>예약자 이름</b>과 다르면 요청 내용에 예약자 이름을 적어 주세요. 실제 이름은 코치만 봐요.</div>
             ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>` : ''}` : ''}
         </div>
@@ -196,6 +190,8 @@
     }
 
     function itemHtml(p) {
+        // [앱] 실제 이름·회원 구분은 코치 관리 화면(관리자 모드)에서만. 매니저 계정이어도 '내 글 찾기' 목록에는 닉네임만
+        const showNames = !!adminPw();
         const mine = myPosts();
         if (p.mine) mine[p.id] = true;
         const status = p.planned ? '<span class="pr-badge done">플랜 완료</span>'
@@ -204,7 +200,7 @@
             <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
                 <span class="pr-item-main">
                     <span class="pr-item-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname)}님의 피드백 요청`}</span>
-                    <span class="pr-item-meta">${esc(p.nickname)}${p.realName ? ` (${esc(p.realName)})` : ''}${p.memberType ? ` · ${esc(p.memberType)}` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
+                    <span class="pr-item-meta">${esc(p.nickname)}${showNames && p.realName ? ` (${esc(p.realName)})` : ''}${showNames && p.memberType ? ` · ${esc(p.memberType)}` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
                 </span>
                 <span class="pr-badges">
                     ${status}
@@ -730,7 +726,25 @@
             ${left <= 0 ? `<div class="pr-help">글 하나에 ${MAX_MEDIA}개까지예요.${inPost ? ' 예전 파일을 지우면 더 올릴 수 있어요.' : ''}</div>` : ''}
             ${pend}
             ${inPost && S.pending.length ? `<button class="btn btn-green" data-m="send" style="margin-top:10px;" ${S.busy ? 'disabled' : ''}>${S.busy ? '올리는 중…' : `${S.pending.length}개 올리기`}</button>` : ''}
-            ${S.progress ? `<div class="pr-help pr-progress">${esc(S.progress)}</div>` : ''}`;
+            ${S.progress ? progressView() : ''}`;
+    }
+    // [앱] 올리는 중: 진행 막대 + 퍼센트 + 취소
+    function progressView() {
+        const pct = typeof S.pct === 'number' ? S.pct : null;
+        return `<div class="pr-progress" role="status" aria-live="polite">
+            <div class="pr-progress-row"><span class="pr-progress-t">${esc(S.progress)}</span>${pct !== null ? `<b class="pr-progress-p">${pct}%</b>` : ''}</div>
+            <div class="pr-bar"><i style="width:${pct !== null ? pct : 4}%"></i></div>
+            ${upAbort ? '<button type="button" class="btn pr-mini pr-cancel" data-m="cancel">올리기 취소</button>' : ''}
+        </div>`;
+    }
+    function setProgress(label, pct) {
+        S.progress = label; S.pct = pct;
+        const el = document.querySelector('#pr-media .pr-progress');
+        if (!el) return renderMedia();
+        el.querySelector('.pr-progress-t').textContent = label;
+        const b = el.querySelector('.pr-progress-p');
+        if (b) b.textContent = pct + '%'; else return renderMedia();
+        const bar = el.querySelector('.pr-bar i'); if (bar) bar.style.width = pct + '%';
     }
     function renderMedia() {
         const box = document.getElementById('pr-media');
@@ -757,35 +771,42 @@
 
     // ── 올리기 (브라우저 → 저장소 직접) ──
     let blobClient = null;
+    let upAbort = null;   // [앱] 올리기 취소용
     async function uploadPending(id, pw) {
         if (!S.pending.length) return;
         if (!blobClient) blobClient = await import('/vendor/blob-client.js');
         const items = S.pending.slice();
         let done = 0, post = null;
+        upAbort = new AbortController();
+        try {
         for (const m of items) {
             const path = `practice/voices/${id}/${Date.now().toString(36)}.${extOf(m.name, m.type)}`;
             const file = m.blob.type ? m.blob : new Blob([m.blob], { type: m.type });
-            const label = `${done + 1}/${items.length} 올리는 중`;
-            S.progress = label + '…'; renderMedia();
+            const label = items.length > 1 ? `파일 ${done + 1}/${items.length} 올리는 중` : '파일 올리는 중';
+            S.progress = label; S.pct = 0; renderMedia();
             const r = await blobClient.upload(path, file, {
+                abortSignal: upAbort.signal,
                 access: 'private', handleUploadUrl: '/api/upload', contentType: m.type,
                 clientPayload: JSON.stringify({ id, password: pw, token: acctToken(), kind: m.kind === 'coach' ? 'coach' : 'student' }),
                 multipart: m.size > 8 * 1024 * 1024,
-                onUploadProgress: ev => {
-                    const el = document.querySelector('#pr-media .pr-progress');
-                    if (el) el.textContent = `${label} ${Math.round(ev.percentage)}%`;
-                },
+                onUploadProgress: ev => setProgress(label, Math.min(99, Math.round(ev.percentage))),
             });
+            setProgress(label, 100);
             post = (await call({ action: 'addVoice', id, password: pw, key: r.pathname, name: m.name, type: m.type, kind: m.kind })).post;
             URL.revokeObjectURL(m.url);
             S.pending.splice(S.pending.indexOf(m), 1);
             done++;
         }
+        } catch (e) {
+            if (upAbort && upAbort.signal.aborted) throw Object.assign(new Error(done ? `올리기를 취소했어요. ${done}개는 이미 올라갔어요.` : '올리기를 취소했어요.'), { cancelled: true });
+            throw e;
+        } finally { upAbort = null; S.pct = null; }
         S.progress = '';
         return post;
     }
     function uploadError(e) {
         const t = String(e && e.message || '');
+        if (e && e.cancelled) return t;
         if (/비밀번호|개까지|없는 글|잘못/.test(t)) return t;
         if (/content type|contentType/i.test(t)) return '소리나 동영상 파일만 올릴 수 있어요.';
         if (/size|large|exceed/i.test(t)) return '파일이 너무 커요. 200MB 이하로 올려 주세요.';
@@ -813,6 +834,7 @@
         if (!box) return;
         box.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
             const m = b.dataset.m;
+            if (m === 'cancel') { if (upAbort) upAbort.abort(); return; }
             if (m === 'remove') { const it = S.pending.splice(+b.dataset.i, 1)[0]; if (it) URL.revokeObjectURL(it.url); renderMedia(); }
             else if (m === 'send') {
                 S.busy = true; S.msg = ''; showMsg(); renderMedia();
@@ -1019,6 +1041,15 @@
 
     // 로그인·로그아웃하면 목록·신청서를 다시 그림
     window.addEventListener('vf-account', () => { if (S.view === 'write') render(); else if (S.view === 'home' || S.view === 'list') loadList(S.view); });
+
+    // [앱] 녹음 화면의 녹음을 글쓰기에 붙여서 열기 (올리기는 글을 보낼 때, 진행률·취소 그대로)
+    window.vfPracticeAttach = function (file) {
+        S.view = 'write'; S.msg = '';
+        if (!Object.keys(S.draft).length) S.draft = loadDraft();
+        addPending(file);
+        render();
+        try { document.getElementById('pr-media')?.scrollIntoView({ block: 'center', behavior: 'smooth' }); } catch (e) {}
+    };
 
     // 탭 진입 시 목록 새로고침
     window.practiceInit = function () {

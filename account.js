@@ -315,7 +315,7 @@
             </details>
             <div class="ac-msg" id="ac-me-msg" hidden></div>
             <button class="ac-btn main" data-a="logout">로그아웃</button>
-            <div class="ac-help" style="margin-top:12px;">탈퇴(계정 삭제)를 원하면 코치에게 말해 주세요.</div>`);
+            <div class="ac-help" style="margin-top:12px;">탈퇴(계정 삭제)는 더보기 › 설정 › 보컬핏 계정에서 요청할 수 있어요.</div>`);
         const m = t => { const e = s.querySelector('#ac-me-msg'); e.hidden = !t; e.textContent = t; };
         const v = id => (s.querySelector(id) || {}).value || '';
         s.querySelector('[data-x]').onclick = closeSheet;
@@ -326,10 +326,7 @@
             try { const r = await call({ action: 'changePw', token, password: v('#ac-old'), newPassword: v('#ac-new') }); setSession(r.token, r.user); closeSheet(); toast('비밀번호를 바꿨어요.'); }
             catch (e) { if (e.status === 401) return expire(); m(e.message); }
         };
-        s.querySelector('[data-a=logout]').onclick = async () => {
-            try { await call({ action: 'logout', token }); } catch {}
-            closeSheet(); setSession('', null); showGate();
-        };
+        s.querySelector('[data-a=logout]').onclick = logout;
     }
 
     // ═══════════ 코치 화면: 학생 계정 목록·비밀번호 초기화 ═══════════
@@ -404,6 +401,11 @@
         });
     }
 
+    async function logout() {
+        try { await call({ action: 'logout', token }); } catch {}
+        closeSheet(); setSession('', null); showGate();
+    }
+    function showLogin() { if (inApp) return; G.mode = 'login'; G.msg = ''; showGate(); }
     function expire() { closeSheet(); setSession('', null); G.msg = '로그인이 만료됐어요. 다시 로그인해 주세요.'; G.mode = 'login'; showGate(); }
 
     // 사이트의 다른 관리 화면(루틴 편집·코노대결·개인 피드백)도 계정으로 확인되게 토큰을 붙여 보내요
@@ -427,7 +429,7 @@
         token: () => token,
         user: () => user,
         openMe, openCoach,
-        expire,
+        expire, logout, showLogin,
     };
 
     // ═══════════ 시작 ═══════════
