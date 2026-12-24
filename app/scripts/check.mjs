@@ -31,7 +31,7 @@ ok(!fs.existsSync(path.join(www, 'routine-admin.js')) && !html.includes('routine
 ok(!fs.existsSync(path.join(www, 'practice.js')) && !html.includes('"practice.js"'), '이 브랜치의 예전 피드백 파일은 빼고');
 const SERVER = 'https://www.vocalfitpro.com';
 const webJs = {};
-for (const f of ['pron.js', 'practice.js', 'kono.js', 'vendor/blob-client.js', 'practice.css', 'kono.css']) {
+for (const f of ['pron.js', 'practice.js', 'kono.js', 'harmony.js', 'harmony.css', 'vendor/blob-client.js', 'practice.css', 'kono.css']) {
     const p = path.join(www, 'app/web', f);
     ok(fs.existsSync(p), '코치 피드백·코노대결 화면 파일 들어감: app/web/' + f);
     if (f.endsWith('.js')) webJs[f] = fs.readFileSync(p, 'utf8');
@@ -57,11 +57,16 @@ w.scrollTo = () => {};
 w.HTMLElement.prototype.scrollTo = function (o) { if (o && typeof o.left === 'number') this.scrollLeft = o.left; };
 Object.defineProperty(w.HTMLElement.prototype, 'clientWidth', { get() { return this.classList && this.classList.contains('vf-p88-wrap') ? 360 : 0; } });
 w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-class FakeNode { connect() { return this; } disconnect() {} }
+class FakeNode { connect(n) { return n || this; } disconnect() {} }
+let drumHits = 0;
+const param = () => ({ value: 0, setValueAtTime() {}, exponentialRampToValueAtTime() {}, linearRampToValueAtTime() {} });
 w.AudioContext = w.webkitAudioContext = class extends FakeNode {
     constructor() { super(); this.state = 'suspended'; this.sampleRate = 48000; this.currentTime = 0; this.destination = new FakeNode(); }
-    resume() { return Promise.resolve(); } createGain() { return Object.assign(new FakeNode(), { gain: { value: 1 } }); }
-    createBuffer() { return {}; } createBufferSource() { return Object.assign(new FakeNode(), { start() {} }); }
+    resume() { this.state = 'running'; return Promise.resolve(); } createGain() { return Object.assign(new FakeNode(), { gain: param() }); }
+    createBuffer(ch, len) { const d = new Float32Array(len || 1); return { getChannelData: () => d }; }
+    createBufferSource() { drumHits++; return Object.assign(new FakeNode(), { start() {}, stop() {} }); }
+    createOscillator() { drumHits++; return Object.assign(new FakeNode(), { type: '', frequency: param(), start() {}, stop() {} }); }
+    createBiquadFilter() { return Object.assign(new FakeNode(), { type: '', frequency: param(), Q: param() }); }
 };
 
 let gumCalls = 0;
@@ -82,8 +87,9 @@ w.fetch = (url, init = {}) => {
 // Tone.js는 실제 오디오가 필요해서 빼고, 가짜 Tone 객체를 넣음
 const toneStub = 'window.Tone = new Proxy({}, { get: () => function(){ return new Proxy({}, { get: () => () => {} }); } });';
 const scripts = [toneStub, ...inline,
-    webJs['pron.js'], webJs['practice.js'], webJs['kono.js'],
+    webJs['pron.js'], webJs['practice.js'], webJs['kono.js'], fs.readFileSync(path.join(www, 'app/web/harmony.js'), 'utf8'),
     fs.readFileSync(path.join(www, 'app/piano88.js'), 'utf8'),
+    fs.readFileSync(path.join(www, 'app/drums.js'), 'utf8'),
     fs.readFileSync(path.join(www, 'app/app.js'), 'utf8')];
 for (const s of scripts) {
     try { w.eval(s); } catch (e) { errors.push(e.message); }
@@ -94,7 +100,7 @@ await new Promise(r => setTimeout(r, 300));
 const d = w.document;
 ok(errors.length === 0, '실행 오류 없음' + (errors.length ? ' → ' + errors.slice(0, 3).join(' | ') : ''));
 const tabs = [...d.querySelectorAll('.vf-tabbar .vf-tab')].map(b => b.textContent.trim());
-ok(tabs.join(',') === '오늘,루틴,연습,음정,더보기', '하단 탭 5개: ' + tabs.join(' · '));
+ok(tabs.join(',') === '오늘,루틴,연습,음정,악기,더보기', '하단 탭 6개: ' + tabs.join(' · '));
 ok(d.getElementById('today-section').classList.contains('active'), '첫 화면은 오늘');
 ok(d.querySelectorAll('#today-section .vf-tut-list li').length === 5 && d.querySelector('.vf-tut-n').textContent === '0/5', '오늘: 처음 5단계 체크리스트 0/5');
 ok(!!d.querySelector('#today-section .vf-cond') && !d.querySelector('#routine-section .vf-cond') && !!d.querySelector('#routine-section .vf-cond-mini'), '목 상태 고르기는 오늘 화면, 루틴에는 한 줄 요약');
@@ -115,17 +121,40 @@ const clickTab = id => d.querySelector(`.vf-tab[data-tab="${id}"]`).click();
 clickTab('practice');
 ok(d.getElementById('exercise-section').classList.contains('active'), '연습 탭 → 발성 연습');
 const seg = () => [...d.querySelectorAll('.vf-seg .vf-seg-btn')];
-ok(seg().map(b => b.textContent).join(',') === '발성 연습,리프', '연습 탭 위쪽 전환: 발성 연습 / 리프');
+ok(seg().map(b => b.textContent).join(',') === '발성 연습,리프,화음 연습', '연습 탭 위쪽 전환: 발성 연습 / 리프 / 화음 연습');
 seg()[1].click();
 ok(d.getElementById('riff-section').classList.contains('active'), '리프로 전환');
 ok(d.querySelector('.vf-riff-lv .active')?.dataset.lv === '1', '리프는 처음에 입문만');
+seg()[2].click();
+await new Promise(r => setTimeout(r, 30));
+ok(d.getElementById('harmony-section').classList.contains('active') && d.getElementById('harmony-section').textContent.includes('3도'), '화음 연습 화면 (웹 화음 연습을 앱 안에)');
+// 악기 탭: 피아노(88건반을 음정 화면과 같이 씀) · 드럼
+clickTab('inst');
+ok(d.getElementById('piano-section').classList.contains('active') && d.querySelectorAll('#piano-section .pk').length === 88, '악기 탭 → 피아노 (88건반)');
+ok(seg().map(b => b.textContent).join(',') === '피아노,드럼', '악기 탭 위쪽 전환: 피아노 / 드럼');
+seg()[1].click();
+const drum = d.getElementById('drum-section');
+const drumNames = [...drum.querySelectorAll('.vf-dr-list .vf-chip')].map(b => b.textContent).join(',');
+ok(drum.classList.contains('active') && drumNames === '4비트,8비트,16비트,락,발라드,디스코,셔플,스윙,왈츠', '드럼 리듬: ' + drumNames);
+drum.querySelector('[data-dr="swing"]').click();
+ok(drum.querySelector('.vf-dr-bpm b').textContent === '120' && drum.querySelectorAll('.vf-dr-dot').length === 4, '스윙 고르면 기본 빠르기 120, 4박');
+drum.querySelector('[data-bpm="5"]').click();
+ok(drum.querySelector('.vf-dr-bpm b').textContent === '125', '+5로 빠르기 올림');
+drum.querySelector('[data-dr="waltz"]').click();
+ok(drum.querySelectorAll('.vf-dr-dot').length === 3, '왈츠는 3박');
+const hitsBefore = drumHits;
+drum.querySelector('.vf-dr-play').click();
+for (let i = 0; i < 80 && !(w.VFDrums.isPlaying() && drumHits > hitsBefore); i++) await new Promise(r => setTimeout(r, 50));
+ok(w.VFDrums.isPlaying() && drumHits > hitsBefore, '재생하면 드럼 소리를 예약');
+clickTab('pitch');
+ok(!w.VFDrums.isPlaying(), '다른 화면으로 가면 드럼 멈춤');
 clickTab('pitch');
 ok(d.getElementById('pitch-section').classList.contains('active'), '음정 탭 → 음정 체크');
 ok(seg().map(b => b.textContent).join(',') === '음정 체크,녹음 비교', '음정 탭 순서: 음정 체크 / 녹음 비교 (심화 분석은 웹처럼 숨김)');
 seg()[1].click();
 ok(d.getElementById('record-section').classList.contains('active'), '음정 탭 → 녹음 비교');
 clickTab('practice');
-ok(d.getElementById('riff-section').classList.contains('active'), '연습 탭으로 돌아오면 마지막에 본 리프');
+ok(d.getElementById('harmony-section').classList.contains('active'), '연습 탭으로 돌아오면 마지막에 본 화음 연습');
 clickTab('pitch'); seg()[0].click();
 
 const keys = d.querySelectorAll('.vf-p88-keys .pk');

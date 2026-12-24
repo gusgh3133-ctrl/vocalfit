@@ -71,6 +71,7 @@
         routine: svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),
         practice: svg('<rect x="3" y="4" width="18" height="16" rx="1.5"/><path d="M8 4v10M12 4v10M16 4v10M6.5 14h3M10.5 14h3M14.5 14h3"/>'),
         pitch: svg('<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M5 10a7 7 0 0 0 14 0M12 17v5M8 22h8"/>'),
+        inst: svg('<ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3M15 2.5l-3.5 4.5M9 2.5l3.5 4.5"/>'),
         more: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
         selfcheck: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
         kono: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4v4h-4z"/>'),
@@ -95,6 +96,9 @@
         routine:     { tab: 'routine',  title: '보컬 루틴', kicker: 'DAILY ROUTINE' },
         exercise:    { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
         riff:        { tab: 'practice', title: '연습', seg: 'practice', kicker: 'PRACTICE' },
+        harmony:     { tab: 'practice', title: '연습', seg: 'practice', kicker: 'HARMONY' },
+        piano:       { tab: 'inst',     title: '악기', seg: 'inst', kicker: 'PIANO' },
+        drum:        { tab: 'inst',     title: '악기', seg: 'inst', kicker: 'DRUMS' },
         pitch:       { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
         spectrogram: { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'PITCH CHECK' },
         record:      { tab: 'pitch',    title: '음정', seg: 'pitch', kicker: 'RECORDING' },
@@ -108,19 +112,22 @@
         kono:        { tab: 'more',     title: '코노대결', back: true, kicker: 'KONO BATTLE' },
     };
     const SEGS = {
-        practice: [['exercise', '발성 연습'], ['riff', '리프']],
+        practice: [['exercise', '발성 연습'], ['riff', '리프'], ['harmony', '화음 연습']],
         pitch: [['pitch', '음정 체크'], ['record', '녹음 비교']],
+        inst: [['piano', '피아노'], ['drum', '드럼']],
     };
     const TABS = [
         ['today', '오늘', 'today'],
         ['routine', '루틴', 'routine'],
         ['practice', '연습', 'exercise'],
         ['pitch', '음정', 'pitch'],
+        ['inst', '악기', 'piano'],
         ['more', '더보기', 'more'],
     ];
-    const lastInTab = { practice: 'exercise', pitch: 'pitch', more: 'more' };
+    const lastInTab = { practice: 'exercise', pitch: 'pitch', inst: 'piano', more: 'more' };
 
     let appbar, tabbar, current = 'today';
+    let p88Home = null;   // 음정 화면에서 88건반이 있던 자리 (악기 › 피아노로 옮겼다가 돌려놓음)
 
     function el(html) {
         const t = document.createElement('template');
@@ -171,6 +178,8 @@
         host.insertBefore(el('<section id="history-section" class="section"></section>'), firstSection);
         host.insertBefore(buildGlossary(), firstSection);
         host.insertBefore(buildLesson(), firstSection);
+        host.insertBefore(buildPiano(), firstSection);
+        host.insertBefore(buildDrum(), firstSection);
 
         // 88건반은 음이름·센트 카드 바로 아래
         const pitchCards = document.querySelectorAll('#pitch-section > .card');
@@ -178,6 +187,7 @@
             const holder = document.createElement('div');
             pitchCards[1].after(holder);
             window.VFPiano88.mount(holder);
+            p88Home = holder;
         }
     }
 
@@ -216,7 +226,17 @@
             b.setAttribute('aria-selected', on);
         });
         window.scrollTo(0, 0);
-        if (screen === 'pitch' && window.VFPiano88) requestAnimationFrame(() => window.VFPiano88.refresh());
+        // 88건반 하나를 음정 화면과 악기 › 피아노 화면이 같이 써요
+        const p88 = document.getElementById('vf-p88');
+        if (p88) {
+            const slot = screen === 'piano' ? document.getElementById('vf-piano-slot') : (screen === 'pitch' ? p88Home : null);
+            if (slot && p88.parentNode !== slot) slot.appendChild(p88);
+        }
+        if ((screen === 'pitch' || screen === 'piano') && window.VFPiano88) requestAnimationFrame(() => window.VFPiano88.refresh());
+        // 화음 연습: 웹 switchTab에 없는 화면이라 여기서 시작·정지
+        if (screen === 'harmony' && window.harmonyInit) window.harmonyInit();
+        if (prevScreen === 'harmony' && screen !== 'harmony' && window.harmonyStop) window.harmonyStop();
+        if (screen !== 'drum' && window.VFDrums) window.VFDrums.stop();
         if (screen === 'history') renderHistory();
         if (screen === 'today') { renderTutorial(); renderTodaySummary(); }
         // 코노대결: 웹의 switchTab에는 없는 화면이라 여기서 시작
@@ -231,6 +251,28 @@
             orig(tab);
             updateChrome(tab);
         };
+    }
+
+    // ───────────────────────── 악기: 피아노 · 드럼 ─────────────────────────
+    function buildPiano() {
+        return el(`<section id="piano-section" class="section">
+            <div class="card vf-hero">
+                <div class="card-label"><span class="vf-kicker">${ICON.wave}<span>PIANO</span></span></div>
+                <div>건반을 누르면 피아노 소리가 나요. <strong>두 손가락으로 벌리거나 오므려</strong> 건반 크기를 바꾸고, 위쪽 띠를 눌러 옥타브를 옮겨요.</div>
+            </div>
+            <div id="vf-piano-slot"></div>
+        </section>`);
+    }
+    function buildDrum() {
+        const s = el(`<section id="drum-section" class="section">
+            <div class="card vf-hero">
+                <div class="card-label"><span class="vf-kicker">${ICON.wave}<span>DRUMS</span></span></div>
+                <div>리듬을 고르고 빠르기를 맞춘 뒤 <strong>재생</strong>을 누르면 드럼이 반복돼요. 박자에 맞춰 노래해 보세요.</div>
+            </div>
+        </section>`);
+        if (window.VFDrums) window.VFDrums.mount(s);
+        else s.appendChild(el('<div class="card"><p class="vf-p">드럼은 앱 안 버전에서만 나와요.</p></div>'));
+        return s;
     }
 
     // ───────────────────────── 더보기 / 설정 / 앱 정보 ─────────────────────────

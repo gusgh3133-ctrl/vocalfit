@@ -60,11 +60,11 @@ for (const f of ['practice', 'routine-admin']) {
     html = replaceOnce(html, new RegExp(`<script src="${f}\\.js"></script>\\n?`), '', f + '.js');
 }
 html = replaceOnce(html, '<link rel="stylesheet" href="app/app.css">',
-    '<link rel="stylesheet" href="app/web/practice.css">\n    <link rel="stylesheet" href="app/web/kono.css">\n    <link rel="stylesheet" href="app/app.css">', '앱 화면 스타일');
+    '<link rel="stylesheet" href="app/web/practice.css">\n    <link rel="stylesheet" href="app/web/kono.css">\n    <link rel="stylesheet" href="app/web/harmony.css">\n    <link rel="stylesheet" href="app/app.css">', '앱 화면 스타일');
 html = replaceOnce(html, '<section id="practice-section" class="section"></section>',
-    '<section id="practice-section" class="section"></section>\n    <section id="kono-section" class="section"></section>', '피드백 화면 자리');
+    '<section id="practice-section" class="section"></section>\n    <section id="kono-section" class="section"></section>\n    <section id="harmony-section" class="section"></section>', '피드백 화면 자리');
 html = replaceOnce(html, '<script src="app/piano88.js"></script>',
-    '<script src="app/web/pron.js"></script>\n<script src="app/web/practice.js"></script>\n<script src="app/web/kono.js"></script>\n<script src="app/piano88.js"></script>', '앱 화면 스크립트');
+    '<script src="app/web/pron.js"></script>\n<script src="app/web/practice.js"></script>\n<script src="app/web/kono.js"></script>\n<script src="app/web/harmony.js"></script>\n<script src="app/piano88.js"></script>\n<script src="app/drums.js"></script>', '앱 화면 스크립트');
 
 // 남은 외부 스크립트·스타일이 없어야 오프라인에서 동작
 const external = [...html.matchAll(/<(script|link)[^>]+(src|href)="(https?:[^"]+)"/g)].map(m => m[3]);
@@ -94,7 +94,7 @@ for (const m of html.matchAll(/([A-G]s?\d):\s*'([A-G]s?\d)\.mp3'/g)) {
 if (wanted.length < 10) throw new Error('[build] 피아노 샘플을 찾지 못함');
 
 // 앱 전용 파일
-for (const f of ['app.css', 'piano88.js']) fs.copyFileSync(path.join(appDir, 'src', f), path.join(www, 'app', f));
+for (const f of ['app.css', 'piano88.js', 'drums.js']) fs.copyFileSync(path.join(appDir, 'src', f), path.join(www, 'app', f));
 const policy = fs.readFileSync(path.join(appDir, 'src/privacy.html'), 'utf8').trim();
 if (!policy.includes('mailto:vocalfit@naver.com') || /<(?:script|iframe|form)\b/i.test(policy)) {
     throw new Error('[build] 앱에 포함할 개인정보처리방침을 확인해 주세요.');
@@ -115,7 +115,7 @@ fs.writeFileSync(path.join(www, 'app/web/practice.js'), practiceJs);
 let konoJs = fs.readFileSync(path.join(webDir, 'kono.js'), 'utf8');
 konoJs = replaceOnce(konoJs, "(window.VF_KONO_API || '/api/kono')", `'${SERVER}/api/kono'`, '코노대결 서버 주소');
 fs.writeFileSync(path.join(www, 'app/web/kono.js'), konoJs);
-for (const f of ['practice.css', 'kono.css', 'pron.js', 'vendor/blob-client.js']) fs.copyFileSync(path.join(webDir, f), path.join(www, 'app/web', f));
+for (const f of ['practice.css', 'kono.css', 'harmony.js', 'harmony.css', 'pron.js', 'vendor/blob-client.js']) fs.copyFileSync(path.join(webDir, f), path.join(www, 'app/web', f));
 // 앱 안에서는 상대 주소(/api/...)가 앱 자신을 가리켜서 동작하지 않음 → 남아 있으면 빌드를 멈춤
 if (/['"`]\/(?:api|vendor)\//.test(practiceJs + konoJs)) throw new Error('[build] 피드백·코노대결에 상대 서버 주소가 남아 있음');
 

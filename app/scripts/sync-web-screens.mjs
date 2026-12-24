@@ -1,4 +1,4 @@
-// 웹(main 브랜치)의 코치 피드백·코노대결 화면을 앱에 가져온다.
+// 웹(main 브랜치)의 코치 피드백·코노대결·화음 연습 화면을 앱에 가져온다.
 //   node scripts/sync-web-screens.mjs <main 브랜치를 받아 둔 폴더>
 // 가져온 파일은 app/src/web/ 에 그대로 두고, 빌드(build-www.mjs)할 때 서버 주소만 바꿔 넣는다.
 // 서버(vocalfitpro.com)는 웹과 앱이 같이 써요. 계정·글·영상이 같아요.
@@ -15,7 +15,7 @@ if (!src || !fs.existsSync(path.join(src, 'practice.js'))) {
     process.exit(1);
 }
 fs.mkdirSync(path.join(out, 'vendor'), { recursive: true });
-for (const f of ['practice.js', 'practice.css', 'kono.js', 'kono.css']) fs.copyFileSync(path.join(src, f), path.join(out, f));
+for (const f of ['practice.js', 'practice.css', 'kono.js', 'kono.css', 'harmony.js', 'harmony.css']) fs.copyFileSync(path.join(src, f), path.join(out, f));
 fs.copyFileSync(path.join(src, 'vendor/blob-client.js'), path.join(out, 'vendor/blob-client.js'));
 
 // 코치가 연습 플랜을 적을 때 쓰는 발음 목록(window.vfPron). 웹에서는 루틴 편집 파일 안에 있는데,

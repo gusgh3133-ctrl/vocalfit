@@ -897,3 +897,21 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 .vf-policy-body th, .vf-policy-body td { border: 1px solid var(--border); padding: 6px 7px; vertical-align: top; text-align: left; overflow-wrap: anywhere; }
 .vf-policy-body th { background: rgba(0,0,0,.04); font-weight: 700; }
 .vf-policy-foot { font-size: .85rem; color: var(--muted); margin-top: 18px; }
+
+/* ── 악기 › 드럼 (drums.js) ── */
+.vf-drums .vf-dr-list { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.vf-drums .vf-dr-list .vf-chip { flex: none; }
+.vf-drums .vf-dr-desc { margin: 10px 0 0; }
+.vf-drums .vf-dr-bpm { text-align: center; font-size: .9rem; color: var(--text2); margin: 2px 0 10px; }
+.vf-drums .vf-dr-bpm b { font-size: 2.2rem; color: var(--text); font-variant-numeric: tabular-nums; margin-right: 4px; }
+.vf-drums .vf-dr-tempo { display: flex; align-items: center; gap: 8px; }
+.vf-drums .vf-dr-tempo .btn { width: auto; min-width: 56px; margin: 0; }
+.vf-drums .vf-dr-slider { flex: 1; min-width: 0; accent-color: var(--purple); }
+.vf-drums .vf-dr-tap { margin-top: 10px; }
+.vf-drums .vf-dr-vol { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-size: .85rem; color: var(--text2); }
+.vf-drums .vf-dr-vol input { flex: 1; accent-color: var(--purple); }
+.vf-drums .vf-dr-dots { display: flex; justify-content: center; gap: 14px; margin: 18px 0 14px; }
+.vf-drums .vf-dr-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--purple); opacity: .35; transition: opacity .06s, background .06s; }
+.vf-drums .vf-dr-dot.on { background: var(--purple); opacity: 1; }
+.vf-drums .vf-dr-play.is-on { background: #8a1f2b; border-color: #8a1f2b; }
+.vf-drums .vf-dr-note { margin-top: 10px; font-size: .8rem; color: var(--muted); text-align: center; }

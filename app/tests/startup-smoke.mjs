@@ -13,7 +13,7 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
     const asset = path => readFile(new URL((native ? '../www/' : '../../student-release/student-web/') + path, import.meta.url));
     const base = native ? 'capacitor://localhost/' : 'https://student-test.invalid/';
     const files = new Map(), prefs = new Map(), denied = [], errors = [];
-    for (const path of ['app/app.css','app/app.js','app/piano88.js']) files.set(base + path, await asset(path));
+    for (const path of ['app/app.css','app/app.js','app/piano88.js','app/drums.js']) files.set(base + path, await asset(path));
     // Same-folder web files the bundled page links to (vf-plus, first-warmup, pitch-piano ...),
     // plus the coach feedback and kono screens taken from the web (app/web/).
     const page = (await asset('index.html')).toString();
@@ -84,7 +84,7 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
         assert.ok(one('link[rel=manifest]'));
         assert.ok(one('meta[http-equiv="Content-Security-Policy"]'));
     }
-    assert.deepEqual(all('.vf-tab').map(b => b.dataset.tab), ['today','routine','practice','pitch','more']);
+    assert.deepEqual(all('.vf-tab').map(b => b.dataset.tab), ['today','routine','practice','pitch','inst','more']);
     screen('today');
     for (let i = 0; i < 4; i++) {
         assert.equal(one('.vf-intro-step:not([hidden])').dataset.step,String(i));
@@ -102,6 +102,16 @@ for (const {width,native} of builds) test((native ? 'bundled iOS '+width : 'web 
     assert.deepEqual(all('.vf-seg-btn').map(b => b.textContent),['음정 체크','녹음 비교']);
     click('.vf-seg-btn:not(.active)');
     screen('record');
+    tab('inst','piano');
+    assert.equal(all('#piano-section .pk').length,88);
+    assert.deepEqual(all('.vf-seg-btn').map(b => b.textContent),['피아노','드럼']);
+    click('.vf-seg-btn:not(.active)');
+    screen('drum');
+    assert.equal(all('#drum-section .vf-dr-list .vf-chip').length,9);
+    tab('pitch','record');
+    click('.vf-seg-btn:not(.active)');
+    screen('pitch');
+    assert.equal(all('#pitch-section .pk').length,88);
     tab('more');
     assert.ok(!one('#more-section .voice-check-link') && one('#more-section [data-go="practice"]'));
     click('#more-section [data-go="settings"]');
