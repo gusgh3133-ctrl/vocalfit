@@ -2044,6 +2044,7 @@ async function vfEnsureCtx() {
                 piano = null;
                 pianoReady = false;
                 pianoLoadFailed = false;
+                pianoLateSampler = null;
                 try { pianoOutput?.dispose(); } catch(_) {}
                 pianoOutput = null;
                 console.log('[VF] ⚠️ Piano 리셋 — 올바른 context로 재초기화 예정');
@@ -2487,6 +2488,8 @@ const FEMALE_KEYS_DESC = (function(){
 // credit in the footer and assets/grand-piano/NOTICE.txt.
 let pianoOutput = null;
 let pianoLoadFailed = false;
+let pianoLateSampler = null;   // [앱] 8초 안에 못 불러오면 기본 음색으로 먼저 재생하고, 샘플은 뒤에서 계속 불러와 준비되면 바꿔 씀
+let pianoRetried = false;
 const pianoGainFor = dial => dial - 29;
 const pianoFiles = {
                 A0:'A0.mp3',  A1:'A1.mp3',  A2:'A2.mp3',  A3:'A3.mp3',
@@ -2502,7 +2505,9 @@ function pianoShowReady(sampled) {
     pianoReady = true;
     document.getElementById('piano-prog').style.width = '100%';
     const msg = document.getElementById('piano-msg');
-    msg.textContent = sampled ? '그랜드피아노 준비 완료' : '피아노 음원을 불러오지 못해 기본 음색으로 재생합니다.';
+    // [앱] 기본 음색으로 바뀌어도 사용자에게 문구는 띄우지 않음
+    msg.textContent = sampled ? '그랜드피아노 준비 완료' : '';
+    if (!sampled) { msg.style.display = 'none'; const bar = document.querySelector('.progress-bar'); if (bar) bar.style.display = 'none'; }
     document.getElementById('ex-status').textContent = '발성 연습을 시작하세요';
     if (sampled) setTimeout(() => {
         if (pianoReady && !pianoLoadFailed) {
@@ -2529,8 +2534,18 @@ function initPiano() {
             baseUrl: new URL('./assets/grand-piano/', document.baseURI).href,
             volume: pianoGainFor(pianoVolume),
             release: 0.38,
-            onload: () => { if (piano === sampled && !pianoLoadFailed) pianoShowReady(true); },
-            onerror: () => { if (piano === sampled) pianoLoadFailed = true; },
+            onload: () => {
+                if (piano === sampled && !pianoLoadFailed) pianoShowReady(true);
+                else if (pianoLateSampler === sampled) {          // [앱] 늦게 다 불러왔으면 그랜드피아노로 바꿈
+                    const synth = piano; piano = sampled; pianoLateSampler = null; pianoLoadFailed = false;
+                    try { synth?.releaseAll?.(); synth?.dispose?.(); } catch(e) {}
+                }
+            },
+            onerror: () => {
+                if (piano === sampled) pianoLoadFailed = true;
+                // [앱] 한 번 더 시도 (일시적으로 파일을 못 읽은 경우)
+                if (!pianoRetried && (piano === sampled || pianoLateSampler === sampled)) { pianoRetried = true; setTimeout(retryPianoSamples, 1500); }
+            },
         });
         piano = sampled;
         sampled.connect(pianoOutput);
@@ -2539,10 +2554,28 @@ function initPiano() {
         pianoLoadFailed = true;
     }
 }
+function retryPianoSamples() {
+    if (!pianoOutput || (piano instanceof Tone.Sampler && pianoReady)) return;
+    try {
+        const s2 = new Tone.Sampler({
+            urls: pianoFiles,
+            baseUrl: new URL('./assets/grand-piano/', document.baseURI).href,
+            volume: pianoGainFor(pianoVolume), release: 0.38,
+            onload: () => {
+                const old = piano; piano = s2; pianoLateSampler = null; pianoLoadFailed = false;
+                if (old && old !== s2) { try { old.releaseAll?.(); old.dispose(); } catch(e) {} }
+                if (!pianoReady) pianoShowReady(true);
+            },
+        });
+        s2.connect(pianoOutput);
+    } catch(e) {}
+}
 function usePianoFallback() {
     const old = piano;
     piano = null;
-    try { old?.dispose(); } catch(e) {}
+    // [앱] 아직 불러오는 중인 샘플은 버리지 않고 계속 불러옴 (준비되면 onload에서 바꿈)
+    if (old instanceof Tone.Sampler && !pianoLoadFailed) pianoLateSampler = old;
+    else { try { old?.dispose(); } catch(e) {} }
     piano = new Tone.PolySynth(Tone.Synth, {
         oscillator: { type: 'triangle8' },
         envelope: { attack: .02, decay: .6, sustain: .35, release: .45 },
