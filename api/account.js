@@ -2,7 +2,7 @@
 // signup · login · me · logout · changePw · (코치) adminList · adminReset · adminDelete
 import { kv, kvPipe } from './_kv.js';
 import { isAdmin, sleep, readBody, send } from './_store.js';
-import { kvReady, TYPES, uKey, nKey, sKey, IDS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
+import { kvReady, TYPES, PURPOSES, uKey, nKey, sKey, IDS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
     getUser, putUser, newSession, sessionUser, publicUser, clientIp, adminByToken, isOwnerUser, RESET_PASSWORD } from './_acct.js';
 
 const isAdminReq = async b => isAdmin(b.adminPassword) || (b.token ? await adminByToken(b.token) : false);
@@ -45,6 +45,8 @@ export default async function handler(req, res) {
         case 'signup': {
             const id = normId(b.id), name = str(b.name, 20), nick = str(b.nick, 20), type = b.type;
             if (!TYPES[type]) return send(res, 400, { error: '수강생인지 비수강생인지 골라 주세요.' });
+            const purpose = type === 'guest' ? b.purpose : '';
+            if (type === 'guest' && !PURPOSES[purpose]) return send(res, 400, { error: '취미인지 음성 관련 직업인지 골라 주세요.' });
             if (!validLoginId(id)) return send(res, 400, { error: '아이디는 영어 소문자·숫자·_ 로 4~16자예요.' });
             if (!pwOk(b.password)) return send(res, 400, { error: PW_MSG });
             if (!name) return send(res, 400, { error: '이름을 적어 주세요.' });
@@ -56,7 +58,7 @@ export default async function handler(req, res) {
             if (nickOk !== 'OK') return send(res, 409, { error: '이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요.' });
             const { salt, hash } = hashPassword(b.password);
             const now = Date.now();
-            const u = { id, name, nick, type, salt, hash, ver: 0, createdAt: now, agreedPrivacyAt: now, agreedCopyrightAt: now };
+            const u = { id, name, nick, type, ...(purpose ? { purpose } : {}), salt, hash, ver: 0, createdAt: now, agreedPrivacyAt: now, agreedCopyrightAt: now };
             const [idOk] = await kvPipe([['SET', uKey(id), JSON.stringify(u), 'NX']]);
             if (idOk !== 'OK') { await kv(['DEL', nKey(nick)]); return send(res, 409, { error: '이미 있는 아이디예요. 다른 아이디를 적어 주세요.' }); }
             await kv(['SADD', IDS, id]);

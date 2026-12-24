@@ -29,10 +29,10 @@ test('가입: 수강생 구분·동의·중복 확인', async () => {
     const r = await A({ action: 'signup', ...base, id: 'Mina', name: '김민아', nick: '고음요정', type: 'student' });
     assert.equal(r.status, 200); assert.equal(r.user.id, 'mina'); assert.equal(r.user.typeLabel, '보컬핏 수강생');
     tokA = r.token;
-    assert.equal((await A({ action: 'signup', ...base, id: 'mina', name: 'x', nick: '다른닉', type: 'guest' })).status, 409);
-    assert.equal((await A({ action: 'signup', ...base, id: 'other', name: 'x', nick: '고음 요정', type: 'guest' })).status, 409);
+    assert.equal((await A({ action: 'signup', ...base, id: 'mina', name: 'x', nick: '다른닉', type: 'guest', purpose: 'hobby' })).status, 409);
+    assert.equal((await A({ action: 'signup', ...base, id: 'other', name: 'x', nick: '고음 요정', type: 'guest', purpose: 'hobby' })).status, 409);
     // 닉네임 중복으로 실패한 아이디는 다시 쓸 수 있음
-    const b = await A({ action: 'signup', ...base, id: 'other', name: '박비수', nick: '비수', type: 'guest' });
+    const b = await A({ action: 'signup', ...base, id: 'other', name: '박비수', nick: '비수', type: 'guest', purpose: 'hobby' });
     assert.equal(b.status, 200); tokB = b.token;
 });
 
@@ -90,7 +90,7 @@ test('계정 지우기: 학생 본인은 못 지우고 관리자만', async () =
     assert.equal((await A({ action: 'adminDelete', adminPassword: 'admin-test-pw', id: 'other' })).status, 200);
     assert.equal((await A({ action: 'login', id: 'other', password: 'secret12' })).status, 403);
     // 닉네임 다시 쓸 수 있음
-    assert.equal((await A({ action: 'signup', ...base, id: 'other2', name: 'y', nick: '비수', type: 'guest' })).status, 200);
+    assert.equal((await A({ action: 'signup', ...base, id: 'other2', name: 'y', nick: '비수', type: 'guest', purpose: 'hobby' })).status, 200);
 });
 
 test('로그인 많이 틀리면 잠시 막힘', async () => {
@@ -156,7 +156,7 @@ test('앱 캡처 기록: 로그인한 계정만 남고 관리자만 봄, 앱 출
 });
 
 test('비수강생 결제 확인: 코치만 표시, 목록에 결제 대기/확인', async () => {
-    const g = await A({ action: 'signup', ...base, id: 'guest1', name: '비수강', nick: '게스트', type: 'guest' });
+    const g = await A({ action: 'signup', ...base, id: 'guest1', name: '비수강', nick: '게스트', type: 'guest', purpose: 'hobby' });
     const c = await P({ action: 'create', token: g.token, title: '고음', coach: 'kei' });
     let l = await P({ action: 'list', password: 'admin-test-pw' });
     assert.equal(l.posts.find(x => x.id === c.id).payment, 'wait');
@@ -170,4 +170,14 @@ test('비수강생 결제 확인: 코치만 표시, 목록에 결제 대기/확�
     assert.ok((await P({ action: 'open', id: c.id, token: g.token })).post.paidAt);
     await P({ action: 'setPaid', id: c.id, password: 'admin-test-pw', paid: false });
     assert.equal((await P({ action: 'list', password: 'admin-test-pw' })).posts.find(x => x.id === c.id).payment, 'wait');
+});
+
+test('비수강생은 취미/음성 관련 직업을 골라야 가입, 관리자 목록에 보임', async () => {
+    assert.equal((await A({ action: 'signup', ...base, id: 'hobby1', name: 'h', nick: '취미러', type: 'guest' })).status, 400);
+    const r = await A({ action: 'signup', ...base, id: 'hobby1', name: 'h', nick: '취미러', type: 'guest', purpose: 'pro' });
+    assert.equal(r.user.typeLabel, '비수강생 · 음성 관련 직업');
+    const s = await A({ action: 'signup', ...base, id: 'stu2', name: 's', nick: '수강2', type: 'student', purpose: 'pro' });
+    assert.equal(s.user.typeLabel, '보컬핏 수강생');
+    const l = await A({ action: 'adminList', adminPassword: 'admin-test-pw' });
+    assert.equal(l.users.find(u => u.id === 'hobby1').typeLabel, '비수강생 · 음성 관련 직업');
 });

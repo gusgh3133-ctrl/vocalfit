@@ -74,3 +74,4 @@ html.vf-gated #vf-wm { display: none; }
 @media print { #vf-wm { opacity: .2; -webkit-print-color-adjust: exact; print-color-adjust: exact; } }
 .ac-cap { padding: 6px 0; border-bottom: 1px solid var(--border, #26384f); color: var(--text, #f5f8fc); font-size: .82rem; }
 .ac-cap span { color: var(--muted, #7d8da4); }
+.ac-muted { color: var(--muted, #7d8da4); font-size: .78rem; }

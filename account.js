@@ -60,7 +60,7 @@
         </ul>`;
     const PRIVACY = `
         <ul>
-            <li><b>모으는 정보:</b> 아이디, 실제 이름, 닉네임, 수강생 여부</li>
+            <li><b>모으는 정보:</b> 아이디, 실제 이름, 닉네임, 수강생 여부 (비수강생은 취미/음성 관련 직업 여부)</li>
             <li><b>쓰는 곳:</b> 로그인, 개인 피드백 신청서 자동 입력, 코치가 누가 신청했는지 확인하기</li>
             <li><b>보는 사람:</b> 실제 이름은 나와 코치만 봐요. 다른 사람에게는 닉네임만 보여요.</li>
             <li><b>자료 보호:</b> 로그인하면 화면에 내 아이디가 옅게 표시돼요. 캡처한 자료가 밖에 퍼졌을 때 누구 것인지 알 수 있게 하려는 거예요.</li>
@@ -100,6 +100,9 @@
             const f = G.f;
             body = `
             <button class="ac-chosen" data-ac="back1">${G.type === 'student' ? '🎤 보컬핏 수강생' : '🙋 비수강생'} <span>바꾸기</span></button>
+            ${G.type === 'guest' ? `<label class="ac-l">어떤 분이세요?</label>
+            <label class="ac-check"><input type="radio" name="ac-purpose" data-p="hobby" ${f.purpose === 'hobby' ? 'checked' : ''}> 취미로 노래해요</label>
+            <label class="ac-check"><input type="radio" name="ac-purpose" data-p="pro" ${f.purpose === 'pro' ? 'checked' : ''}> 음성 관련 일을 해요 <span class="ac-muted">(보컬 코치, 의사, 언어재활사 등)</span></label>` : ''}
             <label class="ac-l">아이디 <em>영어 소문자·숫자·_ 4~16자</em></label>
             <input class="ac-in" data-f="id" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="16" value="${esc(f.id)}">
             <label class="ac-l">비밀번호 <em>6자 이상</em></label>
@@ -151,6 +154,7 @@
         gateEl.querySelectorAll('[data-ac]').forEach(b => b.onclick = () => gateAct(b.dataset.ac, b));
         gateEl.querySelectorAll('[data-f]').forEach(i => i.oninput = () => { G.f[i.dataset.f] = i.value; });
         gateEl.querySelectorAll('[data-c]').forEach(i => i.onchange = () => { G.f[i.dataset.c] = i.checked; });
+        gateEl.querySelectorAll('[data-p]').forEach(i => i.onchange = () => { if (i.checked) G.f.purpose = i.dataset.p; });
         const enter = (id, a) => { const i = gateEl.querySelector(id); if (i) i.onkeydown = e => { if (e.key === 'Enter') gateAct(a); }; };
         enter('#ac-pw', 'login'); enter('#ac-admin', 'coach-go');
         const idIn = gateEl.querySelector('#ac-id'); if (idIn) idIn.oninput = () => { G.f.id = idIn.value; };
@@ -193,6 +197,7 @@
         case 'signup': {
             const f = G.f;
             const id = (f.id || '').trim().toLowerCase();
+            if (G.type === 'guest' && !f.purpose) return fail('취미인지 음성 관련 일을 하는지 골라 주세요.');
             if (!/^[a-z0-9_]{4,16}$/.test(id)) return fail('아이디는 영어 소문자·숫자·_ 로 4~16자예요.');
             if ((f.pw || '').length < 6) return fail('비밀번호는 6자 이상으로 정해 주세요.');
             if (f.pw !== f.pw2) return fail('비밀번호 두 개가 서로 달라요.');
@@ -202,7 +207,7 @@
             if (!f.agreeCopyright) return fail('저작권 안내를 확인하고 체크해 주세요.');
             G.busy = true; G.msg = ''; renderGate();
             try {
-                const r = await call({ action: 'signup', id, password: f.pw, name: f.name.trim(), nick: f.nick.trim(), type: G.type,
+                const r = await call({ action: 'signup', id, password: f.pw, name: f.name.trim(), nick: f.nick.trim(), type: G.type, purpose: G.type === 'guest' ? f.purpose : '',
                     agreePrivacy: true, agreeCopyright: true });
                 G.busy = false; G.f = {}; setSession(r.token, r.user); hideGate();
                 toast(`${r.user.nick}님, 가입을 환영해요!`);
