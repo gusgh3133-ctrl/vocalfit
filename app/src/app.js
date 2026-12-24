@@ -1931,6 +1931,27 @@
         });
     }
 
+    // 발성 연습 '시작 음 선택': 평소엔 [시작 음 C3 ▾] 버튼만, 누르면 칸이 펼쳐지고 고르면 다시 접힘
+    function keyFold() {
+        const grid = document.getElementById('key-grid');
+        if (!grid || grid.closest('.vf-rset-panel')) return;
+        const btn = el(`<button type="button" class="vf-rset-btn vf-key-fold" data-p="key" aria-expanded="false"><span>시작 음</span><b></b></button>`);
+        const panel = el('<div class="vf-rset-panel vf-key-panel"></div>');
+        grid.before(btn);
+        btn.after(panel);
+        panel.appendChild(grid);
+        const setOpen = on => { btn.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); panel.classList.toggle('open', on); };
+        btn.addEventListener('click', () => { tap(); setOpen(!btn.classList.contains('open')); });
+        grid.addEventListener('click', e => { if (e.target.closest('.key-cell')) setTimeout(() => setOpen(false), 0); });
+        const sync = () => {
+            const c = grid.querySelector('.key-cell.active') || grid.querySelector('.key-cell');
+            const d = c && c.querySelector('div');
+            btn.querySelector('b').textContent = d ? d.textContent.trim() : '';
+        };
+        new MutationObserver(sync).observe(grid, { childList: true, subtree: true, attributes: true, attributeFilter: ['class'] });
+        sync();
+    }
+
     // 발성 연습 '스케일 선택' 옆 안내
     function scaleNote() {
         const label = [...document.querySelectorAll('#exercise-section .card-label')].find(l => l.textContent.trim() === '스케일 선택');
@@ -3124,6 +3145,7 @@
         simplifyPlayback();
         routineSettings();
         scaleNote();
+        keyFold();
         studioHero();
         selfcheckPolish();
         notesPolish();

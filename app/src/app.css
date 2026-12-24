@@ -1139,3 +1139,6 @@ html.vf-app .btn.riff-back-btn::before { content: '‹'; font-size: 1.35rem; lin
 html.vf-app .btn.riff-back-btn:active { background: #1c4a80; }
 /* 리프: 재생 버튼을 키 줄 오른쪽 빈자리로 */
 html.vf-app #riff-play-btn { flex: 0 0 auto; width: auto !important; margin: 0 0 0 auto !important; min-height: 44px; padding: 10px 18px; font-size: .95rem; }
+/* 발성 연습 시작 음 접기 */
+.vf-key-fold { width: 100%; margin-top: 4px; }
+.vf-key-panel { padding: 10px; }
