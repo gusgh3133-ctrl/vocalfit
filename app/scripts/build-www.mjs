@@ -6,6 +6,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { execFileSync } from 'node:child_process';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const appDir = path.resolve(here, '..');
@@ -14,6 +15,13 @@ const www = path.join(appDir, 'www');
 // A clean source copy can use a previously installed Tone.js and sample library.
 const modules = process.argv[2] ? path.resolve(process.argv[2]) : path.join(appDir, 'node_modules');
 const pkg = JSON.parse(fs.readFileSync(path.join(appDir, 'package.json'), 'utf8'));
+// 빌드한 커밋 (앱 정보 맨 아래에 표시). 고친 파일이 있으면 +를 붙임
+let build = '';
+try {
+    build = execFileSync('git', ['-C', repoDir, 'log', '-1', '--format=%h %cd', '--date=format:%m/%d %H:%M'], { encoding: 'utf8' }).trim();
+    if (execFileSync('git', ['-C', repoDir, 'status', '--porcelain', '--', 'index.html', 'vf-plus.js', 'app/src'], { encoding: 'utf8' }).trim()) build += '+';
+} catch (e) { build = ''; }
+if (!/^[0-9a-f]{6,12} [0-9/: ]+\+?$/.test(build)) build = '';
 
 function replaceOnce(src, from, to, label) {
     const n = typeof from === 'string' ? src.split(from).length - 1 : (src.match(from) || []).length;
@@ -100,7 +108,7 @@ if (!policy.includes('mailto:vocalfit@naver.com') || /<(?:script|iframe|form)\b/
     throw new Error('[build] 앱에 포함할 개인정보처리방침을 확인해 주세요.');
 }
 const appJs = replaceOnce(fs.readFileSync(path.join(appDir, 'src/app.js'), 'utf8'),
-    "'__VF_LOCAL_PRIVACY__'", () => JSON.stringify(policy), '개인정보처리방침').replaceAll('__APP_VERSION__', pkg.version);
+    "'__VF_LOCAL_PRIVACY__'", () => JSON.stringify(policy), '개인정보처리방침').replaceAll('__APP_VERSION__', pkg.version).replaceAll('__APP_BUILD__', build);
 fs.writeFileSync(path.join(www, 'app/app.js'), appJs);
 
 // 코치 피드백·코노대결 (웹 main에서 가져온 파일, 서버 주소만 앱용으로)

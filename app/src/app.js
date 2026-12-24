@@ -13,6 +13,8 @@
     'use strict';
 
     const APP_VERSION = '__APP_VERSION__'.indexOf('__') === 0 ? '(미리보기 모드)' : '__APP_VERSION__';
+    // 빌드할 때의 커밋 (맥에서 새 코드가 들어갔는지 앱 정보 맨 아래에서 확인)
+    const APP_BUILD = '__APP_BUILD__'.indexOf('__') === 0 ? '' : '__APP_BUILD__';
     // 미리보기 모드: 앱이 앱 안의 파일 대신 온라인 주소를 불러오는 경우 (scripts/mode.mjs live)
     const LIVE = /^https?:$/.test(location.protocol) && location.hostname !== 'localhost';
     const C = window.Capacitor;
@@ -679,7 +681,7 @@
                 </ul>
             </div>
             <div class="card vf-about-foot"></div>
-            <p class="vf-version">Vocal Fit Pro 앱 ${APP_VERSION}</p>
+            <p class="vf-version">Vocal Fit Pro 앱 ${APP_VERSION}${APP_BUILD ? ` · 빌드 ${APP_BUILD}` : ''}</p>
         </section>`);
         if (footer) {
             const clone = footer.cloneNode(true);
@@ -2553,13 +2555,11 @@
                 </div>
                 <p class="vf-day-yest"></p>
                 <p class="vf-day-hint"></p>
-                <button type="button" class="btn btn-purple vf-day-go">루틴 시작하기</button>
             </div>
         </section>`);
         s.querySelectorAll('[data-goal]').forEach(b => b.addEventListener('click', () => {
             tap(); weekGoal = +b.dataset.goal; store.set('weekGoal', String(weekGoal)); renderTodaySummary();
         }));
-        s.querySelector('.vf-day-go').addEventListener('click', e => { tap(); const n = e.currentTarget.dataset.next; if (n) openRoutine(n); else switchTab('routine'); });
         s.querySelectorAll('[data-wu]').forEach(b => b.addEventListener('click', () => { tap(); startWarmup(b.dataset.wu); }));
         s.querySelector('.vf-myfb').addEventListener('click', onMyFeedbackClick);
         return s;
