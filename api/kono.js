@@ -9,8 +9,8 @@ import { presign, headObject, deleteObject, r2Ready } from './_r2.js';
 import { hashPw, isAdmin as isAdminPw, sleep, readBody, send, appCors } from './_store.js';
 import { sessionUser, isAdminUser } from './_acct.js';
 
-export const MAX_BYTES = 150 * 1024 * 1024;   // 영상 하나 150MB
-export const MAX_SEC = 90;                     // 1분 30초
+export const MAX_BYTES = 500 * 1024 * 1024;   // 영상 하나 500MB (폰 영상 4분쯤)
+export const MAX_SEC = 240;                    // 4분
 export const REPORT_HIDE = 3;                  // 신고 3번이면 자동으로 숨김 (관리자가 다시 보이게 할 수 있음)
 const HEART_PER_HOUR = 120;                    // 한 곳(IP)에서 한 시간에 누를 수 있는 하트
 const TYPES = { 'video/mp4': 'mp4', 'video/quicktime': 'mov', 'video/webm': 'webm', 'video/x-m4v': 'm4v' };
@@ -155,7 +155,7 @@ export default async function handler(req, res) {
             if (password.length < 4 || password.length > 20) return send(res, 400, { error: '비밀번호는 4~20자로 정해 주세요.' });
             if (!TYPES[type]) return send(res, 400, { error: 'mp4·mov·webm 영상만 올릴 수 있어요.' });
             if (!(size > 0) || size > MAX_BYTES) return send(res, 400, { error: `영상은 ${MAX_BYTES / 1048576}MB까지 올릴 수 있어요.` });
-            if (!(duration > 0) || duration > MAX_SEC + 1) return send(res, 400, { error: `영상은 ${MAX_SEC / 60 | 0}분 ${MAX_SEC % 60}초까지 올릴 수 있어요. 하이라이트만 잘라서 올려 주세요.` });
+            if (!(duration > 0) || duration > MAX_SEC + 1) return send(res, 400, { error: `영상은 ${MAX_SEC / 60 | 0}분${MAX_SEC % 60 ? ` ${MAX_SEC % 60}초` : ''}까지 올릴 수 있어요. 하이라이트만 잘라서 올려 주세요.` });
             if (b.agree !== true) return send(res, 400, { error: '참가 안내를 확인해 주세요.' });
             const dh = devHash(b.device), nk = nickKey(nickname), id = newId();
             // 올리다 멈춘 자리(1시간 지난 업로드 중 글)는 비워 줌
