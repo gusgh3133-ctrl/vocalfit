@@ -1,5 +1,6 @@
 // 학생 계정 API — POST JSON { action, ... }
-// signup · login · me · logout · changePw · deleteRequest · (코치) adminList · adminReset · adminDelete
+// signup · login · me · logout · changePw · deleteRequest · lessonList · (코치) adminList · adminReset · adminDelete · adminLessonList · adminLessonSave · adminLessonDelete
+import crypto from 'node:crypto';
 import { kv, kvPipe } from './_kv.js';
 import { isAdmin, sleep, readBody, send, appCors, listKeys, getJSON, delKeys } from './_store.js';
 import { kvReady, TYPES, PURPOSES, uKey, nKey, sKey, IDS, DELETE_DAYS, sha, normId, validLoginId, normNick, hashPassword, checkPassword,
@@ -19,6 +20,16 @@ async function limited(req, kind, max, sec) {
 }
 
 const CAP_KEY = 'acct:captures';
+
+// ── 레슨 과제: 코치가 학생 계정마다 적어 주는 과제 (날짜 + 내용). 그 학생 본인과 관리자만 볼 수 있어요.
+const lessonKey = id => `acct:lesson:${id}`;
+const LESSON_MAX = 60, LESSON_LEN = 1000;
+const validDay = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && !isNaN(Date.parse(d + 'T00:00:00Z'));
+const todayKST = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
+async function getLessons(id) {
+    try { const raw = await kv(['GET', lessonKey(id)]); const a = raw ? JSON.parse(raw) : []; return Array.isArray(a) ? a : []; } catch { return []; }
+}
+const sortLessons = a => a.sort((x, y) => (y.date < x.date ? -1 : y.date > x.date ? 1 : y.at - x.at));
 
 // 로그인 토큰은 남아 있는데 계정이 없으면 = 코치가 계정을 지운 것 (앱이 '삭제 완료'를 알려 줄 수 있게)
 async function deletedSession(tok) {
@@ -122,7 +133,48 @@ export default async function handler(req, res) {
             return send(res, 200, { ok: true });
         }
 
+        // 학생: 내 레슨 과제 (로그인한 본인 것만)
+        case 'lessonList': {
+            const u = await sessionUser(b.token);
+            if (!u) return send(res, 401, { error: '다시 로그인해 주세요.' });
+            return send(res, 200, { lessons: sortLessons(await getLessons(u.id)) });
+        }
+
         // ── 코치(관리자) ──
+        case 'adminLessonList': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            return send(res, 200, { lessons: sortLessons(await getLessons(u.id)) });
+        }
+        case 'adminLessonSave': {
+            // lid가 있으면 그 과제를 고치고, 없으면 새로 추가
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            const text = str(b.text, LESSON_LEN);
+            if (!text) return send(res, 400, { error: '과제 내용을 적어 주세요.' });
+            const date = validDay(b.date) ? b.date : todayKST();
+            let list = await getLessons(u.id);
+            if (b.lid) {
+                const it = list.find(x => x.lid === b.lid);
+                if (!it) return send(res, 404, { error: '없는 과제예요. 새로 고침해 주세요.' });
+                Object.assign(it, { date, text, editedAt: Date.now() });
+            } else {
+                list.push({ lid: crypto.randomBytes(6).toString('hex'), date, text, at: Date.now() });
+            }
+            list = sortLessons(list).slice(0, LESSON_MAX);
+            await kv(['SET', lessonKey(u.id), JSON.stringify(list)]);
+            return send(res, 200, { lessons: list });
+        }
+        case 'adminLessonDelete': {
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            const list = (await getLessons(u.id)).filter(x => x.lid !== b.lid);
+            await kv(['SET', lessonKey(u.id), JSON.stringify(list)]);
+            return send(res, 200, { lessons: sortLessons(list) });
+        }
         case 'adminCaptures': {
             if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
             const rows = (await kv(['LRANGE', CAP_KEY, 0, 199]) || []).map(r => { try { return JSON.parse(r); } catch { return null; } }).filter(Boolean);
@@ -169,7 +221,7 @@ export default async function handler(req, res) {
             const u = await getUser(normId(b.id));
             if (!u) return send(res, 404, { error: '없는 계정이에요.' });
             if (isOwnerUser(u)) return send(res, 400, { error: '대표 관리자 계정은 지울 수 없어요.' });
-            await kvPipe([['DEL', uKey(u.id), nKey(u.nick)], ['SREM', IDS, u.id]]);
+            await kvPipe([['DEL', uKey(u.id), nKey(u.nick), lessonKey(u.id)], ['SREM', IDS, u.id]]);
             // 개인정보처리방침: 계정을 지우면 그 계정으로 쓴 피드백 신청 글과 녹음·영상도 함께 지워요
             const keys = (await listKeys('practice/posts/')).filter(k => k.endsWith('.json'));
             let posts = 0;
