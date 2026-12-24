@@ -2206,6 +2206,7 @@
     }
 
     // 코치 화면: 계정 정보 (관리자 계정으로 로그인했거나 관리자 비밀번호로 들어온 상태)
+    // 학생을 누르면 레슨 과제 + 계정 관리(수강생 구분 바꾸기·비밀번호 1234 초기화·계정 삭제). 서버 기능은 웹과 같아요.
     function coachCreds() {
         let pw = ''; try { pw = sessionStorage.getItem('vfPracticeAdmin') || ''; } catch (e) {}
         return { token: acct.token || undefined, adminPassword: pw && pw !== '@account' ? pw : undefined };
@@ -2230,16 +2231,18 @@
         ov.addEventListener('click', e => { if (e.target === ov) close(); });
         backB.addEventListener('click', () => { tap(); showList(); });
         const fail = e => { if (e.status === 401) { close(); window.vfAccount.expire(); return true; } return false; };
+        const delDue = t => { const d = new Date(t + 7 * 86400000); return `${d.getMonth() + 1}/${d.getDate()}까지 삭제`; };
 
         function showList() {
             who = null; editing = null; backB.hidden = true;
             const nStu = users.filter(u => u.type === 'student').length;
+            const nDel = users.filter(u => u.deleteRequestedAt).length;
             h.innerHTML = `계정 정보 <small>${users.length}명 · 수강생 ${nStu}</small>`;
-            body.innerHTML = `<input class="vf-in vf-coach-q" placeholder="이름·닉네임·아이디 검색" value="${escA(q)}">
-                <p class="vf-p vf-coach-tip">학생을 누르면 레슨 과제를 적을 수 있어요.</p>
+            body.innerHTML = `${nDel ? `<p class="vf-p vf-coach-delnote">탈퇴 요청 ${nDel}건이 있어요. 요청한 날부터 7일 안에 학생을 눌러 맨 아래 <b>계정 삭제</b>를 해 주세요.</p>` : ''}<input class="vf-in vf-coach-q" placeholder="이름·닉네임·아이디 검색" value="${escA(q)}">
+                <p class="vf-p vf-coach-tip">학생을 누르면 레슨 과제를 적고, 수강생 구분·비밀번호 초기화·계정 삭제를 할 수 있어요.</p>
                 <div class="vf-coach-users">${users.length ? users.map(u => `<button type="button" class="vf-coach-user" data-id="${escA(u.id)}" data-q="${escA((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
-                    <b>${escA(u.nick)}</b><span>${escA(u.name)} · ${escA(u.id)}</span><em class="${u.type === 'student' ? 'stu' : ''}">${escA(u.typeLabel || '')}</em>${ICON.chevron}</button>`).join('') : '<p class="vf-p">아직 가입한 학생이 없어요.</p>'}</div>
-                <button type="button" class="btn btn-ghost vf-coach-web">비밀번호 초기화·구분 바꾸기·삭제는 웹에서</button>`;
+                    <b>${escA(u.nick)}</b><span>${escA(u.name)} · ${escA(u.id)}</span><em class="${u.type === 'student' ? 'stu' : ''}">${escA(u.typeLabel || '')}</em>${u.owner ? '<em>대표 관리자</em>' : u.isAdmin ? '<em>매니저</em>' : ''}${u.tempPw ? '<em>임시 비밀번호</em>' : ''}${u.deleteRequestedAt ? `<em class="del">탈퇴 요청 · ${delDue(u.deleteRequestedAt)}</em>` : ''}${ICON.chevron}</button>`).join('') : '<p class="vf-p">아직 가입한 학생이 없어요.</p>'}</div>
+                <button type="button" class="btn btn-ghost vf-coach-web">매니저 설정·캡처 기록은 웹에서</button>`;
             const qi = body.querySelector('.vf-coach-q');
             const filt = () => { q = qi.value.trim().toLowerCase(); body.querySelectorAll('.vf-coach-user').forEach(r => { r.hidden = !!q && !r.dataset.q.includes(q); }); };
             qi.addEventListener('input', filt); filt();
@@ -2253,7 +2256,7 @@
         async function openStudent(u) {
             if (!u) return;
             who = u; editing = null; backB.hidden = false;
-            h.innerHTML = `${escA(u.nick)} <small>${escA(u.name)} · 레슨 과제</small>`;
+            h.innerHTML = `${escA(u.nick)} <small>${escA(u.name)} · 레슨 과제·계정 관리</small>`;
             body.innerHTML = '<p class="vf-p">불러오는 중…</p>';
             ov.querySelector('.vf-sheet-card').scrollTop = 0;
             try { lessons = (await acctCall({ action: 'adminLessonList', id: u.id, ...coachCreds() })).lessons || []; }
@@ -2274,7 +2277,20 @@
                     <div class="vf-cl-date">${escA(lessonDayTxt(x.date))}</div>
                     <div class="vf-cl-text">${escA(x.text)}</div>
                     <div class="vf-cl-ctl"><button type="button" class="btn btn-ghost" data-edit="${escA(x.lid)}">고치기</button><button type="button" class="btn btn-ghost vf-danger" data-del="${escA(x.lid)}">지우기</button></div>
-                </div>`).join('')}</div>`;
+                </div>`).join('')}</div>
+                <div class="vf-ab-h">계정 관리</div>
+                <div class="vf-coach-acct">
+                    <div class="vf-coach-info"><span>아이디</span><b>${escA(who.id)}</b><span>구분</span><b>${escA(who.typeLabel || '')}</b>${who.phone ? `<span>휴대폰</span><b><a href="tel:${escA(who.phone)}">${escA(who.phone)}</a></b>` : ''}${who.deleteRequestedAt ? `<span>탈퇴 요청</span><b class="vf-danger">${delDue(who.deleteRequestedAt)}</b>` : ''}</div>
+                    <button type="button" class="btn btn-ghost vf-coach-type">${who.type === 'student' ? '비수강생으로 바꾸기' : '보컬핏 수강생으로 바꾸기'}</button>
+                    <button type="button" class="btn btn-ghost vf-coach-reset">비밀번호 1234로 초기화</button>
+                    <p class="vf-p vf-coach-amsg" aria-live="polite"></p>
+                    ${who.owner ? '' : `<button type="button" class="btn btn-ghost vf-danger vf-coach-delopen">계정 삭제</button>
+                    <div class="vf-coach-delbox" hidden>
+                        <p class="vf-p">계정을 지우면 이 학생이 올린 피드백 글·녹음·영상과 레슨 과제도 함께 지워지고, 되살릴 수 없어요. 지우려면 아이디 <b>${escA(who.id)}</b>를 그대로 적어 주세요.</p>
+                        <input class="vf-in vf-coach-delid" autocapitalize="none" autocomplete="off" spellcheck="false" placeholder="${escA(who.id)}">
+                        <div class="vf-coach-btns"><button type="button" class="btn btn-ghost vf-coach-delno">취소</button><button type="button" class="btn vf-coach-delgo" disabled>영구 삭제</button></div>
+                    </div>`}
+                </div>`;
             const ta = body.querySelector('.vf-coach-text'), msg = body.querySelector('.vf-coach-msg');
             ta.value = it ? it.text : '';
             body.querySelector('.vf-coach-save').addEventListener('click', async ev => {
@@ -2287,6 +2303,42 @@
                     editing = null; renderStudent(); appToast('레슨 과제를 저장했어요.');
                 } catch (e) { if (!fail(e)) { msg.textContent = e.message; btn.disabled = false; } }
             });
+            const amsg = body.querySelector('.vf-coach-amsg');
+            const syncWho = nu => { if (!nu) return; const i = users.findIndex(x => x.id === nu.id); Object.assign(who, nu); if (i >= 0) users[i] = who; };
+            body.querySelector('.vf-coach-type').addEventListener('click', async () => {
+                tap();
+                const to = who.type === 'student' ? 'guest' : 'student';
+                if (!confirm(`${who.nick}(${who.id}) 계정을 ${to === 'student' ? '보컬핏 수강생' : '비수강생'}으로 바꿀까요?`)) return;
+                try { syncWho((await acctCall({ action: 'adminSetType', id: who.id, type: to, ...coachCreds() })).user); renderStudent(); appToast(to === 'student' ? '보컬핏 수강생으로 바꿨어요.' : '비수강생으로 바꿨어요.'); }
+                catch (e) { if (!fail(e)) amsg.textContent = e.message; }
+            });
+            body.querySelector('.vf-coach-reset').addEventListener('click', async () => {
+                tap();
+                if (!confirm(`${who.nick}(${who.id}) 계정의 비밀번호를 1234로 초기화할까요? 학생이 쓰던 기기에서는 로그아웃돼요.`)) return;
+                try {
+                    const r = await acctCall({ action: 'adminReset', id: who.id, ...coachCreds() });
+                    who.tempPw = true;
+                    amsg.innerHTML = `비밀번호를 <b>${escA(r.tempPassword || '1234')}</b>로 초기화했어요. 학생에게 1234로 로그인한 뒤 새 비밀번호로 바꾸라고 알려 주세요.`;
+                } catch (e) { if (!fail(e)) amsg.textContent = e.message; }
+            });
+            const delOpen = body.querySelector('.vf-coach-delopen');
+            if (delOpen) {
+                const box = body.querySelector('.vf-coach-delbox'), inp = box.querySelector('.vf-coach-delid'), go = box.querySelector('.vf-coach-delgo');
+                delOpen.addEventListener('click', () => { tap(); delOpen.hidden = true; box.hidden = false; inp.focus(); });
+                box.querySelector('.vf-coach-delno').addEventListener('click', () => { tap(); inp.value = ''; go.disabled = true; box.hidden = true; delOpen.hidden = false; });
+                inp.addEventListener('input', () => { go.disabled = inp.value.trim().toLowerCase() !== who.id; });
+                go.addEventListener('click', async () => {
+                    tap();
+                    if (inp.value.trim().toLowerCase() !== who.id) return;
+                    go.disabled = true; go.textContent = '지우는 중…';
+                    try {
+                        const r = await acctCall({ action: 'adminDelete', id: who.id, ...coachCreds() });
+                        users = users.filter(x => x.id !== who.id);
+                        appToast(`${who.nick} 계정을 지웠어요.${r.posts ? ` 피드백 글 ${r.posts}개도 함께 지웠어요.` : ''}`);
+                        showList();
+                    } catch (e) { if (!fail(e)) { amsg.textContent = e.message; go.disabled = false; go.textContent = '영구 삭제'; } }
+                });
+            }
             const cancel = body.querySelector('.vf-coach-cancel');
             if (cancel) cancel.addEventListener('click', () => { tap(); editing = null; renderStudent(); });
             body.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => { tap(); editing = b.dataset.edit; renderStudent(); ov.querySelector('.vf-sheet-card').scrollTop = 0; }));
@@ -2298,7 +2350,7 @@
             }));
         }
 
-        try { users = ((await acctCall({ action: 'adminList', ...coachCreds() })).users || []).sort((x, y) => (x.type === 'student' ? 0 : 1) - (y.type === 'student' ? 0 : 1) || String(x.nick).localeCompare(String(y.nick), 'ko')); }
+        try { users = ((await acctCall({ action: 'adminList', ...coachCreds() })).users || []).sort((x, y) => (y.deleteRequestedAt ? 1 : 0) - (x.deleteRequestedAt ? 1 : 0) || (x.type === 'student' ? 0 : 1) - (y.type === 'student' ? 0 : 1) || String(x.nick).localeCompare(String(y.nick), 'ko')); }
         catch (e) { if (!fail(e)) body.innerHTML = `<p class="vf-p">${escA(e.message === '관리자 비밀번호가 맞지 않아요.' ? '관리자 계정으로 로그인해야 볼 수 있어요.' : e.message)}</p>`; return; }
         if (document.body.contains(ov)) showList();
     }

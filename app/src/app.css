@@ -1076,3 +1076,16 @@ html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-si
 .vf-myfb.is-folded .vf-myfb-chev { transform: rotate(0deg); }
 .vf-myfb.is-folded .vf-myfb-head { margin-bottom: 0; }
 .vf-myfb-all { display: flex; justify-content: flex-end; margin: -6px 0 4px; }
+/* 계정 정보 (코치 화면): 계정 관리 */
+.vf-coach-user em.del { background: #fde2e2; color: #b91c1c; }
+.vf-coach-delnote { padding: 10px 12px; border-radius: 10px; background: #fde2e2; color: #7f1d1d !important; font-size: .84rem; }
+.vf-coach-acct { display: flex; flex-direction: column; gap: 8px; }
+.vf-coach-acct > .btn { width: 100%; min-height: 44px; color: #2b3f57; border-color: #cfd8e3; }
+.vf-coach-acct > .btn.vf-danger { color: #dc2626; }
+.vf-coach-info { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; padding: 10px 12px; border-radius: 10px; background: #fff; border: 1px solid #dfe6ee; font-size: .86rem; }
+.vf-coach-info span { color: #4a5b70; }
+.vf-coach-info b { color: #07162b; word-break: break-all; }
+.vf-coach-amsg { min-height: 0; margin: 0 !important; font-size: .84rem; color: #2b3f57; }
+.vf-coach-delbox { padding: 12px; border-radius: 10px; border: 1px solid rgba(220,38,38,.45); background: #fff5f5; }
+.vf-coach-delgo { background: #dc2626; color: #fff; border: none; }
+.vf-coach-delgo:disabled { opacity: .4; }
