@@ -152,7 +152,7 @@
             ${admin ? tile('manage', '🛠', '요청 관리', news ? `새 소식 ${news}개` : `전체 ${S.posts.length}개`, 'admin') + tile('accounts', '👥', '계정 정보', '가입한 계정 · 비밀번호 초기화', 'admin') : `
                 ${tile('write', '✏️', '피드백 신청', '글 쓰고 파일 올리기', 'main')}
                 ${tile('mine', '📂', '내 피드백', myList.length ? `${myList.length}개 · 바로 열기` : (acct() ? '내 계정으로 쓴 글' : '이 기기에 저장된 글'))}
-                ${tile('find', '🔎', '내 글 찾기', '닉네임으로 찾아 열기')}`}
+                ${''/* [앱] '내 글 찾기'는 뺌 (오늘 탭 '나의 피드백'과 '내 피드백'으로 충분, 2026-12-24 케이) */}`}
         </div>
         ${myList.length ? `<div class="card"><div class="card-label">📂 내 피드백</div><div class="pr-list">${myList.map(itemHtml).join('')}</div></div>` : ''}
         <div class="card pr-steps-card">
@@ -196,6 +196,8 @@
     }
 
     function itemHtml(p) {
+        // [앱] 실제 이름·회원 구분은 코치 관리 화면(관리자 모드)에서만. 매니저 계정이어도 '내 글 찾기' 목록에는 닉네임만
+        const showNames = !!adminPw();
         const mine = myPosts();
         if (p.mine) mine[p.id] = true;
         const status = p.planned ? '<span class="pr-badge done">플랜 완료</span>'
@@ -204,7 +206,7 @@
             <button class="pr-item${mine[p.id] ? ' mine' : ''}" data-open="${esc(p.id)}">
                 <span class="pr-item-main">
                     <span class="pr-item-title">🔒 ${p.title ? esc(p.title) : `${esc(p.nickname)}님의 피드백 요청`}</span>
-                    <span class="pr-item-meta">${esc(p.nickname)}${p.realName ? ` (${esc(p.realName)})` : ''}${p.memberType ? ` · ${esc(p.memberType)}` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
+                    <span class="pr-item-meta">${esc(p.nickname)}${showNames && p.realName ? ` (${esc(p.realName)})` : ''}${showNames && p.memberType ? ` · ${esc(p.memberType)}` : ''} · ${fmtDate(p.createdAt)}${p.coach ? ` · ${coachName(p.coach)}` : ''}${mine[p.id] ? ' · <b>내 글</b>' : ''}</span>
                 </span>
                 <span class="pr-badges">
                     ${status}
