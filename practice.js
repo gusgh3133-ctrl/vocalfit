@@ -12,9 +12,8 @@
     const PAY_ON = false;
     const inApp = () => { const c = document.documentElement && document.documentElement.classList; return !!c && (c.contains('vf-from-app') || c.contains('vf-app')); };
     const showPay = () => PAY_ON && !inApp();
-    // 결제를 꺼 둔 동안: 비수강생은 첫 피드백 1회 무료, 2회차부터는 코치가 따로 연락 (결제·결제처 안내는 하지 않음)
+    // 결제를 꺼 둔 동안: 비수강생 첫 신청은 무료, 2회차부터는 코치가 따로 연락 → 코치 화면에만 '2회차 이상' 표시 (학생 화면은 그대로)
     const FREE_FIRST = !PAY_ON;
-    const guestUsed = u => Math.max(u.feedbackCount || 0, S.posts.filter(p => p.mine).length);
     const NOTE_EN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTE_KO = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
     const NOTES = [];
@@ -170,7 +169,7 @@
             <div class="pr-class-t">바쁜 직장인, 레슨이 부담스러운 분도<br>내 시간에 맞춰 피드백 받으세요</div>
             <ul class="pr-class-list">
                 <li><b>보컬핏 레슨생</b> — 레슨 외 시간에도 바로 신청할 수 있어요.</li>
-                ${showPay() ? '<li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>' : FREE_FIRST ? '<li><b>레슨생이 아니어도</b> — 첫 피드백 1회는 무료예요. 두 번째부터는 코치가 따로 연락드려요.</li>' : ''}
+                ${showPay() ? '<li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>' : ''}
             </ul>
             <div class="pr-class-coaches">${COACHES.map(c => `<div class="pr-class-coach"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></div>`).join('')}</div>
             <div class="pr-class-box">
@@ -301,7 +300,6 @@
             <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox()}</div>
 
-            ${u && u.type === 'guest' && FREE_FIRST ? `<div class="pr-help pr-free-note">${guestUsed(u) ? '두 번째 신청부터는 <b>코치가 따로 연락드려요.</b>' : '🎁 비수강생은 <b>첫 피드백 1회가 무료</b>예요.'}</div>` : ''}
             ${u && u.type === 'guest' && showPay() ? `<div class="pr-help pr-pay-note">💳 비수강생은 글을 올린 다음 화면에서 <b>네이버 이용권 결제</b>로 이어져요.</div>` : ''}
             <label class="pr-check pr-consent"><input type="checkbox" data-dc="consent" ${d.consent ? 'checked' : ''}> 올린 글과 녹음은 <b>코치가 피드백을 위해서만</b> 보고 들어요. 글을 지우면 녹음도 함께 지워져요. (동의)</label>
 
@@ -551,11 +549,9 @@
                 예약자 이름은 가입할 때 적은 실제 이름(<b>${esc(p.realName || '')}</b>)과 같게 해 주세요.</div>
             <a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>
         </div>` : ''}
-        ${FREE_FIRST && p.memberType === 'guest' && p.guestNo ? `<div class="card pr-pay">
-            <div class="card-label">${p.guestNo >= 2 ? '📞 2회차 이상' : '🎁 첫 피드백 (무료)'}</div>
-            <div class="pr-help">${admin
-                ? (p.guestNo >= 2 ? `비수강생의 ${p.guestNo}번째 신청이에요. 학생에게 따로 연락해 주세요.` : '비수강생의 첫 신청이라 무료예요.')
-                : (p.guestNo >= 2 ? '두 번째 신청부터는 코치가 따로 연락드려요.' : '첫 피드백은 무료예요. 코치가 확인하고 연습을 짜 드릴게요.')}</div>
+        ${admin && FREE_FIRST && p.memberType === 'guest' && p.guestNo ? `<div class="card pr-pay">
+            <div class="card-label">${p.guestNo >= 2 ? '📞 2회차 이상' : '🎁 첫 신청 (무료)'}</div>
+            <div class="pr-help">${p.guestNo >= 2 ? `비수강생의 ${p.guestNo}번째 신청이에요. 학생에게 따로 연락해 주세요. (학생 화면에는 보이지 않아요)` : '비수강생의 첫 신청이라 무료예요. (학생 화면에는 보이지 않아요)'}</div>
         </div>` : ''}
         ${admin && p.memberType === 'guest' && PAY_ON ? `<div class="card pr-pay">
             <div class="card-label">💳 비수강생 결제</div>
@@ -958,7 +954,6 @@
             S.pending = keep;
             const guest = (S.post && S.post.memberType === 'guest');
             S.msg = upErr ? `글은 올렸는데 파일은 못 올렸어요. ${upErr} 아래에서 다시 올려 주세요.`
-                : guest && FREE_FIRST && S.post.guestNo >= 2 ? '글을 올렸어요. 두 번째 신청부터는 코치가 따로 연락드릴게요.'
                 : guest && showPay() ? '글을 올렸어요. 위 결제 안내에 따라 네이버에서 결제해 주세요. 결제를 확인하면 코치가 피드백을 시작해요.'
                 : '글을 올렸어요. 코치가 확인하고 연습을 짜 드릴게요.';
             render();

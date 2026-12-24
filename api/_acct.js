@@ -68,7 +68,7 @@ export async function adminByToken(tok) { return isAdminUser(await sessionUser(t
 // 탈퇴 요청을 받으면 이 기간 안에 코치가 계정을 지워요 (개인정보처리방침 9번과 같게)
 export const DELETE_DAYS = 7;
 
-export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: (TYPES[u.type] || '') + (u.type === 'guest' && PURPOSES[u.purpose] ? ` · ${PURPOSES[u.purpose]}` : ''), purpose: u.purpose || '', createdAt: u.createdAt, isAdmin: isAdminUser(u), manager: u.manager === true, owner: isOwnerUser(u), ...(u.deleteRequestedAt ? { deleteRequestedAt: u.deleteRequestedAt } : {}), ...(u.type === 'guest' ? { feedbackCount: u.feedbackCount || 0 } : {}) });
+export const publicUser = u => ({ id: u.id, name: u.name, nick: u.nick, type: u.type, typeLabel: (TYPES[u.type] || '') + (u.type === 'guest' && PURPOSES[u.purpose] ? ` · ${PURPOSES[u.purpose]}` : ''), purpose: u.purpose || '', createdAt: u.createdAt, isAdmin: isAdminUser(u), manager: u.manager === true, owner: isOwnerUser(u), ...(u.deleteRequestedAt ? { deleteRequestedAt: u.deleteRequestedAt } : {}) });
 
 export function clientIp(req) {
     const h = (req.headers && (req.headers['x-forwarded-for'] || req.headers['x-real-ip'])) || '';

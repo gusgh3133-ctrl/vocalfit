@@ -107,7 +107,7 @@ export default async function handler(req, res) {
                 await putUser(acct);
             }
             await putJSON(postKey(id), post);
-            return send(res, 200, { id, ...(post.guestNo ? { guestNo: post.guestNo } : {}) });
+            return send(res, 200, { id });
         }
         case 'admin': {
             if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
@@ -120,7 +120,9 @@ export default async function handler(req, res) {
             const r = await roleOf(post, b);
             if (!r) { await sleep(600); return send(res, 403, { error: '비밀번호가 맞지 않아요.' }); }
             if (r === 'admin' && !post.seenAt) { post.seenAt = Date.now(); await putJSON(postKey(b.id), post); }
-            return send(res, 200, { role: r, post: publicPost(post) });
+            const out = publicPost(post);
+            if (r !== 'admin') delete out.guestNo;   // 몇 번째 신청인지는 코치만 봐요
+            return send(res, 200, { role: r, post: out });
         }
         case 'setPaid': {
             // 비수강생 네이버 결제를 코치가 확인했다고 표시 (또는 취소)

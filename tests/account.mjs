@@ -211,19 +211,19 @@ test('탈퇴 요청: 본인이 요청·취소, 코치 목록에 표시, 코치�
     assert.equal((await A({ action: 'me', token: 'y'.repeat(40) })).deleted, undefined);
 });
 
-test('비수강생: 첫 신청은 1회차(무료), 그다음부터 2회차 이상, 글을 지워도 횟수는 줄지 않음', async () => {
+const guestNoOf = async id => (await P({ action: 'list', password: 'admin-test-pw' })).posts.find(x => x.id === id).guestNo;
+test('비수강생: 첫 신청은 1회차(무료), 그다음부터 2회차 이상, 글을 지워도 횟수는 줄지 않음, 코치만 봄', async () => {
     const g = await hit(account, { action: 'signup', ...base, id: 'freeone', name: '무료', nick: '첫무료', type: 'guest', purpose: 'hobby' }, '3.3.3.3');
-    assert.equal(g.user.feedbackCount, 0);
+    assert.equal(g.user.feedbackCount, undefined);   // 학생에게는 안 보냄
     const c1 = await P({ action: 'create', token: g.token, title: '1', coach: 'kei' });
-    assert.equal(c1.guestNo, 1);
+    assert.equal(c1.guestNo, undefined);
+    assert.equal(await guestNoOf(c1.id), 1);
     assert.equal((await P({ action: 'delete', id: c1.id, token: g.token })).status, 200);
     const c2 = await P({ action: 'create', token: g.token, title: '2', coach: 'kei' });
-    assert.equal(c2.guestNo, 2);
-    assert.equal((await A({ action: 'me', token: g.token })).user.feedbackCount, 2);
-    const l = await P({ action: 'list', password: 'admin-test-pw' });
-    assert.equal(l.posts.find(x => x.id === c2.id).guestNo, 2);
+    assert.equal(await guestNoOf(c2.id), 2);
+    assert.equal((await P({ action: 'open', id: c2.id, password: 'admin-test-pw' })).post.guestNo, 2);
     assert.equal((await P({ action: 'list', token: g.token })).posts.find(x => x.id === c2.id).guestNo, undefined);   // 목록 표시는 코치만
-    assert.equal((await P({ action: 'open', id: c2.id, token: g.token })).post.guestNo, 2);
+    assert.equal((await P({ action: 'open', id: c2.id, token: g.token })).post.guestNo, undefined);
     // 수강생은 세지 않음
-    assert.equal((await P({ action: 'create', token: tokA, title: 's', coach: 'kei' })).guestNo, undefined);
+    assert.equal(await guestNoOf((await P({ action: 'create', token: tokA, title: 's', coach: 'kei' })).id), undefined);
 });
