@@ -123,6 +123,11 @@ ok(d.querySelector('#today-section .vf-cond-note').textContent === '오늘 목 �
 d.querySelector('#today-section [data-cond="okay"]').click();
 ok(d.querySelector('#routine-section .vf-rec-on') && /보통/.test(d.querySelector('.vf-cond-mini').textContent), '고른 목 상태가 루틴 추천에 반영');
 ok(d.querySelector('#today-section .vf-cond').classList.contains('is-folded') && d.querySelector('.vf-cond-fold-v').textContent === '보통', '목 상태를 고르면 한 줄로 접힘');
+ok(!/보컬 루틴/.test([...d.querySelectorAll('#routine-section > .card .card-label')].map(x => x.textContent).join(' ')), '루틴: 보컬 루틴 소개 카드 없음');
+ok(d.querySelectorAll('#routine-section .vf-rset').length === 4 && d.querySelector('#wu-body .vf-rset-panel[data-p="voice"] #wu-voice-toggle') && d.querySelector('#wu-body .vf-rset-panel[data-p="key"] #wu-range-picker'), '루틴: 목소리·키 설정이 버튼 안 접힌 칸으로');
+ok(d.querySelector('#wu-body .vf-rset-btn[data-p="voice"] b').textContent === '남성' && /C3/.test(d.querySelector('#wu-body .vf-rset-btn[data-p="key"] b').textContent), '루틴: 설정 버튼에 지금 값');
+ok(d.querySelector('#routine-section .vf-rset-info') && d.querySelector('#cooldown-body .vf-rset-info'), '루틴: 설명 버튼');
+ok(/목적에 따라 다르게/.test(d.querySelector('#exercise-section .vf-label-note')?.textContent || ''), '발성 연습: 스케일 선택 안내');
 d.querySelector('#today-section .vf-cond-open').click();
 ok(!d.querySelector('#today-section .vf-cond').classList.contains('is-folded'), '바꾸기 → 다시 펼침');
 w.switchTab('history');

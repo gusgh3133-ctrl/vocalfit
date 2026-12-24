@@ -1103,3 +1103,32 @@ html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-si
 .vf-fb-cmt.me b { color: var(--muted); }
 .vf-fb-detail .vf-myfb-empty, .vf-fb-detail .vf-myfb-hint { padding: 0; }
 .vf-fb-detail .vf-fb-more { margin: 0; align-self: flex-start; }
+
+/* ───────── 루틴 설정 한 줄 (목소리·키·빠르기·피아노 소리) ───────── */
+html.vf-app #routine-section.vf-rcompact > .vf-ps,
+html.vf-app #routine-section.vf-rcompact > .routine-bpm-card { display: none !important; }
+.vf-rset-top { display: flex; justify-content: flex-end; margin: 10px 0 6px; }
+.vf-rset-info { border: 1px solid var(--line, rgba(15,47,87,.15)); background: transparent; color: var(--text2); font-size: .78rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
+.vf-rset-info[aria-expanded="true"] { color: #0f2f57; border-color: #0f2f57; }
+#routine-section .accordion-body:not(.vf-desc-on) > .accordion-desc,
+#routine-section .accordion-body:not(.vf-desc-on) .wu-step-desc,
+#routine-section .accordion-body:not(.vf-desc-on) .step-desc { display: none; }
+#routine-section .accordion-body.vf-desc-on > .accordion-desc { margin-top: 4px; }
+.vf-rset { margin: 4px 0 14px; }
+.vf-rset-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.vf-rset-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line, rgba(15,47,87,.15)); background: var(--bg2, #f3f5f8); color: var(--text); font-size: .8rem; text-align: left; }
+.vf-rset-btn span { color: var(--text2); font-weight: 600; white-space: nowrap; }
+.vf-rset-btn b { font-size: .88rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.vf-rset-btn b::after { content: ' ▾'; font-size: .7rem; color: var(--text2); }
+.vf-rset-btn.open { border-color: #0f2f57; background: #fff; }
+.vf-rset-btn.open b::after { content: ' ▴'; }
+.vf-rset-panel { display: none; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--bg2, #f3f5f8); }
+.vf-rset-panel.open { display: block; }
+.vf-rset-panel .two-toggle { margin-bottom: 0 !important; }
+.vf-rset-panel #wu-range-hint, .vf-rset-panel [id$="-range-hint"] { margin-bottom: 8px; }
+.vf-rset-close { display: block; margin: 8px 0 0 auto; color: var(--text2); font-weight: 700; }
+.vf-rset-fine { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.vf-rset-fine input { flex: 1; accent-color: #0f2f57; }
+.vf-rset-fine span { min-width: 4.6em; text-align: right; font-size: .78rem; font-weight: 700; color: var(--text2); }
+.vf-rset-note { margin: 6px 0 0; font-size: .72rem; color: var(--text2); }
+.vf-label-note { display: inline; margin-left: 6px; font-size: .72rem; font-weight: 500; color: var(--text2); letter-spacing: 0; text-transform: none; }

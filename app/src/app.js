@@ -1799,13 +1799,143 @@
         sync();
     }
 
-    // 루틴 소개 카드를 홈페이지 첫 화면 문구처럼 (카드 대신 큰 글씨)
+    // 루틴 소개 카드('보컬 루틴')는 앱에서 뺀다 (케이 님 요청)
     function routineHero() {
-        const card = document.querySelector('#routine-section > .card:not(.routine-bpm-card):not(.accordion-item)');
-        const label = card && card.querySelector('.card-label');
-        if (!label) return;
-        card.classList.add('vf-hero');
-        label.innerHTML = `<span class="vf-kicker">${ICON.wave}<span>SUSTAINABLE VOICE</span></span>`;
+        document.querySelectorAll('#routine-section > .card:not(.routine-bpm-card):not(.accordion-item)').forEach(card => {
+            const label = card.querySelector('.card-label');
+            if (label && /보컬 루틴/.test(label.textContent)) card.remove();
+        });
+    }
+
+    // ───────────────────────── 루틴 설정 한 줄로 ─────────────────────────
+    // 루틴마다 [목소리] [키] [빠르기] [피아노 소리] 작은 버튼만 보이고, 누르면 아래로 펼쳐서 바꾼다.
+    // 웹앱의 버튼·함수(wuSetVoice, wuToggleRange, setRoutineBpm, setPianoVolume)를 그대로 옮겨 쓰고 동작은 바꾸지 않는다.
+    // 루틴 설명과 항목 설명은 기본으로 숨기고 '설명' 버튼으로 연다.
+    const SPEED_NAMES = { 70: '느리게', 90: '보통', 110: '빠르게' };
+    const VOL_NAMES = { 14: '작게', 20: '보통', 26: '크게' };
+    const rsetSyncers = [];
+    function routineSettings() {
+        const sec = document.getElementById('routine-section');
+        if (!sec) return;
+        const hasPlay = typeof window.setRoutineBpm === 'function' && typeof window.setPianoVolume === 'function';
+        const bpmNow = () => parseInt(document.getElementById('routine-bpm-slider')?.value || '90', 10);
+        const volNow = () => parseInt(document.getElementById('piano-vol-slider')?.value || '20', 10);
+        const descBtn = body => {
+            const b = el(`<button type="button" class="vf-rset-info" aria-expanded="false">설명</button>`);
+            b.addEventListener('click', () => {
+                tap();
+                const on = !body.classList.contains('vf-desc-on');
+                body.classList.toggle('vf-desc-on', on);
+                b.setAttribute('aria-expanded', on);
+                b.textContent = on ? '설명 닫기' : '설명';
+            });
+            return b;
+        };
+        let done = 0;
+        ['wu', 'wu2', 'hv', 'lv'].forEach(id => {
+            const body = document.getElementById(id + '-body');
+            const voice = document.getElementById(id + '-voice-toggle');
+            const hint = document.getElementById(id + '-range-hint');
+            const low = document.getElementById(id + '-low-toggle');
+            const picker = document.getElementById(id + '-range-picker');
+            const disp = document.getElementById(id + '-range-display');
+            if (!body || !voice || !hint || !low || !picker) return;
+            const lowRow = low.parentElement;
+            const note = lowRow.nextElementSibling && lowRow.nextElementSibling.classList.contains('range-hint') ? lowRow.nextElementSibling : null;
+            const desc = body.querySelector(':scope > .accordion-desc');
+            const chips = (key, opts) => opts.map(([t, v]) => `<button type="button" class="vf-chip" data-${key}="${v}">${t}</button>`).join('');
+            const box = el(`<div class="vf-rset">
+                <div class="vf-rset-row">
+                    <button type="button" class="vf-rset-btn" data-p="voice" aria-expanded="false"><span>목소리</span><b></b></button>
+                    <button type="button" class="vf-rset-btn" data-p="key" aria-expanded="false"><span>키</span><b></b></button>
+                    ${hasPlay ? `<button type="button" class="vf-rset-btn" data-p="bpm" aria-expanded="false"><span>빠르기</span><b></b></button>
+                    <button type="button" class="vf-rset-btn" data-p="vol" aria-expanded="false"><span>피아노 소리</span><b></b></button>` : ''}
+                </div>
+                <div class="vf-rset-panel" data-p="voice"></div>
+                <div class="vf-rset-panel" data-p="key"><button type="button" class="vf-text-btn vf-rset-close">닫기</button></div>
+                ${hasPlay ? `<div class="vf-rset-panel" data-p="bpm">
+                    <div class="vf-ps-chips">${chips('bpm', SPEEDS)}</div>
+                    <div class="vf-rset-fine"><input type="range" min="50" max="120" step="5" aria-label="빠르기"><span></span></div>
+                    <p class="vf-rset-note">모든 루틴에 같이 적용돼요.</p>
+                </div>
+                <div class="vf-rset-panel" data-p="vol">
+                    <div class="vf-ps-chips">${chips('vol', VOLUMES)}</div>
+                    <div class="vf-rset-fine"><input type="range" min="0" max="30" step="1" aria-label="피아노 소리"><span></span></div>
+                    <p class="vf-rset-note">모든 루틴에 같이 적용돼요.</p>
+                </div>` : ''}
+            </div>`);
+            const head = el('<div class="vf-rset-top"></div>');
+            head.appendChild(descBtn(body));
+            (desc || voice).before(head);
+            if (desc) head.after(desc);
+            (desc || head).after(box);
+            const panel = p => box.querySelector(`.vf-rset-panel[data-p="${p}"]`);
+            panel('voice').appendChild(voice);
+            const keyPanel = panel('key');
+            const close = keyPanel.querySelector('.vf-rset-close');
+            [hint, lowRow, note, disp, picker].forEach(n => { if (n) close.before(n); });
+            const btns = [...box.querySelectorAll('.vf-rset-btn')];
+            const setOpen = p => {
+                btns.forEach(b => { const on = b.dataset.p === p; b.classList.toggle('open', on); b.setAttribute('aria-expanded', on); });
+                box.querySelectorAll('.vf-rset-panel').forEach(x => x.classList.toggle('open', x.dataset.p === p));
+            };
+            btns.forEach(b => b.addEventListener('click', () => { tap(); setOpen(b.classList.contains('open') ? null : b.dataset.p); }));
+            close.addEventListener('click', () => { tap(); setOpen(null); });
+            // 성별을 고르면 웹앱이 먼저 바꾸고, 그다음 접는다
+            voice.addEventListener('click', e => { if (e.target.closest('.vtoggle')) setTimeout(() => setOpen(null), 0); });
+            const label = p => box.querySelector(`.vf-rset-btn[data-p="${p}"] b`);
+            const sync = () => {
+                const v = voice.querySelector('.vtoggle.active');
+                label('voice').textContent = v ? v.textContent.replace(/[^가-힣A-Za-z]/g, ' ').trim().split(/\s+/)[0] : '';
+                const t = hint.textContent || '';
+                const m = t.split(/:\s*/)[1];
+                const range = m ? m.split('/')[0].replace(/\s+/g, '') : '';
+                label('key').textContent = (/커스텀/.test(t) ? '직접 ' : '') + range;
+                if (!hasPlay) return;
+                const bpm = bpmNow(), vol = volNow();
+                label('bpm').textContent = SPEED_NAMES[bpm] || `${bpm}`;
+                label('vol').textContent = VOL_NAMES[vol] || `${vol}`;
+                panel('bpm').querySelectorAll('.vf-chip').forEach(c => c.classList.toggle('active', +c.dataset.bpm === bpm));
+                panel('vol').querySelectorAll('.vf-chip').forEach(c => c.classList.toggle('active', +c.dataset.vol === vol));
+                const fb = panel('bpm').querySelector('input'), fv = panel('vol').querySelector('input');
+                if (document.activeElement !== fb) fb.value = bpm;
+                if (document.activeElement !== fv) fv.value = vol;
+                fb.nextElementSibling.textContent = `${bpm} BPM`;
+                fv.nextElementSibling.textContent = `${vol} dB`;
+            };
+            rsetSyncers.push(sync);
+            const syncAll = () => rsetSyncers.forEach(f => f());
+            if (hasPlay) {
+                panel('bpm').querySelectorAll('.vf-chip').forEach(c => c.addEventListener('click', () => { tap(); window.setRoutineBpm(+c.dataset.bpm); syncAll(); }));
+                panel('vol').querySelectorAll('.vf-chip').forEach(c => c.addEventListener('click', () => { tap(); window.setPianoVolume(+c.dataset.vol); syncAll(); }));
+                panel('bpm').querySelector('input').addEventListener('input', e => { window.setRoutineBpm(+e.target.value); syncAll(); });
+                panel('vol').querySelector('input').addEventListener('input', e => { window.setPianoVolume(+e.target.value); syncAll(); });
+            }
+            new MutationObserver(sync).observe(voice, { subtree: true, attributes: true, attributeFilter: ['class'] });
+            new MutationObserver(sync).observe(hint, { childList: true, characterData: true, subtree: true });
+            sync();
+            done++;
+        });
+        // 쿨다운처럼 설정이 없는 루틴도 항목 설명은 '설명' 버튼으로
+        const cool = document.getElementById('cooldown-body');
+        if (cool && cool.querySelector('.step-desc')) {
+            const head = el('<div class="vf-rset-top"></div>');
+            head.appendChild(descBtn(cool));
+            cool.prepend(head);
+        }
+        if (!done) return;
+        sec.classList.add('vf-rcompact');
+        ['routine-bpm-display', 'piano-vol-display'].forEach(id => {
+            const d = document.getElementById(id);
+            if (d) new MutationObserver(() => rsetSyncers.forEach(f => f())).observe(d, { childList: true, characterData: true, subtree: true });
+        });
+    }
+
+    // 발성 연습 '스케일 선택' 옆 안내
+    function scaleNote() {
+        const label = [...document.querySelectorAll('#exercise-section .card-label')].find(l => l.textContent.trim() === '스케일 선택');
+        if (!label || label.querySelector('.vf-label-note')) return;
+        label.appendChild(el('<span class="vf-label-note">(기본적인 설명일 뿐, 목적에 따라 다르게 사용될 수도 있습니다.)</span>'));
     }
 
     // 스튜디오 첫 카드: 홈페이지 첫 화면처럼 왼쪽 정렬 큰 제목 + 파형 라벨
@@ -2983,6 +3113,8 @@
         watchButtons();
         routineHero();
         simplifyPlayback();
+        routineSettings();
+        scaleNote();
         studioHero();
         selfcheckPolish();
         notesPolish();
