@@ -238,7 +238,7 @@
         if (prevScreen === 'harmony' && screen !== 'harmony' && window.harmonyStop) window.harmonyStop();
         if (screen !== 'drum' && window.VFDrums) window.VFDrums.stop();
         if (screen === 'history') renderHistory();
-        if (screen === 'today') { renderTutorial(); renderTodaySummary(); }
+        if (screen === 'today') { renderTutorial(); renderTodaySummary(); renderMyFeedback(); loadMyFeedback(); }
         // 코노대결: 웹의 switchTab에는 없는 화면이라 여기서 시작
         if (screen === 'kono' && window.konoInit) setTimeout(window.konoInit, 30);
     }
@@ -420,6 +420,8 @@
         await store.set('acctToken', acct.token);
         await store.set('acctUser', acct.user ? JSON.stringify(acct.user) : '');
         renderAccount();
+        fb.posts = null; fb.at = 0; fb.open = null; fb.plans = {}; fb.err = '';
+        if (current === 'today') { renderMyFeedback(); loadMyFeedback(true); }
         // 코치 피드백·코노대결 화면이 새 계정으로 다시 그리게
         try { window.dispatchEvent(new Event('vf-account')); } catch (e) {}
         if (current === 'practice' || current === 'kono') reinitServerScreen(current);
@@ -2397,9 +2399,159 @@
         exercise: () => switchTab('exercise'),
         record: () => switchTab('record'),
     };
+    // 오늘 화면 '바로 워밍업': 루틴 화면으로 가서 그 워밍업을 펼치고 바로 재생
+    function startWarmup(id) {
+        openRoutine(id);
+        const b = document.getElementById(id + '-play-btn');
+        if (b && !b.disabled) b.click();
+    }
+
+    // ───────────────────────── 오늘 › 나의 피드백 ─────────────────────────
+    // 로그인한 계정으로 올린 코치 피드백 글을 보여 주고, 코치가 짠 연습 플랜(1~5)을 눌러 바로 연습.
+    // 서버는 웹과 같은 /api/practice (list: 내 글 표시 mine, open: 계정이 글쓴이면 비밀번호 없이 열림). 서버 변경 없음.
+    const FB_COACH = { kei: '케이 코치', ryueun: '류은 코치' };
+    const fb = { posts: null, at: 0, busy: false, err: '', open: null, plans: {}, loading: '' };
+    async function fbCall(body) {
+        const r = await fetch(SERVER + '/api/practice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, token: acct.token }) });
+        let j = {}; try { j = await r.json(); } catch (e) {}
+        if (r.status === 401 && window.vfAccount) window.vfAccount.expire();
+        if (!r.ok) throw new Error(j.error || '연결이 불안정해요.');
+        return j;
+    }
+    async function loadMyFeedback(force) {
+        if (!acct.token || fb.busy) return;
+        if (!force && fb.posts && Date.now() - fb.at < 60000) return;
+        if (navigator.onLine === false) { fb.err = '인터넷에 연결되면 코치 피드백이 보여요.'; renderMyFeedback(); return; }
+        fb.busy = true; if (!fb.posts) renderMyFeedback();
+        const token = acct.token;
+        try {
+            const r = await fbCall({ action: 'list' });
+            if (token !== acct.token) return;
+            fb.posts = (r.posts || []).filter(p => p.mine).slice(0, 3);
+            fb.at = Date.now(); fb.err = '';
+        } catch (e) { fb.err = '피드백을 불러오지 못했어요. 잠시 후 다시 열어 주세요.'; }
+        finally { fb.busy = false; renderMyFeedback(); }
+    }
+    function fbDate(t) { const d = new Date(t); return `${d.getMonth() + 1}월 ${d.getDate()}일`; }
+    function planLabel(st) {
+        const sd = typeof SCALE_DATA !== 'undefined' && st.scale ? SCALE_DATA[st.scale] : null;
+        if (sd) return sd.name + (st.scaleCustom ? ` (${st.scaleCustom})` : '');
+        if (st.scale === 'riff') return '리프 ' + (st.scaleCustom || '');
+        if (st.scale === 'lip') return '립트릴';
+        return st.scaleCustom || (st.scale ? '직접 연습' : '');
+    }
+    const planCanPlay = st => st.scale === 'riff' || (typeof SCALE_DATA !== 'undefined' && !!SCALE_DATA[st.scale]);
+    function planStepHtml(st, i) {
+        const meta = [st.low || st.top ? `${st.low || '—'} → ${st.top || '—'}` : '', st.bpm ? st.bpm + ' BPM' : '', st.vowel || '', st.reps || ''].filter(Boolean).map(escHtml).join(' · ');
+        return `<li class="vf-fb-step">
+            <span class="vf-fb-no">${i + 1}</span>
+            <span class="vf-fb-txt"><b>${escHtml(planLabel(st)) || '연습'}</b>${meta ? `<small>${meta}</small>` : ''}${st.note ? `<em>${escHtml(st.note)}</em>` : ''}</span>
+            ${planCanPlay(st) ? `<button type="button" class="vf-fb-go" data-step="${i}" aria-label="${i + 1}번 연습 시작">▶</button>` : ''}
+        </li>`;
+    }
+    function escHtml(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+    function renderMyFeedback() {
+        const box = document.querySelector('#today-section .vf-myfb');
+        if (!box) return;
+        const head = `<div class="vf-myfb-head"><span class="vf-kicker">${ICON.feedback}<span>MY FEEDBACK</span></span><b>나의 피드백</b>
+            ${acct.token ? '<button type="button" class="vf-text-btn" data-fb="all">전체 보기</button>' : ''}</div>`;
+        let body;
+        if (!acct.token) {
+            body = `<p class="vf-myfb-empty">로그인하면 코치에게 받은 연습 루틴이 여기에 떠요. 누르면 바로 따라 할 수 있어요.</p>
+                <button type="button" class="btn btn-outline vf-myfb-cta" data-fb="all">코치 피드백 받기</button>`;
+        } else if (!fb.posts) {
+            body = `<p class="vf-myfb-empty">${fb.err ? escHtml(fb.err) : '불러오는 중…'}</p>`;
+        } else if (!fb.posts.length) {
+            body = `<p class="vf-myfb-empty">아직 올린 피드백이 없어요. 내 소리를 올리면 코치가 연습 루틴을 만들어 줘요.</p>
+                <button type="button" class="btn btn-outline vf-myfb-cta" data-fb="all">코치에게 피드백 받기</button>`;
+        } else {
+            body = fb.posts.map(p => {
+                const badge = p.planned ? '<span class="vf-fb-badge done">루틴 도착</span>' : p.seen ? '<span class="vf-fb-badge">코치 확인 중</span>' : '<span class="vf-fb-badge">접수됨</span>';
+                const opened = fb.open === p.id;
+                const plan = fb.plans[p.id];
+                let inner = '';
+                if (opened) {
+                    if (fb.loading === p.id) inner = '<p class="vf-myfb-empty">루틴을 불러오는 중…</p>';
+                    else if (plan && plan.err) inner = `<p class="vf-myfb-empty">${escHtml(plan.err)}</p>`;
+                    else if (plan) {
+                        const steps = plan.steps.map((st, i) => [st, i]).filter(([st]) => st.scale || st.low || st.top || st.bpm || st.vowel || st.note || st.reps);
+                        inner = steps.length ? `<ol class="vf-fb-steps">${steps.map(([st, i]) => planStepHtml(st, i)).join('')}</ol>
+                            ${steps.some(([st]) => planCanPlay(st)) ? '<p class="vf-myfb-hint">▶를 누르면 코치가 정한 스케일·시작 키·빠르기로 바로 연습 화면이 열려요.</p>' : ''}`
+                            : '<p class="vf-myfb-empty">코치 답은 피드백 화면에서 볼 수 있어요.</p>';
+                        inner += `<button type="button" class="vf-text-btn vf-fb-more" data-fb="all">코치 답 전체 보기</button>`;
+                    }
+                }
+                return `<div class="vf-fb-item${opened ? ' open' : ''}">
+                    <button type="button" class="vf-fb-row" data-fb-id="${escHtml(p.id)}" aria-expanded="${opened}">
+                        <span class="vf-fb-row-txt"><b>${fbDate(p.createdAt)} 피드백</b><small>${escHtml(FB_COACH[p.coach] || '코치')}</small></span>
+                        ${badge}
+                    </button>
+                    ${inner}
+                </div>`;
+            }).join('');
+        }
+        box.innerHTML = head + body;
+    }
+    async function onMyFeedbackClick(e) {
+        const b = e.target.closest('button');
+        if (!b) return;
+        tap();
+        if (b.dataset.fb === 'all') { switchTab('practice'); return; }
+        if (b.dataset.step != null) {
+            const plan = fb.plans[fb.open];
+            if (plan && plan.steps[+b.dataset.step]) goPlanStep(plan.steps[+b.dataset.step]);
+            return;
+        }
+        const id = b.dataset.fbId;
+        if (!id) return;
+        const p = (fb.posts || []).find(x => x.id === id);
+        if (!p) return;
+        if (!p.planned) { switchTab('practice'); return; }
+        if (fb.open === id) { fb.open = null; renderMyFeedback(); return; }
+        fb.open = id;
+        if (!fb.plans[id] || fb.plans[id].err) {
+            fb.loading = id; renderMyFeedback();
+            try {
+                const r = await fbCall({ action: 'open', id });
+                fb.plans[id] = { steps: (r.post && r.post.plan) || [] };
+            } catch (err) { fb.plans[id] = { err: '루틴을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
+            fb.loading = '';
+        }
+        renderMyFeedback();
+    }
+    // 플랜 한 칸 → 발성 연습(스케일·시작 키·빠르기 적용) 또는 리프. 코치 피드백 화면의 '이 설정으로 연습하기'와 같은 동작
+    function goPlanStep(st) {
+        try {
+            if (typeof isPlaying !== 'undefined' && isPlaying && typeof stopEx === 'function') stopEx();
+            if (st.scale === 'riff') { switchTab('riff'); return; }
+            if (typeof resetToStart === 'function') resetToStart();
+            switchTab('exercise');
+            if (typeof setScaleType === 'function') setScaleType(st.scale);
+            try { if (typeof closeScaleSheet === 'function') closeScaleSheet(); } catch (e) {}
+            if (st.bpm && typeof updateBPM === 'function') { updateBPM(st.bpm); const sl = document.getElementById('bpm-slider'); if (sl) sl.value = st.bpm; }
+            const m = String(st.low || '').match(/^([A-G]#?)(\d)$/);
+            if (m && typeof getKeys === 'function' && typeof selKey === 'function') {
+                const midi = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'].indexOf(m[1]) + (+m[2] + 1) * 12;
+                const keys = getKeys();
+                let best = 0;
+                keys.forEach((k, i) => { if (Math.abs(k.midi - midi) < Math.abs(keys[best].midi - midi)) best = i; });
+                if (keys.length) selKey(best);
+            }
+            appToast('코치가 정한 설정을 넣었어요. 시작을 눌러 연습해요.');
+        } catch (e) { console.warn('[app] plan step', e); }
+    }
+
     function buildToday() {
         const s = el(`<section id="today-section" class="section">
             <div class="vf-cond-slot"></div>
+            <div class="vf-quick">
+                <div class="vf-quick-head"><span class="vf-kicker">${ICON.wave}<span>WARM UP</span></span><b>바로 워밍업</b></div>
+                <div class="vf-quick-btns">
+                    <button type="button" class="vf-quick-btn" data-wu="wu"><span class="vf-quick-play" aria-hidden="true"></span><b>워밍업 1</b><small>누르면 바로 시작</small></button>
+                    <button type="button" class="vf-quick-btn" data-wu="wu2"><span class="vf-quick-play" aria-hidden="true"></span><b>워밍업 2</b><small>누르면 바로 시작</small></button>
+                </div>
+            </div>
+            <div class="vf-myfb" aria-live="polite"></div>
             <div class="vf-tut" aria-live="polite"></div>
             <div class="vf-day">
                 <div class="vf-day-head"><span class="vf-kicker">${ICON.wave}<span>TODAY</span></span><b>오늘 연습</b></div>
@@ -2418,6 +2570,8 @@
             tap(); weekGoal = +b.dataset.goal; store.set('weekGoal', String(weekGoal)); renderTodaySummary();
         }));
         s.querySelector('.vf-day-go').addEventListener('click', e => { tap(); const n = e.currentTarget.dataset.next; if (n) openRoutine(n); else switchTab('routine'); });
+        s.querySelectorAll('[data-wu]').forEach(b => b.addEventListener('click', () => { tap(); startWarmup(b.dataset.wu); }));
+        s.querySelector('.vf-myfb').addEventListener('click', onMyFeedbackClick);
         s.querySelector('.vf-tut').addEventListener('click', e => {
             const b = e.target.closest('button');
             if (!b) return;

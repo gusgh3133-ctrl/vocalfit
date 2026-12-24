@@ -104,6 +104,10 @@ ok(errors.length === 0, '실행 오류 없음' + (errors.length ? ' → ' + erro
 const tabs = [...d.querySelectorAll('.vf-tabbar .vf-tab')].map(b => b.textContent.trim());
 ok(tabs.join(',') === '오늘,루틴,연습,음정,악기,더보기', '하단 탭 6개: ' + tabs.join(' · '));
 ok(d.getElementById('today-section').classList.contains('active'), '첫 화면은 오늘');
+const todayKids = [...d.querySelector('#today-section').children].map(c => c.className.split(' ')[0]);
+ok(todayKids.indexOf('vf-cond-slot') < todayKids.indexOf('vf-quick') && todayKids.indexOf('vf-quick') < todayKids.indexOf('vf-myfb'), '오늘: 목 상태 → 바로 워밍업 → 나의 피드백 순서');
+ok([...d.querySelectorAll('#today-section .vf-quick-btn')].map(b => b.dataset.wu).join(',') === 'wu,wu2', '오늘: 워밍업 1·2 바로 시작 버튼');
+ok(/로그인하면/.test(d.querySelector('#today-section .vf-myfb').textContent), '오늘: 로그인 전 나의 피드백 안내');
 ok(d.querySelectorAll('#today-section .vf-tut-list li').length === 5 && d.querySelector('.vf-tut-n').textContent === '0/5', '오늘: 처음 5단계 체크리스트 0/5');
 ok(!!d.querySelector('#today-section .vf-cond') && !d.querySelector('#routine-section .vf-cond') && !!d.querySelector('#routine-section .vf-cond-mini'), '목 상태 고르기는 오늘 화면, 루틴에는 한 줄 요약');
 ok(!d.querySelector('.vf-tut-list li.now .vf-tut-go'), '1단계는 바로 위 목 상태를 누르라고만 안내 (버튼 없음)');
