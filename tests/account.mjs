@@ -84,9 +84,10 @@ test('코치: 목록·비밀번호 초기화 → 예전 로그인 끊김, 임시
     assert.equal((await P({ action: 'open', id: postId, token: tokA })).role, 'author');
 });
 
-test('계정 지우기', async () => {
-    assert.equal((await A({ action: 'deleteMe', token: tokB, password: 'wrong' })).status, 403);
-    assert.equal((await A({ action: 'deleteMe', token: tokB, password: 'secret12' })).status, 200);
+test('계정 지우기: 학생 본인은 못 지우고 관리자만', async () => {
+    assert.equal((await A({ action: 'deleteMe', token: tokB, password: 'secret12' })).status, 400);
+    assert.equal((await A({ action: 'adminDelete', token: tokB, id: 'other' })).status, 403);
+    assert.equal((await A({ action: 'adminDelete', adminPassword: 'admin-test-pw', id: 'other' })).status, 200);
     assert.equal((await A({ action: 'login', id: 'other', password: 'secret12' })).status, 403);
     // 닉네임 다시 쓸 수 있음
     assert.equal((await A({ action: 'signup', ...base, id: 'other2', name: 'y', nick: '비수', type: 'guest' })).status, 200);
