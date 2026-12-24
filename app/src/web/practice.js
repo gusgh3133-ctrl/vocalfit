@@ -172,13 +172,7 @@
                 ${showPay() ? '<li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>' : ''}
             </ul>
             <div class="pr-class-coaches">${COACHES.map(c => `<div class="pr-class-coach"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></div>`).join('')}</div>
-            <div class="pr-class-box">
-                <div class="pr-class-box-t">${showPay() ? '1회 결제 시 받는 것' : '한 번 신청하면 받는 것'}</div>
-                <div class="pr-class-items">
-                    <span>🎼 발성 연습 루틴 5가지</span>
-                    <span>🗣 내 녹음에 대한 코치 피드백</span>
-                </div>
-            </div>
+            ${''/* [앱] 신청 시 받는 것 안내 상자는 뺌 (2026-12-24 케이) */}
             ${showPay() ? `<div class="pr-help" style="margin-top:10px;">레슨생이 아닌 분은 네이버 예약에서 결제하신 뒤 신청해 주세요. 가입할 때 적은 실제 이름이 <b>예약자 이름</b>과 다르면 요청 내용에 예약자 이름을 적어 주세요. 실제 이름은 코치만 봐요.</div>
             ${BOOKING_URL ? `<a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>` : ''}` : ''}
         </div>

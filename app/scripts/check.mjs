@@ -41,6 +41,7 @@ ok(webJs['practice.js'].includes(`'${SERVER}/api/practice'`) && webJs['practice.
 ok(html.includes('id="kono-section"'), '코노대결 화면 자리');
 ok(webJs['kono.js'].includes('cancel-upload') && webJs['kono.js'].includes('올릴 준비 중') && !webJs['kono.js'].includes('자리 맡는'), '코노대결 올리기: 준비 문구, 진행 막대, 취소');
 ok(!webJs['practice.js'].includes("tile('find'"), '피드백: 내 글 찾기 없음');
+ok(!webJs['practice.js'].includes('한 번 신청하면 받는 것') && !webJs['practice.js'].includes('pr-class-box'), '피드백: 한 번 신청하면 받는 것 상자 없음');
 ok(webJs['practice.js'].includes('const showNames = !!adminPw();') && webJs['practice.js'].includes('${showNames && p.realName'), '피드백 목록: 실제 이름은 코치 관리 화면에서만');
 ok(webJs['practice.js'].includes('abortSignal: upAbort.signal') && webJs['practice.js'].includes('data-m="cancel"'), '코치 피드백 올리기: 진행 막대, 취소');
 ok(!/https:\/\/(cdnjs|tonejs\.github\.io|fonts\.googleapis)/.test(html), '외부 서버 의존 없음');
