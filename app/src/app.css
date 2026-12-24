@@ -1008,3 +1008,12 @@ html.vf-app #drum-section .btn-ghost { min-height: 40px; font-size: .8rem; font-
 .vf-ci-bar[data-c="tired"] { background: #e08a00; }
 .vf-ci-col small { font-size: .56rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .vf-ci-col.today small { color: var(--purple); font-weight: 800; }
+
+/* ── 위쪽 전환 버튼: 알약 모양 (시안 A) — 흰 둥근 틀 안에서 고른 쪽만 남색으로 꽉 채움 ── */
+html.vf-app .vf-appbar .vf-seg { display: flex; gap: 4px; width: calc(100% - 32px); max-width: 560px; margin: 2px auto 12px; padding: 4px; box-sizing: border-box; background: #ffffff; border-radius: 999px; box-shadow: 0 2px 10px rgba(0, 0, 0, .14); }
+html.vf-app .vf-appbar .vf-seg[hidden] { display: none; }
+html.vf-app .vf-appbar .vf-seg-btn { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 6px; min-height: 44px; border-radius: 999px; background: none; color: #6b7686; font-size: 1rem; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .18s, color .18s; }
+html.vf-app .vf-appbar .vf-seg-btn::after { display: none; }
+html.vf-app .vf-appbar .vf-seg-btn.active { background: #0f2f57; color: #ffffff; font-weight: 800; }
+html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-size: .95rem; letter-spacing: -.04em; }
+@media (max-width: 350px) { html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { font-size: .86rem; } }

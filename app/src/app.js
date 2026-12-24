@@ -197,6 +197,7 @@
         if (!info.seg) { segEl.hidden = true; segEl.innerHTML = ''; return; }
         segEl.hidden = false;
         segEl.innerHTML = '';
+        segEl.dataset.n = SEGS[info.seg].length;
         SEGS[info.seg].forEach(([id, label]) => {
             const b = el(`<button type="button" role="tab" class="vf-seg-btn${id === screen ? ' active' : ''}">${label}</button>`);
             b.setAttribute('aria-selected', id === screen);
