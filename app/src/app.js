@@ -2671,15 +2671,9 @@
                 const plan = fb.plans[p.id];
                 let inner = '';
                 if (opened) {
-                    if (fb.loading === p.id) inner = '<p class="vf-myfb-empty">루틴을 불러오는 중…</p>';
+                    if (fb.loading === p.id) inner = '<p class="vf-myfb-empty">불러오는 중…</p>';
                     else if (plan && plan.err) inner = `<p class="vf-myfb-empty">${escHtml(plan.err)}</p>`;
-                    else if (plan) {
-                        const steps = plan.steps.map((st, i) => [st, i]).filter(([st]) => st.scale || st.low || st.top || st.bpm || st.vowel || st.note || st.reps);
-                        inner = steps.length ? `<ol class="vf-fb-steps">${steps.map(([st, i]) => planStepHtml(st, i)).join('')}</ol>
-                            ${steps.some(([st]) => planCanPlay(st)) ? '<p class="vf-myfb-hint">▶를 누르면 코치가 정한 스케일·시작 키·빠르기로 바로 연습 화면이 열려요.</p>' : ''}`
-                            : '<p class="vf-myfb-empty">코치 답은 피드백 화면에서 볼 수 있어요.</p>';
-                        inner += `<button type="button" class="vf-text-btn vf-fb-more" data-fb="all">코치 답 전체 보기</button>`;
-                    }
+                    else if (plan) inner = fbDetailHtml(p, plan);
                 }
                 return `<div class="vf-fb-item${opened ? ' open' : ''}">
                     <button type="button" class="vf-fb-row" data-fb-id="${escHtml(p.id)}" aria-expanded="${opened}">
@@ -2691,6 +2685,23 @@
             }).join('') + '<div class="vf-myfb-all"><button type="button" class="vf-text-btn" data-fb="all">전체 보기</button></div>';
         }
         box.innerHTML = head + body;
+    }
+    // 피드백 한 개를 그 자리에서 펼쳐 보여 줌 (케이 요청: 다른 화면으로 넘어가지 않게)
+    const FB_COACH_TEXT = [['coachGood', '잘하고 있는 점'], ['coachFix', '고쳐 볼 점'], ['coachNext', '다음 녹음 과제'], ['coachNote', '코치 한마디']];
+    function fbDetailHtml(p, plan) {
+        const post = plan.post || {};
+        let h = '';
+        if (post.content) h += `<div class="vf-fb-sec"><small>내가 남긴 글</small><p class="vf-fb-mine">${escHtml(post.content)}</p></div>`;
+        const texts = FB_COACH_TEXT.filter(([k]) => post[k] && String(post[k]).trim());
+        if (texts.length) h += `<div class="vf-fb-sec">${texts.map(([k, label]) => `<small>${label}</small><p>${escHtml(post[k])}</p>`).join('')}</div>`;
+        const steps = (plan.steps || []).map((st, i) => [st, i]).filter(([st]) => st.scale || st.low || st.top || st.bpm || st.vowel || st.note || st.reps);
+        if (steps.length) h += `<div class="vf-fb-sec"><small>코치가 만든 연습 루틴</small><ol class="vf-fb-steps">${steps.map(([st, i]) => planStepHtml(st, i)).join('')}</ol>
+            ${steps.some(([st]) => planCanPlay(st)) ? '<p class="vf-myfb-hint">▶를 누르면 코치가 정한 스케일·시작 키·빠르기로 연습 화면이 열려요.</p>' : ''}</div>`;
+        const cm = (post.comments || []).filter(c => c && c.text);
+        if (cm.length) h += `<div class="vf-fb-sec"><small>주고받은 말 ${cm.length}개</small>${cm.slice(-3).map(c => `<p class="vf-fb-cmt${c.by === 'author' ? ' me' : ''}"><b>${c.by === 'author' ? '나' : '코치'}</b> ${escHtml(c.text)}</p>`).join('')}</div>`;
+        if (!p.planned && !texts.length) h += '<p class="vf-myfb-empty">코치가 아직 답을 쓰고 있어요. 답이 오면 여기에 루틴이 보여요.</p>';
+        h += '<button type="button" class="vf-text-btn vf-fb-more" data-fb="all">녹음 올리기·답글은 코치 피드백 화면에서</button>';
+        return `<div class="vf-fb-detail">${h}</div>`;
     }
     async function onMyFeedbackClick(e) {
         const b = e.target.closest('button');
@@ -2707,15 +2718,14 @@
         if (!id) return;
         const p = (fb.posts || []).find(x => x.id === id);
         if (!p) return;
-        if (!p.planned) { switchTab('practice'); return; }
         if (fb.open === id) { fb.open = null; renderMyFeedback(); return; }
         fb.open = id;
         if (!fb.plans[id] || fb.plans[id].err) {
             fb.loading = id; renderMyFeedback();
             try {
                 const r = await fbCall({ action: 'open', id });
-                fb.plans[id] = { steps: (r.post && r.post.plan) || [] };
-            } catch (err) { fb.plans[id] = { err: '루틴을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
+                fb.plans[id] = { steps: (r.post && r.post.plan) || [], post: r.post || {} };
+            } catch (err) { fb.plans[id] = { err: '피드백을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.' }; }
             fb.loading = '';
         }
         renderMyFeedback();

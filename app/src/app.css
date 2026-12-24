@@ -1091,3 +1091,15 @@ html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-si
 .vf-coach-delgo:disabled { opacity: .4; }
 
 .vf-myfb-all { margin: 2px 0 -6px; }
+
+/* 나의 피드백: 그 자리에서 펼친 내용 */
+.vf-fb-detail { padding: 0 12px 6px; display: flex; flex-direction: column; gap: 10px; }
+.vf-fb-sec { display: flex; flex-direction: column; gap: 4px; }
+.vf-fb-sec > small { font-size: .7rem; font-weight: 800; letter-spacing: .02em; color: var(--muted); margin-top: 2px; }
+.vf-fb-sec > p { margin: 0 0 4px; font-size: .86rem; line-height: 1.6; color: var(--text); white-space: pre-wrap; word-break: keep-all; }
+.vf-fb-mine { color: var(--text2) !important; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.vf-fb-sec .vf-fb-steps { padding: 0; }
+.vf-fb-cmt b { font-size: .76rem; color: var(--purple); margin-right: 4px; }
+.vf-fb-cmt.me b { color: var(--muted); }
+.vf-fb-detail .vf-myfb-empty, .vf-fb-detail .vf-myfb-hint { padding: 0; }
+.vf-fb-detail .vf-fb-more { margin: 0; align-self: flex-start; }
