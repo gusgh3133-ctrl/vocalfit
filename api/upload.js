@@ -1,12 +1,13 @@
 // 녹음·동영상 업로드 토큰 발급 (브라우저 → Blob 직접 업로드, 큰 파일 가능)
 import { handleUpload } from '@vercel/blob/client';
-import { getJSON, role, sleep, postKey, validId, readBody, send } from './_store.js';
+import { getJSON, role, sleep, postKey, validId, readBody, send, appCors } from './_store.js';
 import { sessionUser, isAdminUser } from './_acct.js';
 
 export const MAX_MEDIA = 5;
 export const MAX_BYTES = 200 * 1024 * 1024;   // 파일 하나 200MB
 
 export default async function handler(req, res) {
+    if (appCors(req, res)) return;
     if (req.method !== 'POST') return send(res, 405, { error: '잘못된 요청이에요.' });
     let body;
     try { body = JSON.parse((await readBody(req, 20000)).toString('utf8')); }
