@@ -2,7 +2,7 @@
 import { putJSON, getJSON, listKeys, delKeys, headKey, signedUrl, hashPw, isAdmin, role, sleep, postKey, validId, newId, readBody, send } from './_store.js';
 import crypto from 'node:crypto';
 import { cleanPron } from './_pron.js';
-import { sessionUser, TYPES, isAdminUser } from './_acct.js';
+import { sessionUser, TYPES, isAdminUser, putUser } from './_acct.js';
 const isAdminReq = async b => isAdmin(b.password) || (!!b.token && isAdminUser(await sessionUser(b.token)));
 
 // 글쓴이 확인: 글 비밀번호, 관리자 비밀번호, 또는 글을 쓴 계정으로 로그인한 상태
@@ -70,6 +70,7 @@ export default async function handler(req, res) {
                     memberType: admin ? (TYPES[p.memberType] || '') : undefined,
                     mine: !!(me && p.accountId && p.accountId === me.id),
                     payment: admin && p.memberType === 'guest' ? (p.paidAt ? 'paid' : 'wait') : undefined,   // 비수강생 결제 확인 (코치만)
+                    guestNo: admin && p.memberType === 'guest' && p.guestNo ? p.guestNo : undefined,   // 비수강생 몇 번째 신청인지 (코치만, 2회차부터 따로 연락)
                     title: admin ? p.title : null,          // 제목은 관리자에게만
                     planned: !!p.plannedAt, seen: !!p.seenAt, voices: sv.length,
                     newVoice: admin && sv.some(v => v.uploadedAt > (p.plannedAt || 0)) && !!p.plannedAt,
@@ -94,8 +95,19 @@ export default async function handler(req, res) {
                 ...(acct ? { accountId: acct.id, memberType: acct.type } : {}), content, concerns, coach, song: str(b.song, 80), practiceTime: str(b.practiceTime, 20),
                 comments: [], salt, pwHash: hashPw(password, salt),
                 createdAt: Date.now(), plan: cleanPlan([]), plannedAt: null, voices: [] };
+            // 비수강생: 첫 피드백 1회는 무료, 2회차부터는 코치가 따로 연락 → 몇 번째 신청인지 계정에 세어 둠 (글을 지워도 줄지 않음)
+            if (acct && acct.type === 'guest') {
+                let n = acct.feedbackCount || 0;
+                if (!n) {   // 이 기능 전에 쓴 글도 세기
+                    const keys = (await listKeys('practice/posts/')).filter(k => k.endsWith('.json'));
+                    n = (await Promise.all(keys.map(k => getJSON(k)))).filter(p => p && p.accountId === acct.id).length;
+                }
+                post.guestNo = n + 1;
+                acct.feedbackCount = n + 1;
+                await putUser(acct);
+            }
             await putJSON(postKey(id), post);
-            return send(res, 200, { id });
+            return send(res, 200, { id, ...(post.guestNo ? { guestNo: post.guestNo } : {}) });
         }
         case 'admin': {
             if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }

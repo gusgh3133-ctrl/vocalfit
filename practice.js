@@ -12,6 +12,9 @@
     const PAY_ON = false;
     const inApp = () => { const c = document.documentElement && document.documentElement.classList; return !!c && (c.contains('vf-from-app') || c.contains('vf-app')); };
     const showPay = () => PAY_ON && !inApp();
+    // 결제를 꺼 둔 동안: 비수강생은 첫 피드백 1회 무료, 2회차부터는 코치가 따로 연락 (결제·결제처 안내는 하지 않음)
+    const FREE_FIRST = !PAY_ON;
+    const guestUsed = u => Math.max(u.feedbackCount || 0, S.posts.filter(p => p.mine).length);
     const NOTE_EN = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
     const NOTE_KO = ['도','도#','레','레#','미','파','파#','솔','솔#','라','라#','시'];
     const NOTES = [];
@@ -167,7 +170,7 @@
             <div class="pr-class-t">바쁜 직장인, 레슨이 부담스러운 분도<br>내 시간에 맞춰 피드백 받으세요</div>
             <ul class="pr-class-list">
                 <li><b>보컬핏 레슨생</b> — 레슨 외 시간에도 바로 신청할 수 있어요.</li>
-                ${showPay() ? '<li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>' : ''}
+                ${showPay() ? '<li><b>레슨생이 아니어도</b> — 매 회 결제 후 신청할 수 있어요.</li>' : FREE_FIRST ? '<li><b>레슨생이 아니어도</b> — 첫 피드백 1회는 무료예요. 두 번째부터는 코치가 따로 연락드려요.</li>' : ''}
             </ul>
             <div class="pr-class-coaches">${COACHES.map(c => `<div class="pr-class-coach"><b>${c.name}</b><span>${c.sub}</span><em>${priceTxt(c)}</em></div>`).join('')}</div>
             <div class="pr-class-box">
@@ -206,6 +209,7 @@
                 </span>
                 <span class="pr-badges">
                     ${status}
+                    ${p.guestNo ? (p.guestNo >= 2 ? '<span class="pr-badge hot">2회차 이상</span>' : '<span class="pr-badge">첫 무료</span>') : ''}
                     ${!PAY_ON ? '' : p.payment === 'wait' ? '<span class="pr-badge hot">결제 대기</span>' : p.payment === 'paid' ? '<span class="pr-badge done">결제 확인</span>' : ''}
                     ${p.newVoice ? '<span class="pr-badge hot">새 녹음</span>' : ''}
                     ${p.newComment ? '<span class="pr-badge hot">새 질문</span>' : ''}
@@ -223,6 +227,7 @@
         if (admin && S.filter === 'done') list = list.filter(p => p.planned);
         if (admin && S.filter === 'new') list = list.filter(p => p.newVoice || p.newComment || !p.seen);
         if (admin && S.filter === 'pay') list = list.filter(p => p.payment === 'wait');
+        if (admin && S.filter === 'extra') list = list.filter(p => p.guestNo >= 2);
         if (admin && S.coachF) list = list.filter(p => p.coach === S.coachF);
         if (S.q) list = list.filter(p => (p.nickname + ' ' + (p.title || '')).toLowerCase().includes(S.q.toLowerCase()));
         const items = list.length ? list.map(itemHtml).join('')
@@ -231,7 +236,7 @@
         <div class="pr-topbar"><button class="pr-back" data-act="home">‹</button><b>${admin ? '요청 관리' : S.mineOnly ? '내 피드백' : '내 글 찾기'}</b></div>
         <div class="card">
             ${admin ? `<div class="pr-filter">
-                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료'], ...(PAY_ON ? [['pay', '결제 대기']] : [])].map(([k, t]) =>
+                ${[['all', '전체'], ['new', '새 소식'], ['wait', '플랜 전'], ['done', '플랜 완료'], ...(PAY_ON ? [['pay', '결제 대기']] : []), ...(FREE_FIRST ? [['extra', '2회차 이상']] : [])].map(([k, t]) =>
                     `<button class="pr-chip${(S.filter || 'all') === k ? ' on' : ''}" data-filter="${k}">${t}</button>`).join('')}
             </div>
             <div class="pr-filter" style="margin-top:0;">
@@ -296,6 +301,7 @@
             <div class="pr-help pr-limit">${LIMIT_TXT}</div>
             <div id="pr-media">${mediaBox()}</div>
 
+            ${u && u.type === 'guest' && FREE_FIRST ? `<div class="pr-help pr-free-note">${guestUsed(u) ? '두 번째 신청부터는 <b>코치가 따로 연락드려요.</b>' : '🎁 비수강생은 <b>첫 피드백 1회가 무료</b>예요.'}</div>` : ''}
             ${u && u.type === 'guest' && showPay() ? `<div class="pr-help pr-pay-note">💳 비수강생은 글을 올린 다음 화면에서 <b>네이버 이용권 결제</b>로 이어져요.</div>` : ''}
             <label class="pr-check pr-consent"><input type="checkbox" data-dc="consent" ${d.consent ? 'checked' : ''}> 올린 글과 녹음은 <b>코치가 피드백을 위해서만</b> 보고 들어요. 글을 지우면 녹음도 함께 지워져요. (동의)</label>
 
@@ -544,6 +550,12 @@
             <div class="pr-help">비수강생은 피드백 1회마다 결제가 필요해요. 네이버 이용권에서 결제해 주시면, 코치가 결제를 확인하고 피드백을 시작해요.<br>
                 예약자 이름은 가입할 때 적은 실제 이름(<b>${esc(p.realName || '')}</b>)과 같게 해 주세요.</div>
             <a class="btn btn-purple pr-book-btn" href="${BOOKING_URL}" target="_blank" rel="noopener">네이버에서 이용권 결제하기</a>
+        </div>` : ''}
+        ${FREE_FIRST && p.memberType === 'guest' && p.guestNo ? `<div class="card pr-pay">
+            <div class="card-label">${p.guestNo >= 2 ? '📞 2회차 이상' : '🎁 첫 피드백 (무료)'}</div>
+            <div class="pr-help">${admin
+                ? (p.guestNo >= 2 ? `비수강생의 ${p.guestNo}번째 신청이에요. 학생에게 따로 연락해 주세요.` : '비수강생의 첫 신청이라 무료예요.')
+                : (p.guestNo >= 2 ? '두 번째 신청부터는 코치가 따로 연락드려요.' : '첫 피드백은 무료예요. 코치가 확인하고 연습을 짜 드릴게요.')}</div>
         </div>` : ''}
         ${admin && p.memberType === 'guest' && PAY_ON ? `<div class="card pr-pay">
             <div class="card-label">💳 비수강생 결제</div>
@@ -946,6 +958,7 @@
             S.pending = keep;
             const guest = (S.post && S.post.memberType === 'guest');
             S.msg = upErr ? `글은 올렸는데 파일은 못 올렸어요. ${upErr} 아래에서 다시 올려 주세요.`
+                : guest && FREE_FIRST && S.post.guestNo >= 2 ? '글을 올렸어요. 두 번째 신청부터는 코치가 따로 연락드릴게요.'
                 : guest && showPay() ? '글을 올렸어요. 위 결제 안내에 따라 네이버에서 결제해 주세요. 결제를 확인하면 코치가 피드백을 시작해요.'
                 : '글을 올렸어요. 코치가 확인하고 연습을 짜 드릴게요.';
             render();

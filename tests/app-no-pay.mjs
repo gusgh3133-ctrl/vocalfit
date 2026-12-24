@@ -49,3 +49,16 @@ test('결제를 다시 켜면 웹에서는 비수강생 결제 안내가 보임'
     a.S.post = guestPost; a.S.role = 'author';
     assert.match(a.viewPost(), /결제 안내/);
 });
+
+test('결제를 꺼 둔 동안: 비수강생 첫 신청은 무료 안내, 두 번째부터는 코치가 따로 연락', () => {
+    client = source;
+    const a = load(false, { id: 'g1', nick: 'n', name: '이름', type: 'guest', feedbackCount: 0 });
+    assert.match(a.viewWrite(), /첫 피드백 1회가 무료/);
+    const b = load(true, { id: 'g1', nick: 'n', name: '이름', type: 'guest', feedbackCount: 1 });
+    assert.match(b.viewWrite(), /코치가 따로 연락드려요/);
+    assert.doesNotMatch(b.viewWrite(), PAY);
+    b.S.post = { ...guestPost, guestNo: 2 }; b.S.role = 'author';
+    assert.match(b.viewPost(), /코치가 따로 연락드려요/);
+    const s = load(false, { id: 's1', nick: 'n', name: '이름', type: 'student' });
+    assert.doesNotMatch(s.viewWrite(), /무료|따로 연락/);
+});
