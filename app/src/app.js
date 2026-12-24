@@ -239,6 +239,7 @@
         if (prevScreen === 'harmony' && screen !== 'harmony' && window.harmonyStop) window.harmonyStop();
         if (screen !== 'drum' && window.VFDrums) window.VFDrums.stop();
         if (screen === 'history') renderHistory();
+        if (screen === 'lesson') loadCoachLessons();
         if (screen === 'today') { renderTutorial(); renderTodaySummary(); renderMyFeedback(); loadMyFeedback(); }
         // 코노대결: 웹의 switchTab에는 없는 화면이라 여기서 시작
         if (screen === 'kono' && window.konoInit) setTimeout(window.konoInit, 30);
@@ -401,6 +402,7 @@
     const SIGNUP_URL = 'https://www.vocalfitpro.com/?from=app';   // from=app: 웹이 결제·이용권 안내를 숨겨요 (앱스토어 결제 규정)
     const DELETE_DAYS = 7;   // 탈퇴 요청 후 코치가 지우는 기한 (개인정보처리방침 9번과 같게)
     let acct = { token: '', user: null };
+    let coachLessons = null, coachLessonsErr = '', coachLessonsBusy = false;   // 코치가 적어 준 레슨 과제 (아래 '레슨 과제' 부분)
     async function acctCall(body) {
         const r = await fetch(ACCOUNT_API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
         let j = {}; try { j = await r.json(); } catch (e) {}
@@ -413,6 +415,7 @@
         await store.set('acctUser', acct.user ? JSON.stringify(acct.user) : '');
         renderAccount();
         fb.posts = null; fb.at = 0; fb.open = null; fb.plans = {}; fb.err = '';
+        coachLessons = null; if (current === 'lesson') loadCoachLessons();
         if (current === 'today') { renderMyFeedback(); loadMyFeedback(true); }
         // 코치 피드백·코노대결 화면이 새 계정으로 다시 그리게
         try { window.dispatchEvent(new Event('vf-account')); } catch (e) {}
@@ -425,11 +428,8 @@
         token: () => acct.token,
         user: () => acct.user,
         openMe: () => window.switchTab('settings'),
-        // 계정 관리(코치용)는 아직 웹 화면에만 있어요
-        openCoach: () => {
-            if (isNative && Browser) Browser.open({ url: SERVER + '/?from=app' }).catch(() => {});
-            else window.open(SERVER + '/?from=app', '_blank');
-        },
+        // 계정 정보(코치용): 학생 목록 → 학생을 누르면 레슨 과제 쓰기 (앱 안 화면). 초기화·구분 바꾸기 등은 웹에서
+        openCoach: () => openCoachAccounts(),
         expire: () => { saveAcct('', null); appToast('로그인이 만료됐어요. 더보기 › 설정에서 다시 로그인해 주세요.'); },
     };
     // 웹처럼 피드백·코노대결 요청에 로그인 토큰을 붙여 보내요 (서버가 계정으로 글쓴이·수강생을 확인)
@@ -2106,9 +2106,10 @@
     let lessonMemo = { t: '', d: '' }, lessonPast = [];
     function buildLesson() {
         const s = el(`<section id="lesson-section" class="section">
+            <div class="card vf-cl-card" id="vf-cl-card"></div>
             <div class="card">
-                <div class="card-label">코치가 내준 과제</div>
-                <p class="vf-p">레슨에서 들은 과제나 주의할 점을 적어 두세요. 오늘 화면 맨 위에 보여요.</p>
+                <div class="card-label">내 메모</div>
+                <p class="vf-p">레슨에서 들은 내용이나 주의할 점을 직접 적어 두세요. 오늘 화면 맨 위에 보여요.</p>
                 <textarea class="vf-input vf-lesson-text" rows="6" maxlength="400" placeholder="예: 워밍업 2를 느리게로 매일, 고음에서 턱 힘 빼기"></textarea>
                 <div class="vf-lesson-foot"><span class="vf-lesson-date"></span><button type="button" class="btn btn-purple vf-lesson-save">저장</button></div>
             </div>
@@ -2157,6 +2158,141 @@
         }
         const d = document.querySelector('.vf-lesson-date');
         if (d) d.textContent = lessonMemo.d ? `${+lessonMemo.d.slice(5, 7)}월 ${+lessonMemo.d.slice(8, 10)}일에 적음` : '';
+    }
+
+
+    // ───────────────────────── 레슨 과제 (코치가 계정에 적어 줌) ─────────────────────────
+    // 코치: 코치 피드백 › 관리자 모드 › 계정 정보 › 학생 누르기 → 날짜·내용을 적어 저장
+    // 학생: 더보기 › 레슨 과제 맨 위에 날짜별로 보임. 서버가 로그인한 본인 과제만 보내요.
+    const lessonDayTxt = d => { const t = new Date(d + 'T00:00:00'); return isNaN(t) ? d : `${t.getFullYear()}년 ${t.getMonth() + 1}월 ${t.getDate()}일 (${'일월화수목금토'[t.getDay()]})`; };
+    async function loadCoachLessons() {
+        renderCoachLessons();
+        if (!acct.token || coachLessonsBusy) return;
+        if (!coachLessons) { try { const c = JSON.parse((await store.get('coachLessons')) || 'null'); if (c && acct.user && c.u === acct.user.id) { coachLessons = c.list; renderCoachLessons(); } } catch (e) {} }
+        coachLessonsBusy = true;
+        try {
+            const r = await acctCall({ action: 'lessonList', token: acct.token });
+            coachLessons = r.lessons || []; coachLessonsErr = '';
+            if (acct.user) store.set('coachLessons', JSON.stringify({ u: acct.user.id, list: coachLessons }));
+        } catch (e) {
+            if (e.status === 401) { coachLessonsBusy = false; return window.vfAccount.expire(); }
+            coachLessonsErr = coachLessons ? '' : (navigator.onLine === false ? '인터넷에 연결되면 코치가 적어 준 과제를 불러와요.' : e.message);
+        }
+        coachLessonsBusy = false;
+        renderCoachLessons();
+    }
+    function renderCoachLessons() {
+        const box = document.getElementById('vf-cl-card');
+        if (!box) return;
+        const head = '<div class="card-label">코치가 내준 레슨 과제</div>';
+        if (!acct.token) {
+            box.innerHTML = head + '<p class="vf-p">보컬핏 계정으로 로그인하면 코치가 적어 준 과제를 날짜별로 볼 수 있어요.</p><button type="button" class="btn btn-purple vf-cl-login">로그인하러 가기</button>';
+            box.querySelector('.vf-cl-login').addEventListener('click', () => { tap(); window.switchTab('settings'); setTimeout(() => { const i = document.getElementById('vf-acct-id'); if (i) i.focus(); }, 80); });
+            return;
+        }
+        if (!coachLessons) { box.innerHTML = head + `<p class="vf-p">${coachLessonsErr ? escA(coachLessonsErr) : '불러오는 중…'}</p>`; return; }
+        box.innerHTML = head + (coachLessons.length ? '<div class="vf-cl-list">' + coachLessons.map(x => `<div class="vf-cl-item">
+                <div class="vf-cl-date">${escA(lessonDayTxt(x.date))}</div>
+                <div class="vf-cl-text">${escA(x.text)}</div>
+            </div>`).join('') + '</div>' : '<p class="vf-p">아직 코치가 적어 준 과제가 없어요. 레슨 뒤에 코치가 적어 주면 여기에 날짜와 함께 보여요.</p>');
+    }
+
+    // 코치 화면: 계정 정보 (관리자 계정으로 로그인했거나 관리자 비밀번호로 들어온 상태)
+    function coachCreds() {
+        let pw = ''; try { pw = sessionStorage.getItem('vfPracticeAdmin') || ''; } catch (e) {}
+        return { token: acct.token || undefined, adminPassword: pw && pw !== '@account' ? pw : undefined };
+    }
+    async function openCoachAccounts() {
+        const old = document.querySelector('.vf-sheet'); if (old) old.remove();
+        const ov = el(`<div class="vf-sheet vf-csheet" role="dialog" aria-modal="true" aria-label="계정 정보">
+            <div class="vf-sheet-card">
+                <div class="vf-sheet-top">
+                    <button type="button" class="vf-coach-back" aria-label="학생 목록으로" hidden>${ICON.back}</button>
+                    <h2 class="vf-coach-h">계정 정보</h2>
+                    <button type="button" class="vf-sheet-x" aria-label="닫기">${ICON.close}</button>
+                </div>
+                <div class="vf-coach-body"><p class="vf-p">불러오는 중…</p></div>
+            </div>
+        </div>`);
+        document.body.appendChild(ov);
+        const body = ov.querySelector('.vf-coach-body'), h = ov.querySelector('.vf-coach-h'), backB = ov.querySelector('.vf-coach-back');
+        let users = [], q = '', who = null, lessons = [], editing = null;
+        const close = () => ov.remove();
+        ov.querySelector('.vf-sheet-x').addEventListener('click', () => { tap(); if (who) showList(); else close(); });
+        ov.addEventListener('click', e => { if (e.target === ov) close(); });
+        backB.addEventListener('click', () => { tap(); showList(); });
+        const fail = e => { if (e.status === 401) { close(); window.vfAccount.expire(); return true; } return false; };
+
+        function showList() {
+            who = null; editing = null; backB.hidden = true;
+            const nStu = users.filter(u => u.type === 'student').length;
+            h.innerHTML = `계정 정보 <small>${users.length}명 · 수강생 ${nStu}</small>`;
+            body.innerHTML = `<input class="vf-in vf-coach-q" placeholder="이름·닉네임·아이디 검색" value="${escA(q)}">
+                <p class="vf-p vf-coach-tip">학생을 누르면 레슨 과제를 적을 수 있어요.</p>
+                <div class="vf-coach-users">${users.length ? users.map(u => `<button type="button" class="vf-coach-user" data-id="${escA(u.id)}" data-q="${escA((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
+                    <b>${escA(u.nick)}</b><span>${escA(u.name)} · ${escA(u.id)}</span><em class="${u.type === 'student' ? 'stu' : ''}">${escA(u.typeLabel || '')}</em>${ICON.chevron}</button>`).join('') : '<p class="vf-p">아직 가입한 학생이 없어요.</p>'}</div>
+                <button type="button" class="btn btn-ghost vf-coach-web">비밀번호 초기화·구분 바꾸기·삭제는 웹에서</button>`;
+            const qi = body.querySelector('.vf-coach-q');
+            const filt = () => { q = qi.value.trim().toLowerCase(); body.querySelectorAll('.vf-coach-user').forEach(r => { r.hidden = !!q && !r.dataset.q.includes(q); }); };
+            qi.addEventListener('input', filt); filt();
+            body.querySelectorAll('.vf-coach-user').forEach(b => b.addEventListener('click', () => { tap(); openStudent(users.find(u => u.id === b.dataset.id)); }));
+            body.querySelector('.vf-coach-web').addEventListener('click', () => {
+                tap();
+                if (isNative && Browser) Browser.open({ url: SERVER + '/?from=app' }).catch(() => {});
+                else window.open(SERVER + '/?from=app', '_blank');
+            });
+        }
+        async function openStudent(u) {
+            if (!u) return;
+            who = u; editing = null; backB.hidden = false;
+            h.innerHTML = `${escA(u.nick)} <small>${escA(u.name)} · 레슨 과제</small>`;
+            body.innerHTML = '<p class="vf-p">불러오는 중…</p>';
+            ov.querySelector('.vf-sheet-card').scrollTop = 0;
+            try { lessons = (await acctCall({ action: 'adminLessonList', id: u.id, ...coachCreds() })).lessons || []; }
+            catch (e) { if (!fail(e)) body.innerHTML = `<p class="vf-p">${escA(e.message)}</p>`; return; }
+            if (who === u) renderStudent();
+        }
+        function renderStudent() {
+            const it = editing ? lessons.find(x => x.lid === editing) : null;
+            body.innerHTML = `<div class="vf-coach-form">
+                    <label class="vf-coach-lab">레슨 날짜<input type="date" class="vf-in vf-coach-date" value="${escA(it ? it.date : dayKey())}"></label>
+                    <textarea class="vf-input vf-coach-text" rows="6" maxlength="1000" placeholder="예: 워밍업 2를 느리게로 매일 / 고음에서 턱 힘 빼기"></textarea>
+                    <p class="vf-p vf-coach-msg" aria-live="polite"></p>
+                    <div class="vf-coach-btns">${it ? '<button type="button" class="btn btn-ghost vf-coach-cancel">고치기 취소</button>' : ''}<button type="button" class="btn btn-purple vf-coach-save">${it ? '고친 내용 저장' : '과제 저장'}</button></div>
+                    <p class="vf-p vf-coach-tip">저장하면 ${escA(who.nick)} 님 앱의 더보기 › 레슨 과제에 날짜와 함께 보여요. 이 학생만 볼 수 있어요.</p>
+                </div>
+                <div class="vf-ab-h">적어 준 과제 ${lessons.length}개</div>
+                <div class="vf-cl-list">${lessons.map(x => `<div class="vf-cl-item${x.lid === editing ? ' on' : ''}">
+                    <div class="vf-cl-date">${escA(lessonDayTxt(x.date))}</div>
+                    <div class="vf-cl-text">${escA(x.text)}</div>
+                    <div class="vf-cl-ctl"><button type="button" class="btn btn-ghost" data-edit="${escA(x.lid)}">고치기</button><button type="button" class="btn btn-ghost vf-danger" data-del="${escA(x.lid)}">지우기</button></div>
+                </div>`).join('')}</div>`;
+            const ta = body.querySelector('.vf-coach-text'), msg = body.querySelector('.vf-coach-msg');
+            ta.value = it ? it.text : '';
+            body.querySelector('.vf-coach-save').addEventListener('click', async ev => {
+                tap();
+                const text = ta.value.trim();
+                if (!text) { msg.textContent = '과제 내용을 적어 주세요.'; return; }
+                const btn = ev.currentTarget; btn.disabled = true; msg.textContent = '저장하는 중…';
+                try {
+                    lessons = (await acctCall({ action: 'adminLessonSave', id: who.id, date: body.querySelector('.vf-coach-date').value, text, ...(editing ? { lid: editing } : {}), ...coachCreds() })).lessons || [];
+                    editing = null; renderStudent(); appToast('레슨 과제를 저장했어요.');
+                } catch (e) { if (!fail(e)) { msg.textContent = e.message; btn.disabled = false; } }
+            });
+            const cancel = body.querySelector('.vf-coach-cancel');
+            if (cancel) cancel.addEventListener('click', () => { tap(); editing = null; renderStudent(); });
+            body.querySelectorAll('[data-edit]').forEach(b => b.addEventListener('click', () => { tap(); editing = b.dataset.edit; renderStudent(); ov.querySelector('.vf-sheet-card').scrollTop = 0; }));
+            body.querySelectorAll('[data-del]').forEach(b => b.addEventListener('click', async () => {
+                tap();
+                if (!confirm('이 과제를 지울까요? 학생 앱에서도 사라져요.')) return;
+                try { lessons = (await acctCall({ action: 'adminLessonDelete', id: who.id, lid: b.dataset.del, ...coachCreds() })).lessons || []; if (editing === b.dataset.del) editing = null; renderStudent(); }
+                catch (e) { if (!fail(e)) alert(e.message); }
+            }));
+        }
+
+        try { users = ((await acctCall({ action: 'adminList', ...coachCreds() })).users || []).sort((x, y) => (x.type === 'student' ? 0 : 1) - (y.type === 'student' ? 0 : 1) || String(x.nick).localeCompare(String(y.nick), 'ko')); }
+        catch (e) { if (!fail(e)) body.innerHTML = `<p class="vf-p">${escA(e.message === '관리자 비밀번호가 맞지 않아요.' ? '관리자 계정으로 로그인해야 볼 수 있어요.' : e.message)}</p>`; return; }
+        if (document.body.contains(ov)) showList();
     }
 
 

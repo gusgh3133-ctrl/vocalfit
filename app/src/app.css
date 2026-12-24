@@ -1017,3 +1017,40 @@ html.vf-app .vf-appbar .vf-seg-btn::after { display: none; }
 html.vf-app .vf-appbar .vf-seg-btn.active { background: #0f2f57; color: #ffffff; font-weight: 800; }
 html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-size: .95rem; letter-spacing: -.04em; }
 @media (max-width: 350px) { html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { font-size: .86rem; } }
+/* 레슨 과제: 코치가 계정에 적어 준 과제 (학생 화면) */
+.vf-cl-list { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.vf-cl-item { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--bg2); }
+.vf-cl-item.on { border-color: var(--purple); }
+.vf-cl-date { font-size: .78rem; font-weight: 800; color: var(--purple); margin-bottom: 4px; }
+.vf-cl-text { font-size: .95rem; line-height: 1.6; white-space: pre-wrap; word-break: break-word; }
+.vf-cl-ctl { display: flex; gap: 8px; justify-content: flex-end; margin-top: 8px; }
+.vf-cl-ctl .btn { min-height: 34px; padding: 6px 12px; font-size: .82rem; }
+.vf-cl-login { width: 100%; margin-top: 10px; }
+
+/* 계정 정보 (코치 화면) */
+.vf-csheet .vf-sheet-card { max-height: 92vh; }
+.vf-csheet .vf-sheet-top { gap: 6px; }
+.vf-coach-h { flex: 1; margin: 0 !important; font-size: 1.15rem !important; }
+.vf-coach-h small { display: block; font-size: .78rem; font-weight: 600; color: #4a5b70; margin-top: 2px; }
+.vf-coach-back { width: 34px; height: 34px; margin-left: -8px; border: none; background: none; color: #07162b; display: inline-flex; align-items: center; justify-content: center; }
+.vf-coach-back svg { width: 22px; height: 22px; }
+.vf-coach-body { margin-top: 12px; }
+.vf-csheet .vf-in, .vf-csheet .vf-input { background: #fff; color: #07162b; border: 1px solid #cfd8e3; }
+.vf-csheet .vf-p { color: #2b3f57; }
+.vf-coach-tip { font-size: .8rem !important; color: #4a5b70 !important; }
+.vf-coach-users { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 14px; }
+.vf-coach-user { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px; width: 100%; text-align: left; padding: 12px 12px; border-radius: 10px; border: 1px solid #dfe6ee; background: #fff; color: #07162b; font: inherit; }
+.vf-coach-user b { font-size: .98rem; }
+.vf-coach-user span { font-size: .8rem; color: #4a5b70; flex: 1; }
+.vf-coach-user em { font-style: normal; font-size: .7rem; font-weight: 700; padding: 2px 7px; border-radius: 99px; background: #eef2f7; color: #4a5b70; }
+.vf-coach-user em.stu { background: #e7e3ff; color: #5b3fd6; }
+.vf-coach-user svg { width: 16px; height: 16px; color: #8a99ab; }
+.vf-coach-user[hidden] { display: none; }
+.vf-coach-web { width: 100%; font-size: .82rem; color: #2b3f57; border-color: #cfd8e3; }
+.vf-coach-lab { display: block; font-size: .8rem; font-weight: 700; color: #2b3f57; }
+.vf-coach-text { width: 100%; box-sizing: border-box; font-size: 16px; line-height: 1.6; margin-top: 6px; }
+.vf-coach-msg { min-height: 1em; margin: 6px 0 !important; color: #c2410c !important; font-size: .82rem; }
+.vf-coach-btns { display: flex; gap: 8px; }
+.vf-coach-btns .btn { flex: 1; min-height: 46px; }
+.vf-csheet .vf-cl-item { background: #fff; border-color: #dfe6ee; color: #07162b; }
+.vf-csheet .vf-cl-ctl .btn { color: #2b3f57; border-color: #cfd8e3; }
