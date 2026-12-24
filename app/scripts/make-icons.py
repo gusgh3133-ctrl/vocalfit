@@ -1,9 +1,10 @@
 """앱 아이콘과 시작 화면 만들기 (흰 바탕 앱에 맞춘 버전).
 
-  python3 scripts/make-icons.py A|B|C   아이콘(고른 시안)과 시작 화면을 모두 다시 만듦
+  python3 scripts/make-icons.py A|B|C|D   아이콘(고른 시안)과 시작 화면을 모두 다시 만듦
   python3 scripts/make-icons.py --splash  시작 화면만 다시 만듦 (아이콘은 그대로)
 
 시안: A 흰 바탕+남색 파형 / B 남색 바탕+흰 파형 / C 연한 바탕+남색 원 안 흰 파형
+      D 남색 바탕+파형으로 만든 V (12-24 케이 선택, 지금 아이콘)
 시작 화면은 앱 바탕색(#f4f6f9) 가운데에 남색 파형.
 """
 import os, sys
@@ -20,7 +21,20 @@ def draw_bars(d, S, color, scale=0.56, accent=None, accent_i=4):
         bh = area * h; x = x0 + i * (bw + gap); y = (S - bh) / 2
         d.rounded_rectangle([x, y, x + bw, y + bh], radius=bw / 2, fill=accent if (accent and i == accent_i) else color)
 
+def draw_vwave(d, S, inner=1.0):
+    """D: 막대 7개의 가운데가 V 모양을 따라 내려감 (가운데 막대만 하늘색)"""
+    n = 7; w = S * 0.60 * inner; L = (S - w) / 2; depth = S * 0.40 * inner; seg = S * 0.22 * inner
+    bw = w / (n * 1.55); gap = (w - n * bw) / (n - 1)
+    pts = [(L + bw / 2 + i * (bw + gap), depth * (1 - abs(i - (n - 1) / 2) / ((n - 1) / 2))) for i in range(n)]
+    lo = min(y for _, y in pts) - seg / 2; hi = max(y for _, y in pts) + seg / 2; off = S / 2 - (lo + hi) / 2
+    for i, (xc, y) in enumerate(pts):
+        y += off
+        d.rounded_rectangle([xc - bw / 2, y - seg / 2, xc + bw / 2, y + seg / 2], radius=bw / 2, fill=SKY if i == n // 2 else WHITE)
+
 def background(style, S):
+    if style == 'D':
+        g = Image.new('RGB', (1, 2)); g.putpixel((0, 0), (22, 60, 110)); g.putpixel((0, 1), (7, 22, 43))
+        return g.resize((S, S), Image.BILINEAR).convert('RGBA')
     if style == 'A': return Image.new('RGBA', (S, S), WHITE + (255,))
     if style == 'B':
         g = Image.new('RGB', (1, 2)); g.putpixel((0, 0), NAVY2); g.putpixel((0, 1), NAVY)
@@ -36,6 +50,8 @@ def icon(style, size, transparent=False, inner=1.0):
         draw_bars(d, S, NAVY, 0.56 * inner, accent=MID)
     elif style == 'B':
         draw_bars(d, S, WHITE, 0.56 * inner, accent=SKY)
+    elif style == 'D':
+        draw_vwave(d, S, inner)
     else:
         r = S * 0.40 * inner; d.ellipse([S / 2 - r, S / 2 - r, S / 2 + r, S / 2 + r], fill=NAVY)
         draw_bars(d, S, WHITE, 0.44 * inner, accent=SKY)
@@ -77,7 +93,7 @@ def make_icons(style):
         save(rnd, f'android/app/src/main/res/mipmap-{dn}/ic_launcher_round.png')
         fg = round(108 * f)  # 적응형 아이콘 전경: 가운데 66%만 보임
         save(icon(style, fg, transparent=True, inner=0.66), f'android/app/src/main/res/mipmap-{dn}/ic_launcher_foreground.png')
-    bg = {'A': '#FFFFFF', 'B': '#0F2F57', 'C': '#F4F6F9'}[style]
+    bg = {'A': '#FFFFFF', 'B': '#0F2F57', 'C': '#F4F6F9', 'D': '#0E294C'}[style]
     open(os.path.join(APP, 'android/app/src/main/res/values/ic_launcher_background.xml'), 'w').write(
         '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n    <color name="ic_launcher_background">' + bg + '</color>\n</resources>\n')
 
@@ -85,7 +101,7 @@ if __name__ == '__main__':
     arg = (sys.argv[1] if len(sys.argv) > 1 else '').strip()
     if arg == '--splash':
         make_splash(); print('splash ok')
-    elif arg in ('A', 'B', 'C'):
+    elif arg in ('A', 'B', 'C', 'D'):
         make_icons(arg); make_splash(); print('icons ok:', arg)
     else:
         print(__doc__); sys.exit(1)
