@@ -61,6 +61,16 @@
             <li>노래 원곡의 저작권은 원래 권리자에게 있어요. 다른 사람의 목소리·영상을 허락 없이 올리지 말아 주세요.</li>
             <li>이 약속을 어기면 계정 이용이 제한될 수 있고, 저작권법에 따라 민·형사상 책임을 질 수 있어요.</li>
         </ul>`;
+    // 휴대폰 번호 (선택): 따로 동의한 경우에만 받아요
+    const PHONE_INFO = `<ul>
+            <li><b>모으는 정보:</b> 휴대폰 번호</li>
+            <li><b>쓰는 곳:</b> 코치가 피드백과 관련해 연락할 때</li>
+            <li><b>보는 사람:</b> 나와 코치만 봐요.</li>
+            <li><b>보관 기간:</b> 계정을 지울 때까지예요.</li>
+            <li>동의하지 않아도 가입하고 모든 기능을 쓸 수 있어요.</li>
+        </ul>`;
+    const normPhone = v => String(v || '').replace(/[^0-9]/g, '');
+    const fmtPhone = v => { const d = normPhone(v); return d.length === 11 ? `${d.slice(0, 3)}-${d.slice(3, 7)}-${d.slice(7)}` : d.length === 10 ? `${d.slice(0, 3)}-${d.slice(3, 6)}-${d.slice(6)}` : d; };
     const PRIVACY = `
         <ul>
             <li><b>모으는 정보:</b> 아이디, 실제 이름, 닉네임, 수강생 여부 (비수강생은 취미/음성 관련 직업 여부)</li>
@@ -68,7 +78,7 @@
             <li><b>보는 사람:</b> 실제 이름은 나와 코치만 봐요. 다른 사람에게는 닉네임만 보여요.</li>
             <li><b>자료 보호:</b> 로그인하면 화면에 내 아이디가 옅게 표시돼요. 캡처한 자료가 밖에 퍼졌을 때 누구 것인지 알 수 있게 하려는 거예요.</li>
             <li><b>캡처 기록:</b> 보컬핏 앱에 로그인한 상태로 화면을 캡처하면 아이디, 시각, 화면 이름이 기록되고 코치가 볼 수 있어요.</li>
-            <li><b>보관 기간:</b> 계정을 지울 때까지예요. 계정을 지우면 내가 쓴 피드백 신청 글과 녹음·영상도 함께 지워져요. 계정을 지우고 싶으면 코치에게 말해 주세요.</li>
+            <li><b>보관 기간:</b> 계정을 지울 때까지예요. 계정을 지우면 내가 쓴 피드백 신청 글과 녹음·영상도 함께 지워져요. 계정을 지우고 싶으면 코치에게 말하거나 보컬핏 앱 설정에서 탈퇴를 요청해 주세요.</li>
             <li><b>만 14세 미만</b>은 가입할 수 없어요.</li>
             <li>동의하지 않으면 가입할 수 없어요.</li>
             <li>자세한 내용은 <a href="/privacy/" target="_blank" rel="noopener">개인정보처리방침</a>에서 볼 수 있어요.</li>
@@ -123,6 +133,10 @@
             <div class="ac-box"><div class="ac-box-t">개인정보 수집·이용 안내</div>${PRIVACY}</div>
             <label class="ac-check"><input type="checkbox" data-c="agreeAge" ${f.agreeAge ? 'checked' : ''}> 만 14세 이상이에요 (필수)</label>
             <label class="ac-check"><input type="checkbox" data-c="agreePrivacy" ${f.agreePrivacy ? 'checked' : ''}> 개인정보 수집·이용에 동의해요 (필수)</label>
+            <label class="ac-l">휴대폰 번호 <em>선택 · 피드백 관련 연락용</em></label>
+            <input class="ac-in" data-f="phone" type="tel" inputmode="numeric" autocomplete="tel" maxlength="13" placeholder="예: 010-1234-5678" value="${esc(f.phone)}">
+            <div class="ac-box"><div class="ac-box-t">휴대폰 번호 수집·이용 안내 (선택)</div>${PHONE_INFO}</div>
+            <label class="ac-check"><input type="checkbox" data-c="agreePhone" ${f.agreePhone ? 'checked' : ''}> 휴대폰 번호 수집·이용에 동의해요 (선택)</label>
             <div class="ac-box"><div class="ac-box-t">저작권 안내</div>${COPYRIGHT}</div>
             <label class="ac-check"><input type="checkbox" data-c="agreeCopyright" ${f.agreeCopyright ? 'checked' : ''}> 저작권 안내를 읽고 지킬게요 (필수)</label>
             ${msg}
@@ -212,10 +226,13 @@
             if (!f.agreeAge) return fail('만 14세 이상만 가입할 수 있어요.');
             if (!f.agreePrivacy) return fail('개인정보 수집·이용에 동의해 주세요.');
             if (!f.agreeCopyright) return fail('저작권 안내를 확인하고 체크해 주세요.');
+            const phone = normPhone(f.phone);
+            if (phone && !/^01\d{8,9}$/.test(phone)) return fail('휴대폰 번호를 다시 확인해 주세요. 예: 010-1234-5678');
+            if (phone && !f.agreePhone) return fail('휴대폰 번호를 남기려면 수집·이용에 동의해 주세요. 남기지 않으려면 번호 칸을 비워 주세요.');
             G.busy = true; G.msg = ''; renderGate();
             try {
                 const r = await call({ action: 'signup', id, password: f.pw, name: f.name.trim(), nick: f.nick.trim(), type: G.type, purpose: G.type === 'guest' ? f.purpose : '',
-                    agreeAge: true, agreePrivacy: true, agreeCopyright: true });
+                    agreeAge: true, agreePrivacy: true, agreeCopyright: true, ...(phone && f.agreePhone ? { phone, agreePhone: true } : {}) });
                 G.busy = false; G.f = {}; setSession(r.token, r.user); hideGate();
                 toast(`${r.user.nick}님, 가입을 환영해요!`);
             } catch (e) { fail(e.message); }
@@ -287,6 +304,7 @@
                 <div><span>실제 이름</span><b>${esc(user.name)}</b></div>
                 <div><span>아이디</span><b>${esc(user.id)}</b></div>
                 <div><span>구분</span><b>${esc(user.typeLabel || '')}${user.isAdmin ? ' · 관리자' : ''}</b></div>
+                <div><span>휴대폰</span><b>${user.phone ? esc(fmtPhone(user.phone)) : '없음 (선택)'}</b></div>
             </div>
             ${user.isAdmin ? `<button class="ac-btn" data-a="accounts">👥 계정 정보 보기 (관리자)</button>` : ''}
             <details class="ac-det" ${note ? 'open' : ''}><summary>비밀번호 바꾸기</summary>
@@ -340,8 +358,8 @@
             ${S_mgr ? '<div class="ac-help">계정을 누르면 매니저(관리자)로 지정되거나 해제돼요. 매니저는 로그인하면 자동으로 관리자 모드로 들어가요.</div>' : ''}
             <details class="ac-det" id="ac-caps"><summary>📸 앱 캡처 기록</summary><div class="ac-help">불러오는 중…</div></details>
             <div class="ac-users">${users.length ? users.map(u => `
-                <div class="ac-user${S_mgr && !u.owner ? ' pick' : ''}${u.isAdmin ? ' is-adm' : ''}${u.deleteRequestedAt ? ' del-req' : ''}" data-id="${esc(u.id)}" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id).toLowerCase())}">
-                    <div class="ac-user-main"><b>${esc(u.nick)}</b> <span>${esc(u.name)} · ${esc(u.id)}</span>
+                <div class="ac-user${S_mgr && !u.owner ? ' pick' : ''}${u.isAdmin ? ' is-adm' : ''}${u.deleteRequestedAt ? ' del-req' : ''}" data-id="${esc(u.id)}" data-q="${esc((u.name + ' ' + u.nick + ' ' + u.id + ' ' + (u.phone || '')).toLowerCase())}">
+                    <div class="ac-user-main"><b>${esc(u.nick)}</b> <span>${esc(u.name)} · ${esc(u.id)}${u.phone ? ` · 📞 <a href="tel:${esc(u.phone)}">${esc(fmtPhone(u.phone))}</a>` : ''}</span>
                         <em class="${u.type === 'student' ? 'stu' : ''}">${esc(u.typeLabel)}</em>${u.owner ? '<em class="adm">대표 관리자</em>' : u.isAdmin ? '<em class="adm">매니저</em>' : ''}${S_mgr && !u.owner ? `<em class="mgr-act">${u.isAdmin ? '눌러서 매니저 해제' : '눌러서 매니저 지정'}</em>` : ''}${u.tempPw ? '<em>임시 비밀번호</em>' : ''}${u.deleteRequestedAt ? `<em class="del">탈퇴 요청 · ${dueTxt(u.deleteRequestedAt)}</em>` : ''}<i>${fmt(u.createdAt)} 가입</i></div>
                     ${S_mgr ? '' : `<div class="ac-user-ctl"><button class="ac-btn sm" data-type="${esc(u.id)}" data-to="${u.type === 'student' ? 'guest' : 'student'}">${u.type === 'student' ? '비수강생으로' : '수강생으로'}</button><button class="ac-btn sm" data-reset="${esc(u.id)}">초기화</button>${u.owner ? '' : `<button class="ac-btn sm danger" data-del="${esc(u.id)}">삭제</button>`}</div>`}
                     <div class="ac-temp" hidden></div>

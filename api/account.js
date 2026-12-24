@@ -64,12 +64,16 @@ export default async function handler(req, res) {
             if (!b.agreeAge) return send(res, 400, { error: '만 14세 이상만 가입할 수 있어요.' });
             if (!b.agreePrivacy) return send(res, 400, { error: '개인정보 수집에 동의해 주세요.' });
             if (!b.agreeCopyright) return send(res, 400, { error: '저작권 안내를 확인해 주세요.' });
+            // 휴대폰 번호는 선택: 따로 동의했을 때만 저장 (피드백 관련 연락용)
+            const phone = typeof b.phone === 'string' ? b.phone.replace(/[^0-9]/g, '') : '';
+            if (phone && !/^01\d{8,9}$/.test(phone)) return send(res, 400, { error: '휴대폰 번호를 다시 확인해 주세요.' });
+            if (phone && !b.agreePhone) return send(res, 400, { error: '휴대폰 번호를 남기려면 수집·이용에 동의해 주세요.' });
             if (await limited(req, 'signup', 10, 3600)) return send(res, 429, { error: '가입 시도가 너무 많아요. 잠시 후 다시 해 주세요.' });
             const [nickOk] = await kvPipe([['SET', nKey(nick), id, 'NX']]);
             if (nickOk !== 'OK') return send(res, 409, { error: '이미 쓰는 닉네임이에요. 다른 닉네임을 적어 주세요.' });
             const { salt, hash } = hashPassword(b.password);
             const now = Date.now();
-            const u = { id, name, nick, type, ...(purpose ? { purpose } : {}), salt, hash, ver: 0, createdAt: now, agreedPrivacyAt: now, agreedCopyrightAt: now, ageConfirmedAt: now };
+            const u = { id, name, nick, type, ...(purpose ? { purpose } : {}), salt, hash, ver: 0, createdAt: now, agreedPrivacyAt: now, agreedCopyrightAt: now, ageConfirmedAt: now, ...(phone ? { phone, agreedPhoneAt: now } : {}) };
             const [idOk] = await kvPipe([['SET', uKey(id), JSON.stringify(u), 'NX']]);
             if (idOk !== 'OK') { await kv(['DEL', nKey(nick)]); return send(res, 409, { error: '이미 있는 아이디예요. 다른 아이디를 적어 주세요.' }); }
             await kv(['SADD', IDS, id]);

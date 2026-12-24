@@ -227,3 +227,17 @@ test('비수강생: 첫 신청은 1회차(무료), 그다음부터 2회차 이�
     // 수강생은 세지 않음
     assert.equal(await guestNoOf((await P({ action: 'create', token: tokA, title: 's', coach: 'kei' })).id), undefined);
 });
+
+test('휴대폰 번호는 선택: 동의해야 저장, 본인과 코치만 봄', async () => {
+    const base2 = { action: 'signup', ...base, name: '폰', type: 'guest', purpose: 'hobby' };
+    assert.equal((await hit(account, { ...base2, id: 'phone1', nick: '폰1', phone: '010-1234-5678' }, '4.4.4.4')).status, 400);   // 동의 없음
+    assert.equal((await hit(account, { ...base2, id: 'phone1', nick: '폰1', phone: '12345', agreePhone: true }, '4.4.4.4')).status, 400);
+    const r = await hit(account, { ...base2, id: 'phone1', nick: '폰1', phone: '010-1234-5678', agreePhone: true }, '4.4.4.4');
+    assert.equal(r.status, 200); assert.equal(r.user.phone, '01012345678');
+    const n = await hit(account, { ...base2, id: 'phone2', nick: '폰2' }, '4.4.4.4');
+    assert.equal(n.status, 200); assert.equal(n.user.phone, undefined);
+    const l = await A({ action: 'adminList', adminPassword: 'admin-test-pw' });
+    assert.equal(l.users.find(u => u.id === 'phone1').phone, '01012345678');
+    // 다른 학생이 볼 수 있는 곳(피드백 목록)에는 없음
+    assert.ok(!JSON.stringify(await P({ action: 'list', token: n.token })).includes('01012345678'));
+});
