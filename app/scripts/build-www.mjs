@@ -74,6 +74,10 @@ html = replaceOnce(html, '<section id="practice-section" class="section"></secti
 html = replaceOnce(html, '<script src="app/piano88.js"></script>',
     '<script src="app/web/pron.js"></script>\n<script src="app/web/practice.js"></script>\n<script src="app/web/kono.js"></script>\n<script src="app/web/harmony.js"></script>\n<script src="app/piano88.js"></script>\n<script src="app/drums.js"></script>', '앱 화면 스크립트');
 
+// 스토어 심사: 앱에서 쓰지 않는 웹 예약 모달(네이버 예약 링크)과, 업데이트 공지의 결제 안내 줄은 앱에 넣지 않음 (12-24)
+html = replaceOnce(html, /\s*<!-- 예약 안내 모달 -->[\s\S]*?네이버 예약하기<\/a>\s*<\/div>/, '', '예약 안내 모달');
+html = replaceOnce(html, /\s*<div class="cl-item">🎟 <strong>피드백 레슨반<\/strong>[^\n]*<\/div>/, '', '업데이트 공지 결제 안내 줄');
+
 // 남은 외부 스크립트·스타일이 없어야 오프라인에서 동작
 const external = [...html.matchAll(/<(script|link)[^>]+(src|href)="(https?:[^"]+)"/g)].map(m => m[3]);
 if (external.length) throw new Error('[build] 외부 파일이 남아 있음: ' + external.join(', '));
