@@ -730,7 +730,25 @@
             ${left <= 0 ? `<div class="pr-help">글 하나에 ${MAX_MEDIA}개까지예요.${inPost ? ' 예전 파일을 지우면 더 올릴 수 있어요.' : ''}</div>` : ''}
             ${pend}
             ${inPost && S.pending.length ? `<button class="btn btn-green" data-m="send" style="margin-top:10px;" ${S.busy ? 'disabled' : ''}>${S.busy ? '올리는 중…' : `${S.pending.length}개 올리기`}</button>` : ''}
-            ${S.progress ? `<div class="pr-help pr-progress">${esc(S.progress)}</div>` : ''}`;
+            ${S.progress ? progressView() : ''}`;
+    }
+    // [앱] 올리는 중: 진행 막대 + 퍼센트 + 취소
+    function progressView() {
+        const pct = typeof S.pct === 'number' ? S.pct : null;
+        return `<div class="pr-progress" role="status" aria-live="polite">
+            <div class="pr-progress-row"><span class="pr-progress-t">${esc(S.progress)}</span>${pct !== null ? `<b class="pr-progress-p">${pct}%</b>` : ''}</div>
+            <div class="pr-bar"><i style="width:${pct !== null ? pct : 4}%"></i></div>
+            ${upAbort ? '<button type="button" class="btn pr-mini pr-cancel" data-m="cancel">올리기 취소</button>' : ''}
+        </div>`;
+    }
+    function setProgress(label, pct) {
+        S.progress = label; S.pct = pct;
+        const el = document.querySelector('#pr-media .pr-progress');
+        if (!el) return renderMedia();
+        el.querySelector('.pr-progress-t').textContent = label;
+        const b = el.querySelector('.pr-progress-p');
+        if (b) b.textContent = pct + '%'; else return renderMedia();
+        const bar = el.querySelector('.pr-bar i'); if (bar) bar.style.width = pct + '%';
     }
     function renderMedia() {
         const box = document.getElementById('pr-media');
@@ -757,35 +775,42 @@
 
     // ── 올리기 (브라우저 → 저장소 직접) ──
     let blobClient = null;
+    let upAbort = null;   // [앱] 올리기 취소용
     async function uploadPending(id, pw) {
         if (!S.pending.length) return;
         if (!blobClient) blobClient = await import('/vendor/blob-client.js');
         const items = S.pending.slice();
         let done = 0, post = null;
+        upAbort = new AbortController();
+        try {
         for (const m of items) {
             const path = `practice/voices/${id}/${Date.now().toString(36)}.${extOf(m.name, m.type)}`;
             const file = m.blob.type ? m.blob : new Blob([m.blob], { type: m.type });
-            const label = `${done + 1}/${items.length} 올리는 중`;
-            S.progress = label + '…'; renderMedia();
+            const label = items.length > 1 ? `파일 ${done + 1}/${items.length} 올리는 중` : '파일 올리는 중';
+            S.progress = label; S.pct = 0; renderMedia();
             const r = await blobClient.upload(path, file, {
+                abortSignal: upAbort.signal,
                 access: 'private', handleUploadUrl: '/api/upload', contentType: m.type,
                 clientPayload: JSON.stringify({ id, password: pw, token: acctToken(), kind: m.kind === 'coach' ? 'coach' : 'student' }),
                 multipart: m.size > 8 * 1024 * 1024,
-                onUploadProgress: ev => {
-                    const el = document.querySelector('#pr-media .pr-progress');
-                    if (el) el.textContent = `${label} ${Math.round(ev.percentage)}%`;
-                },
+                onUploadProgress: ev => setProgress(label, Math.min(99, Math.round(ev.percentage))),
             });
+            setProgress(label, 100);
             post = (await call({ action: 'addVoice', id, password: pw, key: r.pathname, name: m.name, type: m.type, kind: m.kind })).post;
             URL.revokeObjectURL(m.url);
             S.pending.splice(S.pending.indexOf(m), 1);
             done++;
         }
+        } catch (e) {
+            if (upAbort && upAbort.signal.aborted) throw Object.assign(new Error(done ? `올리기를 취소했어요. ${done}개는 이미 올라갔어요.` : '올리기를 취소했어요.'), { cancelled: true });
+            throw e;
+        } finally { upAbort = null; S.pct = null; }
         S.progress = '';
         return post;
     }
     function uploadError(e) {
         const t = String(e && e.message || '');
+        if (e && e.cancelled) return t;
         if (/비밀번호|개까지|없는 글|잘못/.test(t)) return t;
         if (/content type|contentType/i.test(t)) return '소리나 동영상 파일만 올릴 수 있어요.';
         if (/size|large|exceed/i.test(t)) return '파일이 너무 커요. 200MB 이하로 올려 주세요.';
@@ -813,6 +838,7 @@
         if (!box) return;
         box.querySelectorAll('[data-m]').forEach(b => b.onclick = async () => {
             const m = b.dataset.m;
+            if (m === 'cancel') { if (upAbort) upAbort.abort(); return; }
             if (m === 'remove') { const it = S.pending.splice(+b.dataset.i, 1)[0]; if (it) URL.revokeObjectURL(it.url); renderMedia(); }
             else if (m === 'send') {
                 S.busy = true; S.msg = ''; showMsg(); renderMedia();

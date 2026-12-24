@@ -1,2 +1,3 @@
 웹 main 브랜치에서 가져온 파일 (scripts/sync-web-screens.mjs)
 0900bdf 2026-12-24 06:05:02 +0000 가입에 휴대폰 번호 (선택, 인증 없음, 따로 동의)
+앱에서 고친 부분: practice.js·kono.js·practice.css·kono.css의 [앱] 표시 (올리기 진행 막대·퍼센트·취소, 코노대결 오류 안내)
