@@ -1606,15 +1606,18 @@
         const recent = days.slice().reverse().filter(d => cnt(d) > 0 || minutesOf(d) > 0 || condLog[dayKey(d)]).slice(0, 7);
         const tired = days.slice(7).filter(d => condLog[dayKey(d)] === 'tired').length;
         const condTag = d => { const c = condLog[dayKey(d)]; return c && CONDITIONS[c] ? ` <em class="vf-hist-cond vf-cond-${c}" title="그날 목 상태">${CONDITIONS[c].label}</em>` : ''; };
-        const weekMin = days.slice(7).reduce((a, d) => a + minutesOf(d), 0);
+        // 내 음역·연습 시간은 뺌 (케이 요청). 대신 목 컨디션 지수(오늘 화면과 같은 계산: 최근 7일 평균)와 2주 추이
+        const ci = condIndex();
         sec.innerHTML = `
             <div class="vf-hist-nums">
                 <div><small>최근 7일 중</small><b>${week}<i>일</i></b><span>연습한 날</span></div>
-                <div><small>연속</small><b>${streak}<i>일</i></b><span>${weekMin ? `최근 7일 ${weekMin}분` : streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
-                ${range ? `<div><small>내 음역</small><b class="vf-hist-range">${noteName(range.lo)}–${noteName(range.hi)}</b><span>${spanText(range.lo, range.hi)}</span></div>` : ''}
+                <div><small>연속</small><b>${streak}<i>일</i></b><span>${streak ? '이어서 연습 중' : '오늘부터 시작'}</span></div>
+                <div class="vf-ci${ci ? ' vf-ci-' + ci.level : ''}"><small>목 컨디션 지수</small><b>${ci ? ci.score + '<i>점</i>' : '–'}</b><span>${ci ? `최근 7일 ${ci.days}일 평균` : '목 상태를 고르면 계산'}</span></div>
             </div>
-            ${weeksChart()}
-            ${rangeGrowText() ? `<p class="vf-rec-note vf-hist-grow">${rangeGrowText()}</p>` : ''}
+            <div class="vf-ci-trend" role="img" aria-label="최근 2주 목 컨디션">
+                <div class="vf-ci-trend-head"><b>목 컨디션 2주</b><small>좋음 100 · 보통 60 · 피곤함 20점</small></div>
+                <div class="vf-ci-bars">${days.map(d => { const c = condLog[dayKey(d)], v = COND_SCORE[c]; return `<div class="vf-ci-col${dayKey(d) === dayKey() ? ' today' : ''}"><span class="vf-ci-track"><span class="vf-ci-bar"${v != null ? ` data-c="${c}" style="height:${v}%"` : ''}></span></span><small>${d.getDate()}</small></div>`; }).join('')}</div>
+            </div>
             <div class="vf-sec-head"><span class="vf-kicker">${ICON.wave}<span>LAST 14 DAYS</span></span><h2 class="vf-sec-title">최근 2주</h2></div>
             <div class="vf-cal" role="img" aria-label="최근 2주 연습한 날">
                 ${days.map(d => { const c = condLog[dayKey(d)]; return `<div class="vf-cal-day${dayKey(d) === dayKey() ? ' today' : ''}" data-n="${Math.min(cnt(d), 5)}"><small>${WEEKDAY[d.getDay()]}</small><b>${d.getDate()}</b>${c && CONDITIONS[c] ? `<i class="vf-cal-cond" data-c="${c}" title="목 상태 ${CONDITIONS[c].label}"></i>` : ''}</div>`; }).join('')}
@@ -1622,7 +1625,7 @@
             <p class="vf-rec-note">칸이 진할수록 그날 한 루틴이 많아요. 날짜 아래 점은 그날 고른 목 상태예요 (초록 좋음 · 파랑 보통 · 주황 피곤함).</p>
             ${tired >= 3 ? `<p class="vf-hist-warn">최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 쉬는 날을 넣고, 쉰 목소리가 2주 넘게 이어지면 진료를 받아 보세요.</p>` : ''}
             <div class="vf-rows vf-hist-list">
-                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || (minutesOf(d) ? '발성·리프 연습' : '연습 안 함')}${minutesOf(d) ? ` <em class="vf-hist-min">${minutesOf(d)}분</em>` : ''}${condTag(d)}</span></div>`).join('')
+                ${recent.length ? recent.map(d => `<div class="vf-hist-row"><span class="vf-hist-date">${d.getMonth() + 1}.${d.getDate()} ${WEEKDAY[d.getDay()]}</span><span>${(practiceLog[dayKey(d)] || []).map(id => ROUTINE_NAMES[id] || id).join(' · ') || (minutesOf(d) ? '발성·리프 연습' : '연습 안 함')}${condTag(d)}</span></div>`).join('')
                     : '<p class="vf-p" style="padding:16px 2px">아직 기록이 없어요. 루틴을 재생하면 여기에 쌓여요.</p>'}
             </div>
             <button type="button" class="btn btn-purple vf-hist-copy">코치에게 보낼 기록 복사</button>
@@ -1655,13 +1658,11 @@
             const parts = [];
             if (ids.length) parts.push(ids.map(id => ROUTINE_NAMES[id] || id).join(', '));
             else if (m) parts.push('발성·리프 연습');
-            if (m) parts.push(`${m}분`);
             if (c && CONDITIONS[c]) parts.push(`목 상태 ${CONDITIONS[c].label}`);
             lines.push(`${d.getMonth() + 1}/${d.getDate()}(${WEEKDAY[d.getDay()]}) ${parts.join(' · ')}`);
         }
         if (lines.length === 1) lines.push('기록 없음');
-        if (range) lines.push(`내 음역: ${noteName(range.lo)}–${noteName(range.hi)} (${spanText(range.lo, range.hi)})`);
-        const g = rangeGrowText(); if (g) lines.push(g);
+        { const ci = condIndex(); if (ci) lines.push(`목 컨디션 지수: ${ci.score}점 (최근 7일 중 ${ci.days}일 평균)`); }
         if (myType) lines.push(`셀프 평가에서 고른 타입: ${myType.n}`);
         if (lessonMemo && lessonMemo.t) lines.push(`레슨 과제: ${lessonMemo.t.replace(/\n+/g, ' / ')}`);
         if (abNotes && abNotes.length) lines.push(`최근 찾은 방법: ${abNotes.slice(0, 3).map(n => (n.v ? n.v + ' - ' : '') + n.t).join(' / ')}`);

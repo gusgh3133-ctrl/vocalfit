@@ -118,6 +118,7 @@ d.querySelector('#today-section [data-cond="okay"]').click();
 ok(d.querySelector('#routine-section .vf-rec-on') && /보통/.test(d.querySelector('.vf-cond-mini').textContent), '고른 목 상태가 루틴 추천에 반영');
 w.switchTab('history');
 ok(d.querySelector('#history-section .vf-cal-day.today .vf-cal-cond[data-c="okay"]'), '연습 기록 캘린더에 오늘 목 상태 점');
+ok(!d.querySelector('#history-section .vf-hist-range, #history-section .vf-hist-min') && /목 컨디션 지수/.test(d.getElementById('history-section').textContent) && d.querySelector('#history-section .vf-ci-col.today .vf-ci-bar[data-c="okay"]'), '연습 기록: 음역·연습 시간 대신 목 컨디션 지수와 2주 추이');
 ok(!d.body.innerHTML.includes('웜다운'), '웜다운 → 쿨다운');
 const nums = [...d.querySelectorAll('#today-section .vf-day-nums span')].map(x => x.textContent);
 ok(nums.join(',') === '연속 연습,목 컨디션 지수' && /60/.test(d.querySelector('#today-section .vf-ci b').textContent), '오늘 연습: 연속 연습 + 목 컨디션 지수 (보통 하루 → 60점)');

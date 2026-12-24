@@ -989,3 +989,22 @@ html.vf-app #play-btn, html.vf-app #harmony-section .hm-go, html.vf-app #drum-se
 /* 같은 화면의 다른 버튼은 작고 조용하게 */
 html.vf-app #harmony-section .hm-solo .btn, html.vf-app #harmony-section .hm-rec-play .btn,
 html.vf-app #drum-section .btn-ghost { min-height: 40px; font-size: .8rem; font-weight: 600; color: var(--text2); }
+
+/* 연습 기록: 목 컨디션 지수 · 2주 추이 */
+.vf-hist-nums .vf-ci b { color: var(--purple); }
+.vf-hist-nums .vf-ci.vf-ci-good b { color: #0b7a52; }
+.vf-hist-nums .vf-ci.vf-ci-okay b { color: #1f5a9e; }
+.vf-hist-nums .vf-ci.vf-ci-tired b { color: #b06a00; }
+.vf-ci-trend { margin: 12px 0 4px; padding: 12px; border-radius: 10px; background: var(--card); border: 1px solid var(--border); }
+.vf-ci-trend-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; margin-bottom: 10px; }
+.vf-ci-trend-head b { font-size: .86rem; color: var(--text); }
+.vf-ci-trend-head small { font-size: .66rem; color: var(--muted); }
+.vf-ci-bars { display: grid; grid-template-columns: repeat(14, minmax(0, 1fr)); gap: 3px; align-items: end; }
+.vf-ci-col { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.vf-ci-track { width: 100%; max-width: 14px; height: 56px; display: flex; align-items: flex-end; }
+.vf-ci-bar { width: 100%; height: 0; min-height: 3px; border-radius: 3px 3px 1px 1px; background: var(--border); }
+.vf-ci-bar[data-c="good"] { background: #12a36c; }
+.vf-ci-bar[data-c="okay"] { background: #3b82d6; }
+.vf-ci-bar[data-c="tired"] { background: #e08a00; }
+.vf-ci-col small { font-size: .56rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.vf-ci-col.today small { color: var(--purple); font-weight: 800; }
