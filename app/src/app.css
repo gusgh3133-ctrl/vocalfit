@@ -1142,3 +1142,28 @@ html.vf-app #riff-play-btn { flex: 0 0 auto; width: auto !important; margin: 0 0
 /* 발성 연습 시작 음 접기 */
 .vf-key-fold { width: 100%; margin-top: 4px; }
 .vf-key-panel { padding: 10px; }
+
+/* 리프: 구간 1·2·3·4를 처음부터 색으로 나눔 (음표와 구간 번호 버튼이 같은 색) */
+html.vf-app { --ck1: #2f6fd6; --ck2: #e07b2a; --ck3: #1f9d6b; --ck4: #8b5cf6; }
+html.vf-app .riff-dot.ck1 { border-color: var(--ck1); background: rgba(47, 111, 214, .10); }
+html.vf-app .riff-dot.ck2 { border-color: var(--ck2); background: rgba(224, 123, 42, .12); }
+html.vf-app .riff-dot.ck3 { border-color: var(--ck3); background: rgba(31, 157, 107, .12); }
+html.vf-app .riff-dot.ck4 { border-color: var(--ck4); background: rgba(139, 92, 246, .12); }
+html.vf-app .riff-dot.ck1 .rd-ko, html.vf-app .riff-dot.ck1 .rd-en { color: var(--ck1); }
+html.vf-app .riff-dot.ck2 .rd-ko, html.vf-app .riff-dot.ck2 .rd-en { color: var(--ck2); }
+html.vf-app .riff-dot.ck3 .rd-ko, html.vf-app .riff-dot.ck3 .rd-en { color: var(--ck3); }
+html.vf-app .riff-dot.ck4 .rd-ko, html.vf-app .riff-dot.ck4 .rd-en { color: var(--ck4); }
+html.vf-app .riff-dot.ck1.active { background: var(--ck1); box-shadow: none; }
+html.vf-app .riff-dot.ck2.active { background: var(--ck2); box-shadow: none; }
+html.vf-app .riff-dot.ck3.active { background: var(--ck3); box-shadow: none; }
+html.vf-app .riff-dot.ck4.active { background: var(--ck4); box-shadow: none; }
+html.vf-app .riff-dot[class*="ck"].active .rd-ko, html.vf-app .riff-dot[class*="ck"].active .rd-en, html.vf-app .riff-dot[class*="ck"].active .rd-deg { color: #fff; }
+html.vf-app .riff-dot[class*="ck"].done { opacity: .6; }
+html.vf-app .riff-bpm-btn.ck1 { border-color: var(--ck1); color: var(--ck1); }
+html.vf-app .riff-bpm-btn.ck2 { border-color: var(--ck2); color: var(--ck2); }
+html.vf-app .riff-bpm-btn.ck3 { border-color: var(--ck3); color: var(--ck3); }
+html.vf-app .riff-bpm-btn.ck4 { border-color: var(--ck4); color: var(--ck4); }
+html.vf-app .riff-bpm-btn.ck1.active { background: var(--ck1); color: #fff; }
+html.vf-app .riff-bpm-btn.ck2.active { background: var(--ck2); color: #fff; }
+html.vf-app .riff-bpm-btn.ck3.active { background: var(--ck3); color: #fff; }
+html.vf-app .riff-bpm-btn.ck4.active { background: var(--ck4); color: #fff; }

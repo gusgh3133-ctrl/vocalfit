@@ -1870,8 +1870,6 @@
                 <div class="riff-ctrl-row" id="riff-chunk-row"></div>
                 <div class="riff-hint" id="riff-chunk-hint"></div>
 
-                <!-- 장식 레이어 -->
-                <div class="riff-ctrl-row" id="riff-orn-row"></div>
 
                 <!-- 루프 길이 -->
                 <div class="riff-ctrl-row">
@@ -5505,6 +5503,13 @@ function riffLower(semi) { const pc = ((semi % 12) + 12) % 12; return semi - (pc
 // 현재 설정(구간·장식)으로 재생할 음 목록: [semi, t(16분 단위), dur(16분 단위), info]
 function riffBuildNotes(riff) {
     let ev = riff.events.map(e => ({ ...e }));
+    // 구간 번호(1부터)를 음마다 붙여 둔다: 처음부터 구간별 색으로 나눠 보이게. 도착음은 앞 구간으로
+    let ck = 1;
+    ev.forEach((e, i) => {
+        const k = riff.chunks.findIndex(([a, b]) => i >= a && i < b);
+        if (k >= 0) ck = k + 1;
+        e.ck = ck;
+    });
     if (riffChunk > 0 && riff.chunks[riffChunk - 1]) {
         // 덩어리 + 이어지는 음 1개(연결음)만, 1박부터
         const [a, b] = riff.chunks[riffChunk - 1];
@@ -5535,19 +5540,19 @@ function riffBuildNotes(riff) {
         if (riffOrn.flip && !flipped && e.kind === 'run' && e.semi === peak && dur >= 3) {
             flipped = true;
             const h = dur / 2;
-            out.push({ semi: e.semi, t, dur: h, deg: e.deg, mark: e.mark });
+            out.push({ semi: e.semi, t, dur: h, deg: e.deg, mark: e.mark, ck: e.ck });
             out.push({ semi: riffUpper(e.semi), t: t + h, dur: h, orn: true });
             return;
         }
         if (riffOrn.turn && e.kind === 'end' && dur >= 12) {
-            out.push({ semi: e.semi, t, dur: 2, deg: e.deg, land: true });
+            out.push({ semi: e.semi, t, dur: 2, deg: e.deg, land: true, ck: e.ck });
             out.push({ semi: riffUpper(e.semi), t: t + 2, dur: 1, orn: true });
             out.push({ semi: e.semi, t: t + 3, dur: 1, orn: true });
             out.push({ semi: riffLower(e.semi), t: t + 4, dur: 1, orn: true });
             t += 5; dur -= 5;
             out.push({ semi: e.semi, t, dur, orn: true, hold: true });
         } else {
-            out.push({ semi: e.semi, t, dur, deg: e.deg, mark: e.mark, land: isLand });
+            out.push({ semi: e.semi, t, dur, deg: e.deg, mark: e.mark, land: isLand, ck: e.ck });
         }
         if (riffOrn.fall && e.kind === 'end' && dur >= 9) {
             const last = out[out.length - 1];
@@ -5730,7 +5735,7 @@ function riffRenderDots(riff) {
         const midi = root + n[0];
         const { en, ko } = riffMidiToName(midi);
         const info = n[3] || {};
-        const cls = info.orn ? ' orn' : info.land ? ' land' : '';
+        const cls = (info.orn ? ' orn' : info.land ? ' land' : '') + (riff.chunks.length > 1 && info.ck ? ` ck${(info.ck - 1) % 4 + 1}` : '');
         const deg = info.deg ? RIFF_DEG_LABEL(info.deg) : '';
         return `<div class="riff-dot${cls}" id="riff-dot-${i}">
             <div class="rd-ko">${ko}</div>
@@ -6032,7 +6037,7 @@ function riffRenderChunkRow(riff) {
     if (riff.chunks.length > 1) {
         riff.chunks.forEach((c, i) => {
             const degs = riff.events.slice(c[0], c[1]).map(e => RIFF_DEG_LABEL(e.deg)).join('-');
-            btns.push(`<button class="riff-bpm-btn${riffChunk === i + 1 ? ' active' : ''}" onclick="riffSetChunk(${i + 1})" title="${degs}">${i + 1}</button>`);
+            btns.push(`<button class="riff-bpm-btn ck${i % 4 + 1}${riffChunk === i + 1 ? ' active' : ''}" onclick="riffSetChunk(${i + 1})" title="${degs}">${i + 1}</button>`);
         });
     }
     row.innerHTML = `<span class="riff-ctrl-label">구간</span>${btns.join('')}`;
@@ -6041,9 +6046,9 @@ function riffRenderChunkRow(riff) {
         if (riffChunk > 0) {
             const c = riff.chunks[riffChunk - 1];
             const ev = riff.events.slice(c[0], c[1] + 1).map(e => RIFF_DEG_LABEL(e.deg));
-            hint.textContent = `${riffChunk}번 덩어리: ${ev.slice(0, -1).join('-')} → 이어지는 음 ${ev[ev.length - 1]}까지`;
+            hint.textContent = `구간 ${riffChunk}: ${ev.slice(0, -1).join('-')} → 이어지는 음 ${ev[ev.length - 1]}까지`;
         } else {
-            hint.textContent = riff.chunks.length > 1 ? '덩어리 번호를 누르면 그 부분만 반복해요.' : '짧은 패턴이라 한 덩어리예요.';
+            hint.textContent = riff.chunks.length > 1 ? '색깔별로 구간이 나뉘어 있어요. 번호를 누르면 그 구간만 반복해요.' : '짧은 패턴이라 한 덩어리예요.';
         }
     }
 }
