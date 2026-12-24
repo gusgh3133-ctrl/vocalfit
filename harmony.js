@@ -86,6 +86,7 @@
     function rowHtml(kind, notes) {
         return notes.map((n, i) => `<span class="hm-note" data-row="${kind}" data-i="${i}" style="flex-grow:${n.beats}"><b>${noteKo(n.midi)}</b><small>${noteEn(n.midi)}</small></span>`).join('');
     }
+    let hmOpen = null;   // [앱] 펼친 칸: 'stage' | 'pattern' | null
     function render() {
         const sec = document.getElementById('harmony-section');
         if (!sec) return;
@@ -103,19 +104,26 @@
             <ol class="hm-flow"><li><span>1</span>기본 멜로디 듣기</li><li><span>2</span>화음 듣기</li><li><span>3</span>멜로디에 맞춰 화음 부르기</li></ol>
         </div>
 
-        <div class="card">
-            <div class="card-label">단계</div>
-            <div class="hm-chips hm-stages" role="radiogroup" aria-label="화음 단계">
-                ${STAGES.map(s => `<button type="button" class="hm-chip${s.id === S.stage ? ' active' : ''}" role="radio" aria-checked="${s.id === S.stage}" data-stage="${s.id}"><small>${s.n}단계</small>${s.name}</button>`).join('')}
+        <div class="card hm-folds">
+            <!-- [앱] 단계·멜로디는 버튼 하나로 접고, 누르면 펼쳐서 고르면 다시 접힘 -->
+            <div class="vf-rset-row">
+                <button type="button" class="vf-rset-btn${hmOpen === 'stage' ? ' open' : ''}" data-fold="stage" aria-expanded="${hmOpen === 'stage'}"><span>단계</span><b>${st.n}단계 ${esc(st.name)}</b></button>
+                <button type="button" class="vf-rset-btn${hmOpen === 'pattern' ? ' open' : ''}" data-fold="pattern" aria-expanded="${hmOpen === 'pattern'}"><span>멜로디</span><b>${esc((PATTERNS.find(p => p.id === S.pattern) || PATTERNS[0]).name)}</b></button>
             </div>
-            <p class="hm-desc">${esc(st.desc)}</p>
+            <div class="vf-rset-panel${hmOpen === 'stage' ? ' open' : ''}">
+                <div class="hm-chips hm-stages" role="radiogroup" aria-label="화음 단계">
+                    ${STAGES.map(s => `<button type="button" class="hm-chip${s.id === S.stage ? ' active' : ''}" role="radio" aria-checked="${s.id === S.stage}" data-stage="${s.id}"><small>${s.n}단계</small>${s.name}</button>`).join('')}
+                </div>
+                <p class="hm-desc">${esc(st.desc)}</p>
+            </div>
+            <div class="vf-rset-panel${hmOpen === 'pattern' ? ' open' : ''}">
+                <div class="hm-chips hm-patterns" role="radiogroup" aria-label="멜로디">
+                    ${PATTERNS.map(p => `<button type="button" class="hm-chip${p.id === S.pattern ? ' active' : ''}" role="radio" aria-checked="${p.id === S.pattern}" data-pattern="${p.id}">${p.name}<small>${p.lv}</small></button>`).join('')}
+                </div>
+            </div>
         </div>
 
         <div class="card">
-            <div class="card-label">멜로디</div>
-            <div class="hm-chips hm-patterns" role="radiogroup" aria-label="멜로디">
-                ${PATTERNS.map(p => `<button type="button" class="hm-chip${p.id === S.pattern ? ' active' : ''}" role="radio" aria-checked="${p.id === S.pattern}" data-pattern="${p.id}">${p.name}<small>${p.lv}</small></button>`).join('')}
-            </div>
             <div class="hm-set">
                 <div class="hm-set-row"><span>음역</span>
                     <div class="voice-toggle hm-voice">
@@ -171,7 +179,10 @@
     function bind(sec) {
         const pick = (attr, key, conv = v => v) => sec.querySelectorAll(`[data-${attr}]`).forEach(b => b.addEventListener('click', () => {
             if (rec) rec.discard = true;
-            stopAll(); S[key] = conv(b.dataset[attr]); dropTake(); save(); render();
+            stopAll(); S[key] = conv(b.dataset[attr]); hmOpen = null; dropTake(); save(); render();
+        }));
+        sec.querySelectorAll('[data-fold]').forEach(b => b.addEventListener('click', () => {   // [앱]
+            hmOpen = hmOpen === b.dataset.fold ? null : b.dataset.fold; render();
         }));
         pick('stage', 'stage');
         pick('pattern', 'pattern');

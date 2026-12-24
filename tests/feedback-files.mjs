@@ -88,7 +88,7 @@ function fixture(role = 'author', voices = []) {
     const storage = { getItem: () => null, setItem: noop, removeItem: noop };
     let sequence = 0;
     const ctx = createContext({
-        window, document, Blob, Event, localStorage: storage, sessionStorage: storage, memoryClient,
+        window, document, Blob, Event, AbortController, localStorage: storage, sessionStorage: storage, memoryClient,
         setTimeout: noop, confirm: () => false,
         URL: { createObjectURL: () => 'memory:preview' + (++sequence), revokeObjectURL: url => revoked.push(url) },
         fetch: async (path, req) => {

@@ -211,9 +211,25 @@
             <div class="kn-help">${fi ? esc(fi) : `${limTxt(lim.maxSec)} · ${Math.round(lim.maxBytes / 1048576)}MB까지. 길면 하이라이트만 잘라서 올려 주세요.`}</div>
             <label class="kn-agree"><input id="kn-agree" type="checkbox" ${f.agree ? 'checked' : ''}> 제가 직접 부른 영상이에요. 함께 나온 사람이 있으면 동의를 받았어요.</label>
             ${S.msg ? `<div class="kn-msg${S.err ? ' err' : ''}">${esc(S.msg)}</div>` : ''}
-            ${S.progress ? `<div class="kn-progress">${esc(S.progress)}</div>` : ''}
+            ${S.progress ? progressView() : ''}
             <button class="btn btn-purple" data-act="submit" ${S.busy ? 'disabled' : ''}>${S.busy ? '올리는 중…' : '올리기'}</button>
         </div>`;
+    }
+    // [앱] 올리는 중: 진행 막대 + 퍼센트 + 취소
+    function progressView() {
+        const pct = typeof S.pct === 'number' ? S.pct : null;
+        return `<div class="kn-progress" role="status" aria-live="polite">
+            <div class="kn-progress-row"><span class="kn-progress-t">${esc(S.progress)}</span>${pct !== null ? `<b class="kn-progress-p">${pct}%</b>` : ''}</div>
+            <div class="kn-bar"><i style="width:${pct !== null ? pct : 4}%"></i></div>
+            ${S.busy && S.canCancel ? '<button type="button" class="btn btn-ghost kn-cancel" data-act="cancel-upload">올리기 취소</button>' : ''}
+        </div>`;
+    }
+    function setPct(p) {
+        S.pct = p;
+        const el = root() && root().querySelector('.kn-progress');
+        if (!el) return render();
+        const b = el.querySelector('.kn-progress-p'); if (b) b.textContent = p + '%'; else render();
+        const bar = el.querySelector('.kn-bar i'); if (bar) bar.style.width = p + '%';
     }
     function render() {
         const r = root();
@@ -241,17 +257,25 @@
             v.src = url;
         });
     }
-    function putFile(url, file, onProgress) {
+    // [앱] 취소할 수 있게 요청을 들고 있고, 실패하면 어디서 막혔는지 구분해서 알려 줘요.
+    let upXhr = null;
+    function putFile(url, file, type, onProgress) {
         return new Promise((resolve, reject) => {
             const x = new XMLHttpRequest();
+            upXhr = x;
+            let sent = 0;
             x.open('PUT', url);
-            x.setRequestHeader('Content-Type', file.type);
-            x.upload.onprogress = e => { if (e.lengthComputable) onProgress(Math.round(e.loaded / e.total * 100)); };
-            x.onload = () => (x.status >= 200 && x.status < 300 ? resolve() : reject(new Error('업로드에 실패했어요. (' + x.status + ')')));
-            x.onerror = () => reject(new Error('업로드 중 연결이 끊겼어요. 다시 올려 주세요.'));
+            x.setRequestHeader('Content-Type', type);
+            x.upload.onprogress = e => { if (e.lengthComputable && e.total) { sent = e.loaded; onProgress(Math.min(99, Math.round(e.loaded / e.total * 100))); } };
+            x.onload = () => { upXhr = null; x.status >= 200 && x.status < 300 ? resolve() : reject(new Error(`영상 저장소가 받지 않았어요. 다시 올려 주세요. (코드 ${x.status})`)); };
+            x.onerror = () => { upXhr = null; reject(new Error(sent > 0
+                ? '올리는 중에 인터넷 연결이 끊겼어요. 와이파이나 데이터 연결을 확인하고 다시 올려 주세요.'
+                : '영상 저장소에 연결하지 못했어요. 잠시 뒤 다시 올려 주세요. 계속 안 되면 코치에게 알려 주세요. (코드 R2-연결)')); };
+            x.onabort = () => { upXhr = null; reject(Object.assign(new Error('올리기를 취소했어요.'), { cancelled: true })); };
             x.send(file);
         });
     }
+    function cancelUpload() { if (upXhr) upXhr.abort(); }
 
     async function onFile(input) {
         keepDraft();
@@ -274,23 +298,24 @@
         const f = S.draft;
         if (!S.file) { say('영상을 골라 주세요.', true); return render(); }
         if (!f.agree) { say('참가 안내에 체크해 주세요.', true); return render(); }
-        S.busy = true; say(''); S.progress = '자리 맡는 중…'; render();
+        S.busy = true; say(''); S.progress = '올릴 준비 중…'; S.pct = null; S.canCancel = false; render();
         let id = null;
         try {
             const c = await call('create', { device: device(), nickname: f.nickname, song: f.song, password: f.password,
                 size: S.file.file.size, type: S.file.type, duration: S.file.duration, agree: true });
             id = c.id;
             setMine(id, f.password);
-            await putFile(c.uploadUrl, S.file.file, p => { S.progress = `올리는 중… ${p}%`; const el = root().querySelector('.kn-progress'); if (el) el.textContent = S.progress; });
-            S.progress = '확인하는 중…'; render();
+            S.progress = '영상 올리는 중'; S.pct = 0; S.canCancel = true; render();
+            await putFile(c.uploadUrl, S.file.file, S.file.type, setPct);
+            S.progress = '거의 다 됐어요. 확인하는 중'; S.pct = 100; S.canCancel = false; render();
             await call('confirm', { id, password: f.password });
-            S.view = 'home'; S.draft = {}; S.file = null; S.fileInfo = null; S.progress = '';
+            S.view = 'home'; S.draft = {}; S.file = null; S.fileInfo = null; S.progress = ''; S.pct = null;
             say('영상이 올라갔어요! 하트를 많이 받으면 1~3위에 보여요.');
             S.busy = false;
             await load();
         } catch (e) {
             if (id) { try { await call('delete', { id, password: f.password }); } catch {} setMine(id, ''); }
-            S.busy = false; S.progress = ''; say(e.message, true); render();
+            S.busy = false; S.progress = ''; S.pct = null; S.canCancel = false; say(e.message, !e.cancelled); render();
         }
     }
 
@@ -298,6 +323,7 @@
         const b = ev.target.closest('[data-act]');
         if (!b || !root().contains(b)) return;
         const act = b.dataset.act, id = b.dataset.id;
+        if (act === 'cancel-upload') { cancelUpload(); return; }
         if (act === 'write') { S.view = 'write'; say(''); render(); return; }
         if (act === 'home') { keepDraft(); S.view = 'home'; say(''); render(); return; }
         if (act === 'submit') return submit();

@@ -248,13 +248,13 @@ test('화면: TOP 3에 순위·하트 수, 나머지는 순위 없이', async ()
 
 test('웹 페이지에 코노대결 탭·메뉴·섹션·스크립트가 연결됨', async () => {
     const html = await fs.readFile(path.join(here, '../index.html'), 'utf8');
-    assert.match(html, /data-screen="kono" onclick="switchTab\('kono'\)"/);
-    assert.match(html, /mob-more-item" onclick="switchTab\('kono'\);closeMobMore\(\)"/);
+    // 화면 이동은 앱과 같은 아래 탭(app/src/app.js)이 맡아요: 더보기 › 코노대결
+    const app = await fs.readFile(path.join(here, '../app/src/app.js'), 'utf8');
+    assert.match(app, /kono:\s+\{ tab: 'more',\s+title: '코노대결'/);
+    assert.match(app, /screen === 'kono' && window\.konoInit/);
     assert.match(html, /<section id="kono-section" class="section"><\/section>/);
     assert.match(html, /<script src="kono.js"><\/script>/);
     assert.match(html, /href="kono.css"/);
-    assert.match(html, /tab === 'kono' && window.konoInit/);
-    assert.match(html, /moreGroup = \[[^\]]*'kono'/);
 });
 
 test('수강생 전용: 비수강생·로그인 안 한 요청은 막고 관리자는 통과', async () => {

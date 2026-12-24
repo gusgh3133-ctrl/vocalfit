@@ -191,3 +191,10 @@
 #practice-section .pr-slot-grid small { color: var(--muted); }
 
 #practice-section .pr-hero-tag { display: inline-block; margin: 6px 0 8px; padding: 4px 10px; border-radius: 999px; background: rgba(169,209,247,.16); color: var(--purple); font-size: .8rem; font-weight: 700; }
+/* [앱] 올리는 중 진행 막대 */
+#practice-section .pr-progress { margin-top: 10px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-weight: 400; color: var(--text); }
+#practice-section .pr-progress-row { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; }
+#practice-section .pr-progress-p { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+#practice-section .pr-bar { height: 8px; margin-top: 8px; border-radius: 4px; background: rgba(15, 47, 87, .12); overflow: hidden; }
+#practice-section .pr-bar i { display: block; height: 100%; background: var(--purple); border-radius: 4px; transition: width .2s; }
+#practice-section .pr-cancel { margin-top: 10px; }

@@ -60,3 +60,10 @@
 .kn-lock-t { font-weight: 800; font-size: 1.05rem; margin-bottom: 8px; }
 .kn-lock-box p { color: var(--text2); font-size: .88rem; line-height: 1.55; margin: 0 0 14px; }
 .kn-lock-box .btn { width: 100%; }
+/* [앱] 올리는 중 진행 막대 */
+#kono-section .kn-progress { margin: 10px 0 12px; padding: 12px; border: 1px solid var(--border); border-radius: 8px; font-weight: 400; }
+#kono-section .kn-progress-row { display: flex; justify-content: space-between; align-items: baseline; font-size: .9rem; color: var(--text); }
+#kono-section .kn-progress-p { font-size: 1.15rem; font-variant-numeric: tabular-nums; }
+#kono-section .kn-bar { height: 8px; margin-top: 8px; border-radius: 4px; background: rgba(15, 47, 87, .12); overflow: hidden; }
+#kono-section .kn-bar i { display: block; height: 100%; background: var(--purple); border-radius: 4px; transition: width .2s; }
+#kono-section .kn-cancel { margin-top: 10px; }
