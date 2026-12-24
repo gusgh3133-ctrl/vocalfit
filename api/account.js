@@ -128,6 +128,16 @@ export default async function handler(req, res) {
             await putUser(u);
             return send(res, 200, { tempPassword: RESET_PASSWORD });
         }
+        case 'adminSetType': {
+            // 비수강생 ↔ 보컬핏 수강생 바꾸기 (관리자·매니저)
+            if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
+            if (!TYPES[b.type]) return send(res, 400, { error: '잘못된 요청이에요.' });
+            const u = await getUser(normId(b.id));
+            if (!u) return send(res, 404, { error: '없는 계정이에요.' });
+            u.type = b.type;
+            await putUser(u);
+            return send(res, 200, { user: publicUser(u) });
+        }
         case 'adminSetManager': {
             if (!(await isAdminReq(b))) { await sleep(600); return send(res, 403, { error: '관리자 비밀번호가 맞지 않아요.' }); }
             const u = await getUser(normId(b.id));

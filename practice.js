@@ -124,7 +124,7 @@
 
     function head(sub) {
         return `<div class="card pr-head">
-            <div class="card-label">🎯 개인 피드백</div>
+            <div class="card-label">🎯 코치 1:1 피드백</div>
             <div class="pr-sub">${sub}</div>
         </div>`;
     }
@@ -136,7 +136,8 @@
         const news = S.posts.filter(p => p.newVoice || p.newComment || !p.seen).length;
         const tile = (act, icon, t, sub, cls = '') => `<button class="pr-tile ${cls}" data-act="${act}"><span class="pr-tile-ic">${icon}</span><b>${t}</b>${sub ? `<span>${sub}</span>` : ''}</button>`;
         return `<div class="pr-hero">
-            <div class="pr-hero-t">🎯 개인 피드백</div>
+            <div class="pr-hero-t">🎯 코치 1:1 피드백</div>
+            <div class="pr-hero-tag">수강생은 무료, 비수강생은 이용권</div>
             <div class="pr-hero-s"><b>레슨 없는 날에도</b> 코치 피드백을 받아요.<br>녹음을 올리면 내 목소리에 맞는<br>발성 연습 루틴 5가지를 짜 드려요.</div>
         </div>
         ${S.msg ? `<div class="pr-msg pr-msg-top">${esc(S.msg)}</div>` : ''}

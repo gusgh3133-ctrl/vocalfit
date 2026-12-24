@@ -7,7 +7,7 @@ import crypto from 'node:crypto';
 import { kv, kvPipe, kvReady } from './_kv.js';
 import { presign, headObject, deleteObject, r2Ready } from './_r2.js';
 import { hashPw, isAdmin as isAdminPw, sleep, readBody, send } from './_store.js';
-import { adminByToken } from './_acct.js';
+import { sessionUser, isAdminUser } from './_acct.js';
 
 export const MAX_BYTES = 150 * 1024 * 1024;   // 영상 하나 150MB
 export const MAX_SEC = 90;                     // 1분 30초
@@ -96,13 +96,19 @@ export default async function handler(req, res) {
     try { b = JSON.parse((await readBody(req, 20000)).toString('utf8') || '{}'); }
     catch { return send(res, 400, { error: '잘못된 요청이에요.' }); }
     // 관리자: 관리자 비밀번호, 또는 관리자로 지정된 계정(토큰)
-    const tokAdmin = b.token && kvReady() ? await adminByToken(b.token).catch(() => false) : false;
+    const tokUser = b.token && kvReady() ? await sessionUser(b.token).catch(() => null) : null;
+    const tokAdmin = isAdminUser(tokUser);
     const isAdmin = pw => tokAdmin || isAdminPw(pw);
+    // 코노대결은 보컬핏 수강생 회원(또는 관리자)만
+    const STUDENT_ONLY = ['list', 'create', 'confirm', 'heart', 'report'];
     const ready = kvReady() && r2Ready();
     const per = periodOf(now());
     if (!ready) return send(res, b.action === 'list' ? 200 : 503, b.action === 'list'
         ? { ready: false, period: per, limits: { maxBytes: MAX_BYTES, maxSec: MAX_SEC } }
         : { error: '코노대결은 아직 준비 중이에요.' });
+
+    if (STUDENT_ONLY.includes(b.action) && !isAdmin(b.password) && !(tokUser && tokUser.type === 'student'))
+        return send(res, 403, { error: '코노대결은 보컬핏 수강생 회원만 이용할 수 있어요.', studentOnly: true });
 
     try {
         switch (b.action) {

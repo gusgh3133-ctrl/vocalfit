@@ -189,3 +189,5 @@
 #practice-section .pf-result b { color: var(--text); font-size: .88rem; }
 #practice-section .pf-extra { margin-top: 6px; align-items: flex-start; }
 #practice-section .pr-slot-grid small { color: var(--muted); }
+
+#practice-section .pr-hero-tag { display: inline-block; margin: 6px 0 8px; padding: 4px 10px; border-radius: 999px; background: rgba(169,209,247,.16); color: var(--purple); font-size: .8rem; font-weight: 700; }

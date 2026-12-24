@@ -37,8 +37,27 @@
         const r = await fetch(API, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ action, ...body }) });
         let j = {};
         try { j = await r.json(); } catch {}
-        if (!r.ok) throw new Error(j.error || '잠시 후 다시 시도해 주세요.');
+        if (!r.ok) throw Object.assign(new Error(j.error || '잠시 후 다시 시도해 주세요.'), { studentOnly: !!j.studentOnly });
         return j;
+    }
+    // 수강생 전용: 비수강생에게는 알림과 안내 화면
+    const LOCK_MSG = '코노대결은 보컬핏 수강생 회원만 이용할 수 있어요.';
+    function lockedForMe() {
+        const A = window.vfAccount, u = A && A.user();
+        if (!u || adminPw()) return false;              // 로그인 정보가 없으면 서버가 판단
+        return u.type !== 'student' && !u.isAdmin;
+    }
+    function showLockAlert() {
+        document.querySelectorAll('.kn-lock-alert').forEach(x => x.remove());
+        const m = document.createElement('div');
+        m.className = 'kn-lock-alert'; m.setAttribute('role', 'alertdialog'); m.setAttribute('aria-modal', 'true');
+        m.innerHTML = `<div class="kn-lock-box"><div class="kn-lock-t">🎤 수강생 전용이에요</div><p>${LOCK_MSG}<br>보컬핏 레슨을 받고 있다면 코치에게 말해 주세요. 수강생으로 바꿔 드려요.</p><button type="button" class="btn btn-purple">확인</button></div>`;
+        m.querySelector('button').onclick = () => m.remove();
+        document.body.appendChild(m);
+    }
+    function lockedView() {
+        return `<div class="card kn-head"><div class="kn-title">🎤 코노대결</div><div class="kn-sub">🔒 ${LOCK_MSG}</div>
+            <div class="kn-sub" style="margin-top:6px;">보컬핏 레슨을 받고 있다면 코치에게 말해 주세요. 수강생으로 바꿔 드려요.</div></div>`;
     }
     const say = (msg, err = false) => { S.msg = msg; S.err = err; };
 
@@ -72,11 +91,14 @@
     async function load() {
         S.busy = true; render();
         const forceDemo = /[?&]kono=demo\b/.test(location.search);
+        if (lockedForMe()) { S.locked = true; S.busy = false; S.loaded = true; render(); showLockAlert(); return; }
         try {
             const d = await call('list', { device: device(), password: adminPw() || undefined });
+            S.locked = false;
             if (!d.ready || forceDemo) { S.data = { ...demoData(), period: d.period || periodLocal(), limits: d.limits || demoData().limits }; S.demo = true; }
             else { S.data = d; S.demo = false; }
         } catch (e) {
+            if (e.studentOnly) { S.locked = true; S.busy = false; S.loaded = true; render(); showLockAlert(); return; }
             S.data = demoData(); S.demo = true;
         }
         S.busy = false; S.loaded = true; render();
@@ -196,7 +218,7 @@
         const r = root();
         if (!r) return;
         if (!S.loaded) { r.innerHTML = `<div class="card kn-head"><div class="kn-title">🎤 코노대결</div><div class="kn-sub">불러오는 중…</div></div>`; return; }
-        r.innerHTML = S.view === 'write' ? writeView() : homeView();
+        r.innerHTML = S.locked ? lockedView() : S.view === 'write' ? writeView() : homeView();
     }
     function keepDraft() {
         const v = id => (document.getElementById(id) || {}).value;
@@ -332,7 +354,7 @@
             // 하나 재생하면 나머지는 멈춤
             r.addEventListener('play', e => { r.querySelectorAll('video').forEach(v => { if (v !== e.target) v.pause(); }); }, true);
         }
-        if (S.view === 'home' && !S.busy) load(); else render();
+        if ((S.view === 'home' || S.locked) && !S.busy) { S.view = 'home'; load(); } else render();
     }
     window.konoInit = init;
     window.__vfKono = { S, periodLocal, demoData };   // 테스트용
