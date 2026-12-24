@@ -10,14 +10,22 @@
 
 /* ── 13차: 밝은 테마 (흰 바탕 + 네이비 포인트, 홈페이지의 밝은 구획처럼) ──
    위쪽 앱 바는 홈페이지 머리글처럼 네이비로 두어 아이폰 상태 표시줄 글자(흰색)가 잘 보이게 한다. */
+/* ── 색상 테마 (더보기 › 설정 › 앱 색상). 강조색만 바꾸고 바탕·글자색은 그대로.
+   흰 글자와 강조색 대비: 남색 13.4 · 핑크 6.0 · 그린 6.5 · 퍼플 7.7 (모두 4.5 이상), 강조색 글자와 밝은 바탕 대비 5.2 이상 ── */
+html.vf-app { --accent: #0f2f57; --accent-top: #123663; --accent-2: #0a2341; --accent-rgb: 15, 47, 87; }
+html.vf-app[data-theme="pink"]   { --accent: #b0306a; --accent-top: #bd3b76; --accent-2: #8f2455; --accent-rgb: 176, 48, 106; }
+html.vf-app[data-theme="green"]  { --accent: #136b4b; --accent-top: #177a56; --accent-2: #0e5239; --accent-rgb: 19, 107, 75; }
+html.vf-app[data-theme="purple"] { --accent: #5b3fa8; --accent-top: #6547b5; --accent-2: #48318a; --accent-rgb: 91, 63, 168; }
+.vf-theme-dot { display: inline-block; width: 14px; height: 14px; border-radius: 50%; margin-right: 6px; vertical-align: -2px; border: 2px solid rgba(255,255,255,.8); box-shadow: 0 0 0 1px rgba(0,0,0,.15); }
+
 html.vf-app {
     --bg: #f4f6f9; --bg2: #eaeff5; --card: #ffffff; --card2: #f3f6fa;
-    --purple: #0f2f57;  /* 포인트: 네이비 */
+    --purple: var(--accent);  /* 포인트: 네이비 */
     --blue: #1f5a9e; --green: #0b7a52; --red: #c22f2f; --yellow: #9a5b00;
     --text: #0b1b33; --text2: #2f4058; --muted: #526276;
     --border: #dbe2eb;
     --on-accent: #ffffff;
-    --light-btn: #0f2f57;
+    --light-btn: var(--accent);
     --navy: #07162b; --sky: #a9d1f7;
     --card3: #eef2f7;
     color-scheme: light;
@@ -534,11 +542,11 @@ html.vf-app .vf-riff-head { display: flex; justify-content: space-between; align
 html.vf-app .vf-riff-count { font-weight: 600; color: var(--muted); }
 html.vf-app .vf-riff-lv { display: flex; flex-wrap: wrap; gap: 6px; }
 html.vf-app .vf-riff-lv button { flex: 1 0 auto; min-height: 40px; padding: 0 10px; border-radius: 999px; border: 1px solid #c9d3e0; background: #fff; color: var(--text2); font: inherit; font-size: .86rem; font-weight: 600; }
-html.vf-app .vf-riff-lv button.active { background: var(--navy, #0f2f57); border-color: var(--navy, #0f2f57); color: #fff; }
+html.vf-app .vf-riff-lv button.active { background: var(--navy, var(--accent)); border-color: var(--navy, var(--accent)); color: #fff; }
 html.vf-app .riff-card { background: #fff; border: 1px solid #e1e7ef; border-radius: 14px; padding: 14px 14px 14px 16px; margin-bottom: 8px; }
 html.vf-app .riff-card:active { background: #f1f5fa; }
 html.vf-app .riff-card-meta { word-break: break-all; }
-html.vf-app .riff-go-btn { width: 38px; height: 38px; border-radius: 50%; background: #eaf1f9; color: var(--navy, #0f2f57); display: flex; align-items: center; justify-content: center; font-size: .9rem; }
+html.vf-app .riff-go-btn { width: 38px; height: 38px; border-radius: 50%; background: #eaf1f9; color: var(--navy, var(--accent)); display: flex; align-items: center; justify-content: center; font-size: .9rem; }
 
 /* 21차: 연습 기록에 그날 목 상태 */
 html.vf-app .vf-hist-cond { display: inline-block; font-style: normal; font-size: .78rem; font-weight: 600; padding: 1px 8px; border-radius: 999px; margin-left: 4px; white-space: nowrap; }
@@ -562,7 +570,7 @@ html.vf-app .vf-take.is-rec .vf-take-time { color: #b42323; font-weight: 700; }
 /* 23차: 첫 실행 안내 4단계 — 하루 연습 흐름 */
 html.vf-app .vf-intro-flow { list-style: none; counter-reset: flow; padding: 0; margin: 4px 0 0; }
 html.vf-app .vf-intro-flow li { counter-increment: flow; position: relative; padding: 0 0 12px 40px; }
-html.vf-app .vf-intro-flow li::before { content: counter(flow); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: #0f2f57; color: #fff; font-size: .82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+html.vf-app .vf-intro-flow li::before { content: counter(flow); position: absolute; left: 0; top: 1px; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: .82rem; font-weight: 700; display: flex; align-items: center; justify-content: center; }
 html.vf-app .vf-intro-flow li:not(:last-child)::after { content: ''; position: absolute; left: 12.5px; top: 30px; bottom: 2px; width: 1px; background: #c9d4e1; }
 html.vf-app .vf-intro-flow b { display: block; color: #07162b; font-size: .95rem; }
 html.vf-app .vf-intro-flow span { display: block; color: #4a5b70; font-size: .88rem; line-height: 1.5; }
@@ -585,33 +593,33 @@ html.vf-app .vf-cal { grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 5px
 /* 25차: 셀프 평가 — 타입 바로 가기와 카드 정리 */
 html.vf-app .vf-vt-q { font-size: .92rem; font-weight: 700; color: var(--text); margin-bottom: 10px; }
 html.vf-app .vf-vt-list { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-html.vf-app .vf-vt-go { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; border: 1px solid #dbe3ee; border-left: 4px solid var(--vt, #0f2f57); border-radius: 10px; background: #fff; color: var(--text); font: inherit; font-size: .86rem; font-weight: 600; text-align: left; line-height: 1.35; }
-html.vf-app .vf-vt-go span { color: var(--vt, #0f2f57); font-weight: 800; font-size: .8rem; }
+html.vf-app .vf-vt-go { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 8px 10px; border: 1px solid #dbe3ee; border-left: 4px solid var(--vt, var(--accent)); border-radius: 10px; background: #fff; color: var(--text); font: inherit; font-size: .86rem; font-weight: 600; text-align: left; line-height: 1.35; }
+html.vf-app .vf-vt-go span { color: var(--vt, var(--accent)); font-weight: 800; font-size: .8rem; }
 html.vf-app .vf-vt-go:active { background: #f1f5fa; }
 html.vf-app .vt-pressed { --vt: #c22f2f; }
 html.vf-app .vt-breathy { --vt: #1f6fa8; }
 html.vf-app .vt-extrinsic { --vt: #9a5b00; }
-html.vf-app .vt-under { --vt: #0f2f57; }
+html.vf-app .vt-under { --vt: var(--accent); }
 html.vf-app .vt-register { --vt: #0b7a52; }
 html.vf-app .vt-stable { --vt: #4b4fc4; }
-html.vf-app .vtype-card { background: #fff; border: 1px solid #e1e7ef; border-left: 5px solid var(--vt, #0f2f57); border-radius: 14px; scroll-margin-top: 140px; }
-html.vf-app .vtype-card .vt-tag, html.vf-app .vtype-card .vt-en { color: var(--vt, #0f2f57); }
+html.vf-app .vtype-card { background: #fff; border: 1px solid #e1e7ef; border-left: 5px solid var(--vt, var(--accent)); border-radius: 14px; scroll-margin-top: 140px; }
+html.vf-app .vtype-card .vt-tag, html.vf-app .vtype-card .vt-en { color: var(--vt, var(--accent)); }
 html.vf-app .yt-slot.vf-yt-soon { display: block; padding: 0; margin-top: 10px; border: none; background: none; cursor: default; font-size: .84rem; color: var(--muted); }
 html.vf-app .vf-vt-go span { flex-shrink: 0; white-space: nowrap; }
-html.vf-app .vf-vt-go { border-left: 1px solid #dbe3ee; box-shadow: inset 4px 0 0 var(--vt, #0f2f57); padding-left: 14px; }
-html.vf-app .vtype-card { border-left: 1px solid #e1e7ef; box-shadow: inset 5px 0 0 var(--vt, #0f2f57); padding-left: 20px; }
+html.vf-app .vf-vt-go { border-left: 1px solid #dbe3ee; box-shadow: inset 4px 0 0 var(--vt, var(--accent)); padding-left: 14px; }
+html.vf-app .vtype-card { border-left: 1px solid #e1e7ef; box-shadow: inset 5px 0 0 var(--vt, var(--accent)); padding-left: 20px; }
 
 /* 26차: 참고사항 — 번호와 핵심 문장 */
 html.vf-app .vf-notes .card-label { display: flex; align-items: center; gap: 10px; font-size: 1.02rem; letter-spacing: -.01em; color: var(--text); margin-bottom: 12px; }
-html.vf-app .vf-note-n { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2em; height: 1.9em; border-radius: 8px; background: #0f2f57; color: #fff; font-size: .8rem; font-weight: 800; letter-spacing: .02em; }
+html.vf-app .vf-note-n { display: inline-flex; align-items: center; justify-content: center; min-width: 2.2em; height: 1.9em; border-radius: 8px; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 800; letter-spacing: .02em; }
 html.vf-app .vf-notes .card > div:not(.card-label) { font-size: .95rem !important; line-height: 1.7 !important; }
-html.vf-app .vf-key-line { display: block; margin-top: 4px; padding: 12px 14px; border-radius: 10px; background: #eef3fa; box-shadow: inset 4px 0 0 #0f2f57; color: #0f2f57 !important; font-size: 1rem; line-height: 1.55; }
-html.vf-app .vf-key-inline { color: #0f2f57 !important; background: linear-gradient(transparent 62%, #d6e4f5 62%); }
+html.vf-app .vf-key-line { display: block; margin-top: 4px; padding: 12px 14px; border-radius: 10px; background: #eef3fa; box-shadow: inset 4px 0 0 var(--accent); color: var(--accent) !important; font-size: 1rem; line-height: 1.55; }
+html.vf-app .vf-key-inline { color: var(--accent) !important; background: linear-gradient(transparent 62%, #d6e4f5 62%); }
 
 /* 27차: 분석 화면 설명을 한 줄씩 */
 html.vf-app .vf-legend { margin: 10px 0 10px; padding: 10px 12px; background: #f1f5fa; border-radius: 10px; display: grid; gap: 6px; }
 html.vf-app .vf-legend div { display: grid; grid-template-columns: 6.2em 1fr; gap: 8px; font-size: .86rem; line-height: 1.5; color: var(--text2); }
-html.vf-app .vf-legend b { color: #0f2f57; font-weight: 700; }
+html.vf-app .vf-legend b { color: var(--accent); font-weight: 700; }
 html.vf-app .vf-sn-label { margin-top: 4px; }
 html.vf-app .spec-note-box .sn-cents { color: var(--text2); }
 html.vf-app .vf-legend div { grid-template-columns: 5.6em 1fr; }
@@ -624,7 +632,7 @@ html.vf-app .spec-note-box .vf-sn-label { font-size: .78rem; color: var(--muted)
 html.vf-app .scale-box { background: #fff; border: 1px solid #d3dce8; box-shadow: none; padding: 12px 6px; min-height: 64px; display: flex; flex-direction: column; justify-content: center; }
 html.vf-app .scale-box .sb-name { color: var(--text); font-size: .9rem; }
 html.vf-app .scale-box .sb-summary { color: var(--text2); font-size: .8rem; }
-html.vf-app .scale-box.active { background: #0f2f57; border-color: #0f2f57; box-shadow: 0 4px 12px rgba(15, 47, 87, .22); }
+html.vf-app .scale-box.active { background: var(--accent); border-color: var(--accent); box-shadow: 0 4px 12px rgba(var(--accent-rgb), .22); }
 html.vf-app .scale-box.active .sb-name { color: #fff; }
 html.vf-app .scale-box.active .sb-summary { color: #cfe3f8; opacity: 1; }
 html.vf-app .scale-box:hover:not(.active) { opacity: 1; }
@@ -637,9 +645,9 @@ html.vf-app .vt-tag { font-size: .76rem; }
 html.vf-app[data-font="large"] .vf-riff-lv, html.vf-app[data-font="xlarge"] .vf-riff-lv { display: grid; grid-template-columns: repeat(3, 1fr); }
 
 /* 30차: 마무리 — 남색 하나로 통일 (상단 바·선택 버튼·안내) */
-html.vf-app { --navy: #0f2f57; }
-html.vf-app .vf-appbar { background: linear-gradient(180deg, #123663 0%, #0f2f57 100%); border-bottom-color: rgba(255, 255, 255, .1); }
-html.vf-app .vf-intro .vtoggle.active, html.vf-app .vf-intro .vf-intro-dots i.on, html.vf-app .vf-intro .btn-purple { background: #0f2f57; }
+html.vf-app { --navy: var(--accent); }
+html.vf-app .vf-appbar { background: linear-gradient(180deg, var(--accent-top) 0%, var(--accent) 100%); border-bottom-color: rgba(255, 255, 255, .1); }
+html.vf-app .vf-intro .vtoggle.active, html.vf-app .vf-intro .vf-intro-dots i.on, html.vf-app .vf-intro .btn-purple { background: var(--accent); }
 html.vf-app .vf-appbar .vf-seg-btn { color: rgba(255, 255, 255, .68); }
 
 /* 31: 녹음 비교 → 코치에게 봐달라고 하기 */
@@ -699,7 +707,7 @@ html.vf-app .vf-day-go { width: 100%; min-height: 46px; }
 html.vf-app .vf-sheet-go { width: 100%; margin-top: 14px; min-height: 46px; }
 a.vf-li { text-decoration: none; color: inherit; }
 .vf-flash { animation: vfFlash 1.4s ease-out 1; }
-@keyframes vfFlash { 0%, 30% { box-shadow: 0 0 0 3px rgba(15, 47, 87, .35); } 100% { box-shadow: 0 0 0 0 rgba(15, 47, 87, 0); } }
+@keyframes vfFlash { 0%, 30% { box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .35); } 100% { box-shadow: 0 0 0 0 rgba(var(--accent-rgb), 0); } }
 html[data-font="xlarge"] .vf-guide { flex-wrap: wrap; }
 html[data-font="xlarge"] .vf-guide-btn { margin-left: auto; }
 .vf-tut-donesum { align-items: center; }
@@ -738,7 +746,7 @@ html.vf-app .vf-nextup-go { min-height: 44px; padding: 0 18px; width: auto; }
 .vf-gl-item p { margin: 0; padding: 0 16px 14px; font-size: .86rem; line-height: 1.7; color: var(--text2); word-break: keep-all; }
 /* 37. 녹음 비교 메모 / 38. 레슨 과제 */
 .vf-input { display: block; width: 100%; box-sizing: border-box; margin: 10px 0; padding: 12px 14px; border: 1px solid #cfd9e6; border-radius: 10px; background: #ffffff; color: var(--text); font: inherit; font-size: 1rem; line-height: 1.5; }
-.vf-input:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(15, 47, 87, .12); }
+.vf-input:focus { outline: none; border-color: var(--purple); box-shadow: 0 0 0 3px rgba(var(--accent-rgb), .12); }
 .voice-check-link { text-decoration: none; text-align: center; }
 .vf-li.voice-check-link { text-align: left; }
 textarea.vf-input { resize: vertical; min-height: 120px; }
@@ -851,7 +859,7 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 
 /* 매일 연습 알림 */
 .vf-remind-time { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font-weight: 600; color: var(--text); }
-.vf-remind-time input { min-height: 42px; padding: 0 10px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: #0f2f57; }
+.vf-remind-time input { min-height: 42px; padding: 0 10px; font-size: 1rem; border: 1px solid var(--border); border-radius: 8px; background: #fff; color: var(--accent); }
 .vf-remind-time.off { opacity: .5; }
 .vf-remind-note:empty { display: none; }
 .vf-policy .btn { display: flex; justify-content: center; margin-top: 10px; text-decoration: none; }
@@ -971,7 +979,7 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 
 /* ── 오늘: 큰 '워밍업 시작' 버튼 하나 + 작은 링크 ── */
 .vf-quick { padding: 0; border: none; background: none; }
-.vf-quick-main { width: 100%; min-height: 76px; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: none; border-radius: 14px; background: var(--purple); color: var(--on-accent); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; box-shadow: 0 6px 18px rgba(15, 47, 87, .18); }
+.vf-quick-main { width: 100%; min-height: 76px; display: flex; align-items: center; gap: 14px; padding: 14px 18px; border: none; border-radius: 14px; background: var(--purple); color: var(--on-accent); font: inherit; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .12s; box-shadow: 0 6px 18px rgba(var(--accent-rgb), .18); }
 .vf-quick-main:active { transform: scale(.98); }
 .vf-quick-main .vf-quick-play { position: relative; top: auto; left: auto; flex-shrink: 0; width: 42px; height: 42px; }
 .vf-quick-main .vf-quick-play::after { left: 16px; top: 13px; border-width: 8px 0 8px 13px; }
@@ -984,7 +992,7 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 /* ── 화면마다 시작 버튼 하나만 크게 (발성 연습 · 화음 연습 · 드럼) ── */
 html.vf-app #play-btn, html.vf-app #harmony-section .hm-go, html.vf-app #drum-section .vf-dr-play {
     width: 100%; min-height: 58px; border-radius: 14px; font-size: 1.08rem; font-weight: 800; letter-spacing: -.01em;
-    box-shadow: 0 6px 18px rgba(15, 47, 87, .16);
+    box-shadow: 0 6px 18px rgba(var(--accent-rgb), .16);
 }
 /* 같은 화면의 다른 버튼은 작고 조용하게 */
 html.vf-app #harmony-section .hm-solo .btn, html.vf-app #harmony-section .hm-rec-play .btn,
@@ -1014,7 +1022,7 @@ html.vf-app .vf-appbar .vf-seg { display: flex; gap: 4px; width: calc(100% - 32p
 html.vf-app .vf-appbar .vf-seg[hidden] { display: none; }
 html.vf-app .vf-appbar .vf-seg-btn { flex: 1 1 0; min-width: 0; margin: 0; padding: 0 6px; min-height: 44px; border-radius: 999px; background: none; color: #6b7686; font-size: 1rem; font-weight: 600; letter-spacing: -.02em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background .18s, color .18s; }
 html.vf-app .vf-appbar .vf-seg-btn::after { display: none; }
-html.vf-app .vf-appbar .vf-seg-btn.active { background: #0f2f57; color: #ffffff; font-weight: 800; }
+html.vf-app .vf-appbar .vf-seg-btn.active { background: var(--accent); color: #ffffff; font-weight: 800; }
 html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-size: .95rem; letter-spacing: -.04em; }
 @media (max-width: 350px) { html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { font-size: .86rem; } }
 /* 레슨 과제: 코치가 계정에 적어 준 과제 (학생 화면) */
@@ -1108,19 +1116,19 @@ html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-si
 html.vf-app #routine-section.vf-rcompact > .vf-ps,
 html.vf-app #routine-section.vf-rcompact > .routine-bpm-card { display: none !important; }
 .vf-rset-top { display: flex; justify-content: flex-end; margin: 10px 0 6px; }
-.vf-rset-info { border: 1px solid var(--line, rgba(15,47,87,.15)); background: transparent; color: var(--text2); font-size: .78rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
-.vf-rset-info[aria-expanded="true"] { color: #0f2f57; border-color: #0f2f57; }
+.vf-rset-info { border: 1px solid var(--line, rgba(var(--accent-rgb),.15)); background: transparent; color: var(--text2); font-size: .78rem; font-weight: 700; padding: 5px 12px; border-radius: 999px; }
+.vf-rset-info[aria-expanded="true"] { color: var(--accent); border-color: var(--accent); }
 #routine-section .accordion-body:not(.vf-desc-on) > .accordion-desc,
 #routine-section .accordion-body:not(.vf-desc-on) .wu-step-desc,
 #routine-section .accordion-body:not(.vf-desc-on) .step-desc { display: none; }
 #routine-section .accordion-body.vf-desc-on > .accordion-desc { margin-top: 4px; }
 .vf-rset { margin: 4px 0 14px; }
 .vf-rset-row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
-.vf-rset-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line, rgba(15,47,87,.15)); background: var(--bg2, #f3f5f8); color: var(--text); font-size: .8rem; text-align: left; }
+.vf-rset-btn { display: flex; align-items: center; justify-content: space-between; gap: 6px; min-height: 46px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line, rgba(var(--accent-rgb),.15)); background: var(--bg2, #f3f5f8); color: var(--text); font-size: .8rem; text-align: left; }
 .vf-rset-btn span { color: var(--text2); font-weight: 600; white-space: nowrap; }
 .vf-rset-btn b { font-size: .88rem; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .vf-rset-btn b::after { content: ' ▾'; font-size: .7rem; color: var(--text2); }
-.vf-rset-btn.open { border-color: #0f2f57; background: #fff; }
+.vf-rset-btn.open { border-color: var(--accent); background: #fff; }
 .vf-rset-btn.open b::after { content: ' ▴'; }
 .vf-rset-panel { display: none; margin-top: 10px; padding: 12px; border-radius: 12px; background: var(--bg2, #f3f5f8); }
 .vf-rset-panel.open { display: block; }
@@ -1128,15 +1136,15 @@ html.vf-app #routine-section.vf-rcompact > .routine-bpm-card { display: none !im
 .vf-rset-panel #wu-range-hint, .vf-rset-panel [id$="-range-hint"] { margin-bottom: 8px; }
 .vf-rset-close { display: block; margin: 8px 0 0 auto; color: var(--text2); font-weight: 700; }
 .vf-rset-fine { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
-.vf-rset-fine input { flex: 1; accent-color: #0f2f57; }
+.vf-rset-fine input { flex: 1; accent-color: var(--accent); }
 .vf-rset-fine span { min-width: 4.6em; text-align: right; font-size: .78rem; font-weight: 700; color: var(--text2); }
 .vf-rset-note { margin: 6px 0 0; font-size: .72rem; color: var(--text2); }
 .vf-label-note { display: inline; margin-left: 6px; font-size: .72rem; font-weight: 500; color: var(--text2); letter-spacing: 0; text-transform: none; }
 
 /* 리프 훈련 화면 '목록으로' 버튼: 잘 보이게 */
-html.vf-app .btn.riff-back-btn { flex: 0 0 auto; width: auto; min-height: 40px; padding: 8px 14px 8px 10px !important; gap: 4px; border-radius: 999px; background: #0f2f57; color: #fff; font-size: .9rem !important; font-weight: 800; border: none; }
+html.vf-app .btn.riff-back-btn { flex: 0 0 auto; width: auto; min-height: 40px; padding: 8px 14px 8px 10px !important; gap: 4px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .9rem !important; font-weight: 800; border: none; }
 html.vf-app .btn.riff-back-btn::before { content: '‹'; font-size: 1.35rem; line-height: 1; margin-top: -2px; }
-html.vf-app .btn.riff-back-btn:active { background: #1c4a80; }
+html.vf-app .btn.riff-back-btn:active { background: var(--accent-2); }
 /* 리프: 재생 버튼을 키 줄 오른쪽 빈자리로 */
 html.vf-app #riff-play-btn { flex: 0 0 auto; width: auto !important; margin: 0 0 0 auto !important; min-height: 44px; padding: 10px 18px; font-size: .95rem; }
 /* 발성 연습 시작 음 접기 */
@@ -1191,3 +1199,7 @@ html.vf-app .btn.riff-back-btn { order: 2; margin-left: auto; }
 #harmony-section .hm-folds .vf-rset-btn b { max-width: 100%; }
 /* 리프 즐겨찾기: 별만, 맨 끝 */
 html.vf-app .vf-riff-lv .vf-riff-fav { margin-left: auto; min-width: 44px; font-size: 1.05rem; }
+
+/* 앱 색상 고르기: 4칸 */
+.vf-choice-4 .vtoggle { font-size: .86rem; padding: 6px 4px; white-space: nowrap; }
+html[data-font="xlarge"] .vf-choice-4, html[data-font="large"] .vf-choice-4 { display: grid; grid-template-columns: 1fr 1fr; }

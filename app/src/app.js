@@ -323,6 +323,13 @@
                 </div>
             </div>
             <div class="card">
+                <div class="card-label">앱 색상</div>
+                <p class="vf-p">버튼과 위쪽 막대 색이 바뀌어요. 바로 바뀌어요.</p>
+                <div class="vf-choice vf-choice-4" id="vf-set-theme">
+                    ${THEMES.map(([k, t, c]) => `<button type="button" class="vtoggle${(document.documentElement.dataset.theme || 'navy') === k ? ' active' : ''}" data-theme="${k}"><span class="vf-theme-dot" style="background:${c}"></span>${t}</button>`).join('')}
+                </div>
+            </div>
+            <div class="card">
                 <div class="card-label">누를 때 진동</div>
                 <p class="vf-p">버튼을 누를 때 가볍게 진동해요. 레슨 중이거나 조용히 쓰고 싶으면 꺼 두세요.</p>
                 <div class="vf-choice" id="vf-set-haptic">
@@ -368,6 +375,7 @@
         }));
         s.querySelector('#vf-replay-intro').addEventListener('click', () => { tap(); showIntro(); });
         s.querySelectorAll('[data-font]').forEach(b => b.addEventListener('click', () => { tap(); applyFont(b.dataset.font, true); }));
+        s.querySelectorAll('#vf-set-theme [data-theme]').forEach(b => b.addEventListener('click', () => { tap(); applyTheme(b.dataset.theme, true); }));
         const syncHaptic = () => s.querySelectorAll('[data-haptic]').forEach(b => b.classList.toggle('active', (b.dataset.haptic === '1') === hapticsOn));
         s.querySelectorAll('[data-haptic]').forEach(b => b.addEventListener('click', () => {
             hapticsOn = b.dataset.haptic === '1'; store.set('haptics', hapticsOn ? '1' : '0'); syncHaptic(); tap();
@@ -1081,6 +1089,18 @@
         document.querySelectorAll('#vf-set-font [data-font]').forEach(b => b.classList.toggle('active', b.dataset.font === v));
         if (save) store.set('fontSize', v);
         if (window.VFPiano88 && window.VFPiano88.refresh) requestAnimationFrame(() => window.VFPiano88.refresh());
+    }
+
+    // ───────────────────────── 앱 색상 ─────────────────────────
+    // 강조색만 바꾼다 (app.css의 --accent). 기본은 남색. 기기에 저장.
+    const THEMES = [['navy', '남색', '#0f2f57'], ['pink', '핑크', '#b0306a'], ['green', '그린', '#136b4b'], ['purple', '퍼플', '#5b3fa8']];
+    function applyTheme(v, save) {
+        const t = THEMES.find(x => x[0] === v) || THEMES[0];
+        if (t[0] === 'navy') delete document.documentElement.dataset.theme; else document.documentElement.dataset.theme = t[0];
+        document.querySelectorAll('#vf-set-theme [data-theme]').forEach(b => b.classList.toggle('active', b.dataset.theme === t[0]));
+        const meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute('content', getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || t[2]);
+        if (save) store.set('theme', t[0]);
     }
 
     // ───────────────────────── 기본 목소리 ─────────────────────────
@@ -3293,6 +3313,7 @@
         window.switchTab('today');
 
         applyFont(await store.get('fontSize'), false);
+        applyTheme(await store.get('theme'), false);
         const v = await store.get('voice');
         if (v) applyVoice(v, false);
         restoreKey();
