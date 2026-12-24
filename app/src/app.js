@@ -1952,6 +1952,28 @@
         sync();
     }
 
+    // 발성 연습 '스케일 선택'도 [스케일 1.5 Octave ▾] 버튼 하나로. 안내 문구는 펼쳤을 때 보이게
+    function scaleFold() {
+        const sel = document.querySelector('#exercise-section .scale-selector');
+        if (!sel || sel.closest('.vf-rset-panel')) return;
+        const btn = el(`<button type="button" class="vf-rset-btn vf-key-fold vf-scale-fold" data-p="scale" aria-expanded="false"><span>스케일</span><b></b></button>`);
+        const panel = el('<div class="vf-rset-panel vf-key-panel vf-scale-panel"></div>');
+        sel.before(btn);
+        btn.after(panel);
+        const note = sel.closest('.card').querySelector('.vf-label-note');
+        if (note) { note.classList.add('vf-label-note-in'); panel.appendChild(note); }
+        panel.appendChild(sel);
+        const setOpen = on => { btn.classList.toggle('open', on); btn.setAttribute('aria-expanded', on); panel.classList.toggle('open', on); };
+        btn.addEventListener('click', () => { tap(); setOpen(!btn.classList.contains('open')); });
+        sel.addEventListener('click', e => { if (e.target.closest('.scale-box')) setTimeout(() => setOpen(false), 0); });
+        const sync = () => {
+            const c = sel.querySelector('.scale-box.active .sb-name');
+            btn.querySelector('b').textContent = c ? c.textContent.trim() : '';
+        };
+        new MutationObserver(sync).observe(sel, { subtree: true, attributes: true, attributeFilter: ['class'] });
+        sync();
+    }
+
     // 발성 연습 '스케일 선택' 옆 안내
     function scaleNote() {
         const label = [...document.querySelectorAll('#exercise-section .card-label')].find(l => l.textContent.trim() === '스케일 선택');
@@ -3146,6 +3168,7 @@
         routineSettings();
         scaleNote();
         keyFold();
+        scaleFold();
         studioHero();
         selfcheckPolish();
         notesPolish();

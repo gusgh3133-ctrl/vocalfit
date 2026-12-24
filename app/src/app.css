@@ -1167,3 +1167,5 @@ html.vf-app .riff-bpm-btn.ck1.active { background: var(--ck1); color: #fff; }
 html.vf-app .riff-bpm-btn.ck2.active { background: var(--ck2); color: #fff; }
 html.vf-app .riff-bpm-btn.ck3.active { background: var(--ck3); color: #fff; }
 html.vf-app .riff-bpm-btn.ck4.active { background: var(--ck4); color: #fff; }
+/* 발성 연습 스케일 접기 */
+.vf-label-note.vf-label-note-in { display: block; margin: 0 0 10px; }
