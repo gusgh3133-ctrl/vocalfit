@@ -1054,3 +1054,25 @@ html.vf-app .vf-appbar .vf-seg[data-n="4"] .vf-seg-btn { padding: 0 3px; font-si
 .vf-coach-btns .btn { flex: 1; min-height: 46px; }
 .vf-csheet .vf-cl-item { background: #fff; border-color: #dfe6ee; color: #07162b; }
 .vf-csheet .vf-cl-ctl .btn { color: #2b3f57; border-color: #cfd8e3; }
+
+/* 오늘 목 상태: 고르고 나면 한 줄로 접힘 */
+.vf-cond-fold { display: none; align-items: center; justify-content: space-between; gap: 10px; }
+.vf-cond-fold > span { font-size: .92rem; font-weight: 700; color: var(--text); }
+.vf-cond-fold b { margin-left: 6px; padding: 2px 10px; border-radius: 999px; font-size: .86rem; }
+.vf-cond[data-c="good"] .vf-cond-fold b { background: #e3f4ec; color: #0b6b48; }
+.vf-cond[data-c="okay"] .vf-cond-fold b { background: #e6eef8; color: #1f4f8a; }
+.vf-cond[data-c="tired"] .vf-cond-fold b { background: #fbeedd; color: #8a4f00; }
+.vf-cond.is-folded .vf-cond-fold { display: flex; }
+.vf-cond.is-folded .vf-cond-q, .vf-cond.is-folded .vf-cond-btns, .vf-cond.is-folded .vf-cond-note { display: none; }
+.vf-cond-slot .vf-cond.is-folded { padding-top: 8px; padding-bottom: 8px; }
+
+/* 오늘 › 나의 피드백 접기·펼치기 */
+.vf-myfb-toggle { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; gap: 10px; padding: 0; border: none; background: none; font: inherit; text-align: left; cursor: pointer; color: inherit; }
+.vf-myfb-title { display: flex; flex-direction: column; gap: 6px; }
+.vf-myfb-sum { display: inline-flex; align-items: center; gap: 6px; font-size: .78rem; font-weight: 700; color: var(--text2); white-space: nowrap; }
+.vf-myfb-new { color: var(--purple); }
+.vf-myfb-chev { display: inline-flex; color: var(--muted); transform: rotate(90deg); transition: transform .2s; }
+.vf-myfb-chev svg { width: 18px; height: 18px; }
+.vf-myfb.is-folded .vf-myfb-chev { transform: rotate(0deg); }
+.vf-myfb.is-folded .vf-myfb-head { margin-bottom: 0; }
+.vf-myfb-all { display: flex; justify-content: flex-end; margin: -6px 0 4px; }

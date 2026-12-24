@@ -1699,6 +1699,7 @@
         tired: { label: '피곤함', rec: ['wu', 'cooldown'],                    note: '워밍업 1을 가볍게 하고 쿨다운으로 쉬어 가요. 아프거나 쉰 목소리가 계속되면 연습을 쉬세요.' },
     };
     let condition = null;
+    let condOpen = false;   // 목 상태를 고른 뒤에도 펼쳐 둘지 ('바꾸기'를 누르면 true)
     let condLog = {};
     function renderCondition() {
         renderCondMini();
@@ -1707,6 +1708,9 @@
         if (!box) return;
         box.querySelectorAll('[data-cond]').forEach(b => { const on = b.dataset.cond === condition; b.classList.toggle('active', on); b.setAttribute('aria-checked', on); });
         const c = CONDITIONS[condition];
+        box.classList.toggle('is-folded', !!c && !condOpen);
+        box.dataset.c = condition || '';
+        box.querySelector('.vf-cond-fold-v').textContent = c ? c.label : '';
         box.querySelector('.vf-cond-note').textContent = c ? c.note : '오늘 목 상태를 고르면 매일 캘린더에 체크해둬요.';
         ROUTINE_IDS.forEach(id => {
             const item = document.getElementById(id + '-arrow')?.closest('.accordion-item');
@@ -1729,10 +1733,13 @@
                 ${Object.entries(CONDITIONS).map(([k, v]) => `<button type="button" class="vf-chip" role="radio" data-cond="${k}">${v.label}</button>`).join('')}
             </div>
             <p class="vf-cond-note"></p>
+            <div class="vf-cond-fold"><span>오늘 목 상태 <b class="vf-cond-fold-v"></b></span><button type="button" class="vf-text-btn vf-cond-open">바꾸기</button></div>
         </div>`);
         slot.appendChild(box);
+        // 고르고 나면 접어서 한 줄로 (케이 요청). '바꾸기'를 누르면 다시 펼침
+        box.querySelector('.vf-cond-open').addEventListener('click', () => { tap(); condOpen = true; renderCondition(); });
         list.before(el(`<div class="vf-cond-mini"><span class="vf-cond-mini-txt"></span><button type="button" class="vf-text-btn vf-cond-mini-go"></button></div>`));
-        document.querySelector('.vf-cond-mini-go').addEventListener('click', () => { tap(); switchTab('today'); flash(document.querySelector('.vf-cond')); });
+        document.querySelector('.vf-cond-mini-go').addEventListener('click', () => { tap(); condOpen = true; renderCondition(); switchTab('today'); flash(document.querySelector('.vf-cond')); });
         box.querySelectorAll('[data-cond]').forEach(b => b.addEventListener('click', () => {
             tap();
             condition = condition === b.dataset.cond ? null : b.dataset.cond;
@@ -1740,6 +1747,7 @@
             if (condition) condLog[dayKey()] = condition; else delete condLog[dayKey()];
             store.set('condLog', JSON.stringify(condLog));
             if (condition) tutDone('cond');
+            condOpen = !condition;
             renderCondition();
         }));
         renderCondition();
@@ -2540,7 +2548,8 @@
     // 로그인한 계정으로 올린 코치 피드백 글을 보여 주고, 코치가 짠 연습 플랜(1~5)을 눌러 바로 연습.
     // 서버는 웹과 같은 /api/practice (list: 내 글 표시 mine, open: 계정이 글쓴이면 비밀번호 없이 열림). 서버 변경 없음.
     const FB_COACH = { kei: '케이 코치', ryueun: '류은 코치' };
-    const fb = { posts: null, at: 0, busy: false, err: '', open: null, plans: {}, loading: '' };
+    const fb = { posts: null, total: 0, at: 0, busy: false, err: '', open: null, plans: {}, loading: '', folded: false };
+    store.get('fbFolded').then(v => { fb.folded = v === '1'; renderMyFeedback(); }).catch(() => {});
     async function fbCall(body) {
         const r = await fetch(SERVER + '/api/practice', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ...body, token: acct.token }) });
         let j = {}; try { j = await r.json(); } catch (e) {}
@@ -2557,7 +2566,9 @@
         try {
             const r = await fbCall({ action: 'list' });
             if (token !== acct.token) return;
-            fb.posts = (r.posts || []).filter(p => p.mine).slice(0, 3);
+            const mine = (r.posts || []).filter(p => p.mine);
+            fb.total = mine.length;
+            fb.posts = mine.slice(0, 3);
             fb.at = Date.now(); fb.err = '';
         } catch (e) { fb.err = '피드백을 불러오지 못했어요. 잠시 후 다시 열어 주세요.'; }
         finally { fb.busy = false; renderMyFeedback(); }
@@ -2583,8 +2594,15 @@
     function renderMyFeedback() {
         const box = document.querySelector('#today-section .vf-myfb');
         if (!box) return;
-        const head = `<div class="vf-myfb-head"><span class="vf-kicker">${ICON.feedback}<span>MY FEEDBACK</span></span><b>나의 피드백</b>
-            ${acct.token ? '<button type="button" class="vf-text-btn" data-fb="all">전체 보기</button>' : ''}</div>`;
+        // 접기·펼치기 (케이 요청: 나중에 많아질 테니). 접혀 있으면 제목과 개수·루틴 도착 수만
+        const arrived = (fb.posts || []).filter(p => p.planned).length;
+        const sum = acct.token && fb.posts ? (fb.total ? `${fb.total}개${arrived ? ` · 루틴 도착 ${arrived}` : ''}` : '아직 없음') : '';
+        const head = `<button type="button" class="vf-myfb-head vf-myfb-toggle" data-fb="toggle" aria-expanded="${!fb.folded}">
+            <span class="vf-myfb-title"><span class="vf-kicker">${ICON.feedback}<span>MY FEEDBACK</span></span><b>나의 피드백</b></span>
+            <span class="vf-myfb-sum">${sum ? `<span class="${arrived ? 'vf-myfb-new' : ''}">${sum}</span>` : ''}<span class="vf-myfb-chev">${ICON.chevron}</span></span>
+        </button>`;
+        box.classList.toggle('is-folded', !!fb.folded);
+        if (fb.folded) { box.innerHTML = head; return; }
         let body;
         if (!acct.token) {
             body = `<p class="vf-myfb-empty">로그인하면 코치에게 받은 연습 루틴이 여기에 떠요. 누르면 바로 따라 할 수 있어요.</p>
@@ -2595,7 +2613,7 @@
             body = `<p class="vf-myfb-empty">아직 올린 피드백이 없어요. 내 소리를 올리면 코치가 연습 루틴을 만들어 줘요.</p>
                 <button type="button" class="btn btn-outline vf-myfb-cta" data-fb="all">코치에게 피드백 받기</button>`;
         } else {
-            body = fb.posts.map(p => {
+            body = (acct.token ? '<div class="vf-myfb-all"><button type="button" class="vf-text-btn" data-fb="all">전체 보기</button></div>' : '') + fb.posts.map(p => {
                 const badge = p.planned ? '<span class="vf-fb-badge done">루틴 도착</span>' : p.seen ? '<span class="vf-fb-badge">코치 확인 중</span>' : '<span class="vf-fb-badge">접수됨</span>';
                 const opened = fb.open === p.id;
                 const plan = fb.plans[p.id];
@@ -2627,6 +2645,7 @@
         if (!b) return;
         tap();
         if (b.dataset.fb === 'all') { switchTab('practice'); return; }
+        if (b.dataset.fb === 'toggle') { fb.folded = !fb.folded; store.set('fbFolded', fb.folded ? '1' : '0'); renderMyFeedback(); return; }
         if (b.dataset.step != null) {
             const plan = fb.plans[fb.open];
             if (plan && plan.steps[+b.dataset.step]) goPlanStep(plan.steps[+b.dataset.step]);
