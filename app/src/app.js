@@ -2615,11 +2615,11 @@
         if (!box) return;
         const today = practiceLog[dayKey()] || [];
         const done = ROUTINE_IDS.filter(id => today.includes(id)).length;
-        const mins = minutesOf();
         const streak = streakDays();
-        box.innerHTML = `<div><b>${done}<i>/${ROUTINE_IDS.length}</i></b><span>오늘 한 루틴</span></div>
-            <div><b>${mins}<i>분</i></b><span>오늘 연습 시간</span></div>
-            <div><b>${streak}<i>일</i></b><span>연속 연습</span></div>`;
+        // 목 컨디션 지수: 최근 7일 동안 고른 목 상태의 평균 (좋음 100 · 보통 60 · 피곤함 20점, 고른 날만)
+        const ci = condIndex();
+        box.innerHTML = `<div><b>${streak}<i>일</i></b><span>연속 연습</span></div>
+            <div class="vf-ci${ci ? ' vf-ci-' + ci.level : ''}"><b>${ci ? ci.score + '<i>점</i>' : '–'}</b><span>목 컨디션 지수</span><small>${ci ? `최근 7일 중 ${ci.days}일 평균 · ${CONDITIONS[ci.level].label}` : '목 상태를 고르면 계산돼요'}</small></div>`;
         const go = document.querySelector('#today-section .vf-day-go');
         // 34차: 목 상태를 골랐으면 아직 안 한 다음 추천 루틴을 바로 연다
         const next = nextRecommended();
@@ -2668,6 +2668,14 @@
                 warn.textContent = `최근 7일 중 ${tired}일을 '피곤함'으로 골랐어요. 오늘은 짧게 하거나 쉬어 가세요. 쉰 목소리가 2주 넘게 이어지면 이비인후과에 가 보세요.`;
             } else if (warn) warn.remove();
         }
+    }
+    const COND_SCORE = { good: 100, okay: 60, tired: 20 };
+    function condIndex() {
+        const vals = [];
+        for (let i = 0; i < 7; i++) { const d = new Date(); d.setDate(d.getDate() - i); const c = condLog[dayKey(d)]; if (COND_SCORE[c] != null) vals.push(COND_SCORE[c]); }
+        if (!vals.length) return null;
+        const score = Math.round(vals.reduce((a, b) => a + b, 0) / vals.length);
+        return { score, days: vals.length, level: score >= 75 ? 'good' : score >= 45 ? 'okay' : 'tired' };
     }
     function nextRecommended() {
         const c = CONDITIONS[condition];

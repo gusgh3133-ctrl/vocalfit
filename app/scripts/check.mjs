@@ -119,6 +119,8 @@ ok(d.querySelector('#routine-section .vf-rec-on') && /보통/.test(d.querySelect
 w.switchTab('history');
 ok(d.querySelector('#history-section .vf-cal-day.today .vf-cal-cond[data-c="okay"]'), '연습 기록 캘린더에 오늘 목 상태 점');
 ok(!d.body.innerHTML.includes('웜다운'), '웜다운 → 쿨다운');
+const nums = [...d.querySelectorAll('#today-section .vf-day-nums span')].map(x => x.textContent);
+ok(nums.join(',') === '연속 연습,목 컨디션 지수' && /60/.test(d.querySelector('#today-section .vf-ci b').textContent), '오늘 연습: 연속 연습 + 목 컨디션 지수 (보통 하루 → 60점)');
 for (const id of ['routine', 'exercise', 'riff', 'record', 'more'])
     ok(d.querySelector(`#${id}-section > .vf-guide p`)?.textContent.length > 10, '화면 안내 한 줄: ' + id);
 w.switchTab('game');

@@ -961,3 +961,10 @@ html.vf-app .vtype-card.vf-mytype-on { box-shadow: 0 0 0 2px var(--purple); }
 .vf-cal-cond[data-c="good"] { background: #12a36c; }
 .vf-cal-cond[data-c="okay"] { background: #3b82d6; }
 .vf-cal-cond[data-c="tired"] { background: #e08a00; }
+
+/* 오늘 연습: 연속 연습 · 목 컨디션 지수 (2칸) */
+.vf-day-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.vf-day-nums small { display: block; margin-top: 3px; font-size: .66rem; color: var(--muted); word-break: keep-all; line-height: 1.35; }
+.vf-ci.vf-ci-good b { color: #0b7a52; }
+.vf-ci.vf-ci-okay b { color: #1f5a9e; }
+.vf-ci.vf-ci-tired b { color: #b06a00; }
