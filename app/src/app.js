@@ -1940,7 +1940,7 @@
 
     // 스튜디오 첫 카드: 홈페이지 첫 화면처럼 왼쪽 정렬 큰 제목 + 파형 라벨
     // ───────────────────────── 리프 난이도 고르기 ─────────────────────────
-    const RIFF_LEVELS = [['all', '전체'], ['fav', '★ 즐겨찾기'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['5', '최상급']];
+    const RIFF_LEVELS = [['all', '전체'], ['fav', '★ 즐겨찾기'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급']];
     let riffFavs = []; // 51차: 리프 즐겨찾기 (기기 저장)
     const riffIdOf = c => { const m = (c.getAttribute('onclick') || '').match(/riffSelectRiff\((\d+)\)/); return m ? +m[1] : null; };
     function decorateRiffStars(box) {

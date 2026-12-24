@@ -718,7 +718,7 @@
     }
 
     // ───────────────────────── 리프 난이도 고르기 ─────────────────────────
-    const RIFF_LEVELS = [['all', '전체'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급'], ['5', '최상급']];
+    const RIFF_LEVELS = [['all', '전체'], ['1', '입문'], ['2', '초급'], ['3', '중급'], ['4', '상급']];
     let riffLevel = 'all';
     function applyRiffFilter() {
         const box = document.getElementById('riff-cards-container');

@@ -152,6 +152,8 @@ ok(seg().map(b => b.textContent).join(',') === '발성 연습,리프,화음 연�
 seg()[1].click();
 ok(d.getElementById('riff-section').classList.contains('active'), '리프로 전환');
 ok(d.querySelector('.vf-riff-lv .active')?.dataset.lv === '1', '리프는 처음에 입문만');
+ok(![...d.querySelectorAll('.vf-riff-lv [data-lv]')].some(b => b.dataset.lv === '5') && !/최상급/.test(d.querySelector('.vf-riff-lv').textContent), '리프: 최상급 단계 없음');
+ok(d.getElementById('riff-play-btn')?.parentElement?.contains(d.getElementById('riff-key-display')), '리프: 재생 버튼이 키 줄에');
 seg()[2].click();
 await new Promise(r => setTimeout(r, 30));
 ok(d.getElementById('harmony-section').classList.contains('active') && d.getElementById('harmony-section').textContent.includes('3도'), '화음 연습 화면 (웹 화음 연습을 앱 안에)');
