@@ -78,7 +78,6 @@
         inst: svg('<ellipse cx="12" cy="8" rx="8" ry="3"/><path d="M4 8v8c0 1.7 3.6 3 8 3s8-1.3 8-3V8M4 12c0 1.7 3.6 3 8 3s8-1.3 8-3M15 2.5l-3.5 4.5M9 2.5l3.5 4.5"/>'),
         more: svg('<circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/>'),
         selfcheck: svg('<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>'),
-        kono: svg('<path d="M8 4h8v5a4 4 0 0 1-8 0z"/><path d="M8 6H5a3 3 0 0 0 3 4M16 6h3a3 3 0 0 1-3 4M12 13v4M8.5 21h7M10 17h4v4h-4z"/>'),
         notes: svg('<rect x="5" y="4" width="14" height="17" rx="1.5"/><path d="M9 2h6v4H9zM8.5 11h7M8.5 15h5"/>'),
         studio: svg('<path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6h-6v6H4a1 1 0 0 1-1-1z"/>'),
         changelog: svg('<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/>'),
@@ -113,7 +112,6 @@
         about:       { tab: 'more',     title: '앱 정보', back: true, kicker: 'ABOUT' },
         history:     { tab: 'more',     title: '연습 기록', back: true, kicker: 'PRACTICE LOG' },
         practice:    { tab: 'more',     title: '코치 피드백', back: true, kicker: 'COACH FEEDBACK' },
-        kono:        { tab: 'more',     title: '코노대결', back: true, kicker: 'KONO BATTLE' },
     };
     const SEGS = {
         today: [['today', '오늘'], ['routine', '루틴']],
@@ -243,8 +241,6 @@
         if (screen === 'history') renderHistory();
         if (screen === 'lesson') loadCoachLessons();
         if (screen === 'today') { renderTutorial(); renderTodaySummary(); renderMyFeedback(); loadMyFeedback(); }
-        // 코노대결: 웹의 switchTab에는 없는 화면이라 여기서 시작
-        if (screen === 'kono' && window.konoInit) setTimeout(window.konoInit, 30);
     }
 
     // 기존 switchTab을 감싸서 앱 화면 구성을 함께 갱신
@@ -296,7 +292,6 @@
                 ${tile('history', 'history', '연습 기록', '최근 2주 연습한 날과 음역')}
                 ${tile('lesson', 'lesson', '레슨 과제', '코치가 내준 과제 적기')}
                 ${tile('practice', 'feedback', '코치 피드백', '내 소리 보내고 피드백 받기')}
-                ${tile('kono', 'kono', '코노대결', '영상 올리고 하트로 순위', 'vf-kono-link')}
                 ${tile('settings', 'settings', '설정', '목소리, 글자 크기, 알림')}
                 ${tile('about', 'about', '앱 정보', '개인정보 안내, 버전')}
             </div>
@@ -441,11 +436,11 @@
         fb.posts = null; fb.at = 0; fb.open = null; fb.plans = {}; fb.err = '';
         coachLessons = null; if (current === 'lesson') loadCoachLessons();
         if (current === 'today') { renderMyFeedback(); loadMyFeedback(true); }
-        // 코치 피드백·코노대결 화면이 새 계정으로 다시 그리게
+        // 코치 피드백 화면이 새 계정으로 다시 그리게
         if (notify) { try { window.dispatchEvent(new Event('vf-account')); } catch (e) {} }
-        if (current === 'practice' || current === 'kono') reinitServerScreen(current);
+        if (current === 'practice') reinitServerScreen(current);
     }
-    // ── 코치 피드백·코노대결 (웹 main의 화면을 앱 안에 넣음, 서버는 웹과 같음) ──
+    // ── 코치 피드백 (웹 main의 화면을 앱 안에 넣음, 서버는 웹과 같음) ──
     // 웹의 계정 모듈(window.vfAccount)과 같은 모양으로 앱 로그인 정보를 넘겨줘요.
     if (webAcct) {
         // [웹] 코치 '계정 정보'는 앱과 같은 화면(레슨 과제 쓰기 포함), 비밀번호 바꾸기는 웹 계정 창
@@ -458,14 +453,14 @@
         openCoach: () => openCoachAccounts(),
         expire: () => { saveAcct('', null); appToast('로그인이 만료됐어요. 더보기 › 설정에서 다시 로그인해 주세요.'); },
     };
-    // 웹처럼 피드백·코노대결 요청에 로그인 토큰을 붙여 보내요 (서버가 계정으로 글쓴이·수강생을 확인)
+    // 웹처럼 피드백 요청에 로그인 토큰을 붙여 보내요 (서버가 계정으로 글쓴이·수강생을 확인)
     (function patchFetch() {
         const ofetch = window.fetch && window.fetch.bind(window);
         if (!ofetch || webAcct) return;   // [웹] account.js가 같은 일을 해요
         window.fetch = function (input, init) {
             try {
                 const url = typeof input === 'string' ? input : (input && input.url) || '';
-                if ((url === SERVER + '/api/practice' || url === SERVER + '/api/kono') && acct.token && init && typeof init.body === 'string' && init.body[0] === '{') {
+                if (url === SERVER + '/api/practice' && acct.token && init && typeof init.body === 'string' && init.body[0] === '{') {
                     const b = JSON.parse(init.body);
                     if (b && typeof b === 'object' && !b.token) init = { ...init, body: JSON.stringify({ ...b, token: acct.token }) };
                 }
@@ -476,7 +471,6 @@
     // 로그인 전에는 서버 화면 대신 로그인 안내
     const SERVER_SCREENS = {
         practice: { init: 'practiceInit', title: '코치 피드백', text: '보컬핏 계정으로 로그인하면 내 소리를 올리고 코치의 연습 플랜과 답을 이 앱에서 바로 볼 수 있어요.' },
-        kono: { init: 'konoInit', title: '코노대결', text: '코노대결은 보컬핏 수강생 회원 전용이에요. 보컬핏 계정으로 로그인하면 영상을 보고, 하트를 주고, 내 영상도 올릴 수 있어요.' },
     };
     function serverGate(screen) {
         const cfg = SERVER_SCREENS[screen], sec = document.getElementById(screen + '-section');
@@ -3291,7 +3285,7 @@
     const GUIDE = {
         // 루틴·발성 연습 맨 위 안내 박스와 '따라 하기' 버튼은 뺌 (케이 요청). 사용법은 앱 바의 ? 버튼에 그대로
         // 리프·녹음 맨 위 안내 박스와 '따라 하기'도 뺌 (케이 요청)
-        more: '연습 기록, 레슨 과제, 코치 피드백, 코노대결, 설정이 모여 있어요.',
+        more: '연습 기록, 레슨 과제, 코치 피드백, 설정이 모여 있어요.',
     };
     // ? 사용법 창 아래 '지금 해 보기' 버튼
     const GO = {
@@ -3341,7 +3335,6 @@
         await setupRange();
         wrapSwitchTab();
         wrapServerInit('practice');
-        wrapServerInit('kono');
         bindExternalLinks();
         setupAudioSession();
         await setupAccount();
