@@ -718,7 +718,6 @@
     <link rel="stylesheet" href="routine-admin.css">
     <link rel="stylesheet" href="first-warmup.css">
     <link rel="stylesheet" href="pitch-piano.css">
-    <link rel="stylesheet" href="kono.css">
     <link rel="stylesheet" href="harmony.css">
     <link rel="stylesheet" href="account.css">
     <!-- 앱과 같은 화면: 아래 탭·오늘·더보기·설정 (app/src, 웹과 앱이 같은 파일을 씀) -->
@@ -1892,7 +1891,6 @@
 
     <!-- ══════════════ 개인 피드백 TAB ══════════════ -->
     <section id="practice-section" class="section"></section>
-    <section id="kono-section" class="section"></section>
     <section id="harmony-section" class="section"></section>
 
     <footer class="app-footer">
@@ -2601,6 +2599,7 @@ function usePianoFallback() {
 // TAB SWITCH
 // ════════════════════════════════════════════════
 function switchTab(tab) {
+    if (tab === 'kono') tab = 'routine'; // Retired route, including before the app wrapper is ready.
     currentTab = tab;
     // Desktop tabs
     document.querySelectorAll('#desk-tabs .tab').forEach(b =>
@@ -6221,7 +6220,6 @@ document.addEventListener('DOMContentLoaded', () => {
 <script src="routine-admin.js"></script>
 <script src="first-warmup.js"></script>
 <script src="account.js"></script>
-<script src="kono.js"></script>
 <script src="harmony.js"></script>
 <script src="app/src/piano88.js"></script>
 <script src="app/src/drums.js"></script>
